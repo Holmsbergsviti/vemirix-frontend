@@ -1,0 +1,526 @@
+/**
+ * Demo fixtures.
+ *
+ * Every value here is invented for demonstration. The findings are modelled on
+ * the shapes Vemirix's three scanners actually emit (secrets · dependencies ·
+ * SAST) so the UI is exercised against realistic text lengths, missing fields
+ * and severity mixes — the cases that break layouts in production.
+ */
+import type {
+  Finding,
+  GithubRepo,
+  Repo,
+  ScanJob,
+  UsageSummary,
+  User,
+  Workspace,
+  WorkspaceMember,
+} from "./types";
+
+const now = Date.now();
+const iso = (minutesAgo: number) =>
+  new Date(now - minutesAgo * 60_000).toISOString();
+
+export const demoUser: User = {
+  id: "usr_demo",
+  email: "you@example.com",
+  display_name: "Demo User",
+  avatar_url: null,
+};
+
+export const demoWorkspaces: Workspace[] = [
+  {
+    id: "ws_personal",
+    name: "Personal",
+    slug: "personal",
+    is_personal: true,
+    role: "owner",
+    created_at: iso(60 * 24 * 90),
+  },
+  {
+    id: "ws_acme",
+    name: "Acme Platform",
+    slug: "acme-platform",
+    is_personal: false,
+    role: "admin",
+    created_at: iso(60 * 24 * 40),
+  },
+];
+
+export const demoMembers: WorkspaceMember[] = [
+  {
+    user_id: "usr_demo",
+    email: "you@example.com",
+    display_name: "Demo User",
+    avatar_url: null,
+    role: "owner",
+  },
+  {
+    user_id: "usr_2",
+    email: "maya@example.com",
+    display_name: "Maya Osei",
+    avatar_url: null,
+    role: "admin",
+  },
+  {
+    user_id: "usr_3",
+    email: "tomas@example.com",
+    display_name: "Tomas Berg",
+    avatar_url: null,
+    role: "member",
+  },
+];
+
+export const demoRepos: Repo[] = [
+  {
+    id: "repo_billing",
+    workspace_id: "ws_personal",
+    github_repo_id: 501234,
+    owner: "acme",
+    name: "billing-api",
+    full_name: "acme/billing-api",
+    private: true,
+    default_branch: "main",
+    created_at: iso(60 * 24 * 30),
+    last_scan_at: iso(38),
+    last_risk_score: 74,
+  },
+  {
+    id: "repo_ingest",
+    workspace_id: "ws_personal",
+    github_repo_id: 501987,
+    owner: "acme",
+    name: "data-ingest",
+    full_name: "acme/data-ingest",
+    private: true,
+    default_branch: "main",
+    created_at: iso(60 * 24 * 21),
+    last_scan_at: iso(60 * 26),
+    last_risk_score: 41,
+  },
+  {
+    id: "repo_docs",
+    workspace_id: "ws_personal",
+    github_repo_id: 502556,
+    owner: "acme",
+    name: "public-docs",
+    full_name: "acme/public-docs",
+    private: false,
+    default_branch: "main",
+    created_at: iso(60 * 24 * 12),
+    last_scan_at: iso(60 * 24 * 4),
+    last_risk_score: 8,
+  },
+  {
+    id: "repo_worker",
+    workspace_id: "ws_personal",
+    github_repo_id: 503001,
+    owner: "acme",
+    name: "async-worker",
+    full_name: "acme/async-worker",
+    private: true,
+    default_branch: "develop",
+    created_at: iso(60 * 24 * 3),
+    last_scan_at: null,
+    last_risk_score: null,
+  },
+];
+
+export const demoGithubRepos: GithubRepo[] = [
+  {
+    id: 503774,
+    name: "notification-svc",
+    full_name: "acme/notification-svc",
+    owner: { login: "acme" },
+    private: true,
+    default_branch: "main",
+    description: "Email and push fan-out service",
+    language: "Python",
+    updated_at: iso(60 * 5),
+  },
+  {
+    id: 503991,
+    name: "ml-features",
+    full_name: "acme/ml-features",
+    owner: { login: "acme" },
+    private: true,
+    default_branch: "main",
+    description: "Feature engineering pipelines",
+    language: "Python",
+    updated_at: iso(60 * 30),
+  },
+  {
+    id: 504112,
+    name: "infra-scripts",
+    full_name: "acme/infra-scripts",
+    owner: { login: "acme" },
+    private: false,
+    default_branch: "main",
+    description: "Deployment and maintenance helpers",
+    language: "Python",
+    updated_at: iso(60 * 72),
+  },
+];
+
+export const demoScans: ScanJob[] = [
+  {
+    id: "scan_9f2a",
+    repo_id: "repo_billing",
+    status: "completed",
+    mode: "safe",
+    risk_score: 74,
+    findings_count: 11,
+    critical_count: 2,
+    high_count: 3,
+    commit_hash: "8c41f0a",
+    branch: "main",
+    started_at: iso(41),
+    finished_at: iso(38),
+    error_message: null,
+    created_at: iso(41),
+  },
+  {
+    id: "scan_7b13",
+    repo_id: "repo_billing",
+    status: "completed",
+    mode: "safe",
+    risk_score: 81,
+    findings_count: 27,
+    critical_count: 3,
+    high_count: 6,
+    commit_hash: "b2d9e77",
+    branch: "main",
+    started_at: iso(60 * 24 * 7),
+    finished_at: iso(60 * 24 * 7 - 4),
+    error_message: null,
+    created_at: iso(60 * 24 * 7),
+  },
+  {
+    id: "scan_5d80",
+    repo_id: "repo_billing",
+    status: "completed",
+    mode: "safe",
+    risk_score: 88,
+    findings_count: 31,
+    critical_count: 4,
+    high_count: 7,
+    commit_hash: "1a0cc31",
+    branch: "main",
+    started_at: iso(60 * 24 * 21),
+    finished_at: iso(60 * 24 * 21 - 5),
+    error_message: null,
+    created_at: iso(60 * 24 * 21),
+  },
+  {
+    id: "scan_2e55",
+    repo_id: "repo_ingest",
+    status: "completed",
+    mode: "safe",
+    risk_score: 41,
+    findings_count: 11,
+    critical_count: 0,
+    high_count: 3,
+    commit_hash: "44b7c19",
+    branch: "main",
+    started_at: iso(60 * 26),
+    finished_at: iso(60 * 26 - 3),
+    error_message: null,
+    created_at: iso(60 * 26),
+  },
+  {
+    id: "scan_1c04",
+    repo_id: "repo_docs",
+    status: "completed",
+    mode: "safe",
+    risk_score: 8,
+    findings_count: 2,
+    critical_count: 0,
+    high_count: 0,
+    commit_hash: "9de2f04",
+    branch: "main",
+    started_at: iso(60 * 24 * 4),
+    finished_at: iso(60 * 24 * 4 - 1),
+    error_message: null,
+    created_at: iso(60 * 24 * 4),
+  },
+];
+
+/** Findings for `scan_9f2a` — the scan the demo opens by default. */
+export const demoFindings: Finding[] = [
+  {
+    id: "f_01",
+    category: "secrets",
+    severity: "critical",
+    confidence: 0.97,
+    title: "Stripe live secret key committed to source",
+    description:
+      "A Stripe live-mode secret key is hardcoded in the payments client module. Anyone with read access to this repository — including any CI job, contractor, or future fork — can issue charges, refunds and payouts against the production account.",
+    file_path: "app/payments/stripe_client.py",
+    line_start: 14,
+    line_end: 14,
+    evidence: 'STRIPE_SECRET_KEY = "sk_live_51H····································"',
+    remediation:
+      "Revoke the key in the Stripe dashboard immediately — rotation is required even after removal, because the value is preserved in git history. Load it from the environment instead, and add a pre-commit secret scanner to block a recurrence.",
+    cve_id: null,
+    cvss_score: null,
+    ai_explanation:
+      "This is the highest-impact finding in the repository. The key is live-mode, not test-mode, and grants full API authority over the merchant account. Because it was committed rather than merely present in the working tree, removing the line does not remediate it — the value remains reachable through `git log -p` for every clone that already exists.",
+    ai_fix_step:
+      "1. Revoke and roll the key in Stripe.\n2. Replace the literal with `os.environ[\"STRIPE_SECRET_KEY\"]`.\n3. Set the new value in your deployment secret store.\n4. Treat every existing clone as compromised for that key.",
+    fingerprint: "a1b2c3d4e5f60001",
+  },
+  {
+    id: "f_02",
+    category: "dependencies",
+    severity: "critical",
+    confidence: 0.99,
+    title: "cryptography 41.0.1 — vulnerable to NULL dereference in PKCS7",
+    description:
+      "The pinned version of `cryptography` is affected by a known advisory allowing a crafted PKCS#7 blob to crash the interpreter, giving a remote attacker an availability primitive against any endpoint that parses user-supplied certificates.",
+    file_path: "requirements.txt",
+    line_start: 7,
+    line_end: 7,
+    evidence: "cryptography==41.0.1",
+    remediation: "Upgrade to cryptography >= 42.0.4.",
+    cve_id: "CVE-2024-0000",
+    cvss_score: 9.1,
+    ai_explanation:
+      "Reachability matters here: the certificate-parsing path is exposed through the mTLS handshake in `app/api/deps.py`, so this is not a dormant transitive dependency — untrusted input reaches the affected code.",
+    ai_fix_step:
+      "Bump the pin to `cryptography>=42.0.4`, re-lock, and run the TLS integration tests.",
+    fingerprint: "a1b2c3d4e5f60002",
+  },
+  {
+    id: "f_03",
+    category: "sast",
+    severity: "high",
+    confidence: 0.88,
+    title: "SQL query built by string concatenation",
+    description:
+      "A query in the invoice lookup path is assembled with an f-string that interpolates a request parameter directly into SQL, bypassing the driver's parameter binding.",
+    file_path: "app/services/invoice_service.py",
+    line_start: 132,
+    line_end: 136,
+    evidence:
+      'query = f"SELECT * FROM invoices WHERE customer_id = \'{customer_id}\'"',
+    remediation:
+      "Use bound parameters: `session.execute(text(\"... WHERE customer_id = :cid\"), {\"cid\": customer_id})`.",
+    cve_id: null,
+    cvss_score: null,
+    ai_explanation:
+      "`customer_id` arrives from a path parameter typed as `str`, so it is not constrained to digits before reaching the query. A value of `' OR '1'='1` returns every invoice in the table — a cross-tenant read, not merely an injection in the abstract.",
+    ai_fix_step:
+      "Switch to a bound parameter, and tighten the route signature to `customer_id: UUID` so malformed values are rejected at the edge.",
+    fingerprint: "a1b2c3d4e5f60003",
+  },
+  {
+    id: "f_04",
+    category: "sast",
+    severity: "high",
+    confidence: 0.81,
+    title: "Subprocess invoked with shell=True on partially untrusted input",
+    description:
+      "An export helper shells out to build a PDF, passing a filename derived from a user-supplied report title.",
+    file_path: "app/services/export_service.py",
+    line_start: 58,
+    line_end: 58,
+    evidence: 'subprocess.run(f"wkhtmltopdf {src} {dest}", shell=True)',
+    remediation:
+      "Pass an argument list and drop `shell=True`: `subprocess.run([\"wkhtmltopdf\", src, dest])`.",
+    cve_id: null,
+    cvss_score: null,
+    ai_explanation:
+      "The title is slugified before use, which removes most metacharacters — so this is not trivially exploitable — but the slugifier permits `.` and `-`, and argument injection into wkhtmltopdf (`--read-args-from-stdin`) remains reachable. Worth fixing; not an emergency.",
+    ai_fix_step:
+      "Replace the shell string with an argv list. No behaviour change is expected.",
+    fingerprint: "a1b2c3d4e5f60004",
+  },
+  {
+    id: "f_05",
+    category: "auth",
+    severity: "high",
+    confidence: 0.9,
+    title: "JWT decoded without signature verification",
+    description:
+      "A debug helper decodes the access token with `verify_signature: False` and is reachable from a non-debug code path.",
+    file_path: "app/core/security.py",
+    line_start: 204,
+    line_end: 209,
+    evidence: 'jwt.decode(token, options={"verify_signature": False})',
+    remediation:
+      "Verify with the signing key on every path; if claims are only needed for logging, log the raw token id instead.",
+    cve_id: null,
+    cvss_score: null,
+    ai_explanation:
+      "Any caller can forge claims that this path trusts. The impact depends on what the caller does with the decoded subject — here it selects the tenant for a metrics write, so the worst case is metric poisoning rather than authentication bypass.",
+    ai_fix_step:
+      "Delete the unverified decode and reuse `decode_access_token`, which already verifies.",
+    fingerprint: "a1b2c3d4e5f60005",
+  },
+  {
+    id: "f_06",
+    category: "dependencies",
+    severity: "medium",
+    confidence: 0.95,
+    title: "requests 2.28.1 — proxy credentials leaked on redirect",
+    description:
+      "`requests` below 2.31.0 forwards the Proxy-Authorization header across redirects to a different host.",
+    file_path: "requirements.txt",
+    line_start: 12,
+    line_end: 12,
+    evidence: "requests==2.28.1",
+    remediation: "Upgrade to requests >= 2.31.0.",
+    cve_id: "CVE-2023-32681",
+    cvss_score: 6.1,
+    ai_explanation:
+      "No proxy is configured in this service's deployment manifests, so the leak path is not currently live. Fix it on the next dependency sweep rather than as a hotfix.",
+    ai_fix_step: "Bump to `requests>=2.31.0`.",
+    fingerprint: "a1b2c3d4e5f60006",
+  },
+  {
+    id: "f_07",
+    category: "configuration",
+    severity: "medium",
+    confidence: 0.85,
+    title: "CORS allows all origins with credentials enabled",
+    description:
+      "The FastAPI CORS middleware is configured with `allow_origins=[\"*\"]` while `allow_credentials=True`.",
+    file_path: "app/main.py",
+    line_start: 47,
+    line_end: 52,
+    evidence: 'allow_origins=["*"], allow_credentials=True',
+    remediation:
+      "Enumerate the exact frontend origins; a wildcard with credentials is rejected by browsers and signals a misconfiguration.",
+    cve_id: null,
+    cvss_score: null,
+    ai_explanation: null,
+    ai_fix_step: null,
+    fingerprint: "a1b2c3d4e5f60007",
+  },
+  {
+    id: "f_08",
+    category: "secrets",
+    severity: "medium",
+    confidence: 0.62,
+    title: "High-entropy string in test fixture",
+    description:
+      "A 44-character base64-like literal was flagged by entropy analysis in a test fixture file.",
+    file_path: "tests/fixtures/tokens.py",
+    line_start: 9,
+    line_end: 9,
+    evidence: "FAKE_TOKEN = \"dGVzdC10b2tlbi····························\"",
+    remediation:
+      "If this is a real credential, rotate it. If it is a fixture, add it to the scanner's allowlist so it stops surfacing.",
+    cve_id: null,
+    cvss_score: null,
+    ai_explanation:
+      "The surrounding module is `tests/fixtures` and the identifier is literally `FAKE_TOKEN`; the value does not match any known provider prefix. Most likely a false positive — a good candidate for suppression with a reason recorded.",
+    ai_fix_step: "Suppress with reason \"test fixture, not a live credential\".",
+    fingerprint: "a1b2c3d4e5f60008",
+  },
+  {
+    id: "f_09",
+    category: "sast",
+    severity: "low",
+    confidence: 0.7,
+    title: "Assert used for a runtime authorisation check",
+    description:
+      "An `assert` statement guards a permission check. Assertions are stripped when Python runs with `-O`, which would remove the check entirely.",
+    file_path: "app/api/deps.py",
+    line_start: 88,
+    line_end: 88,
+    evidence: "assert user.role in (\"owner\", \"admin\")",
+    remediation: "Raise `HTTPException(403)` explicitly instead of asserting.",
+    cve_id: null,
+    cvss_score: null,
+    ai_explanation: null,
+    ai_fix_step: null,
+    fingerprint: "a1b2c3d4e5f60009",
+  },
+  {
+    id: "f_10",
+    category: "configuration",
+    severity: "low",
+    confidence: 0.8,
+    title: "Debug mode enabled in the container image",
+    description:
+      "`APP_ENV` defaults to `development` in the Dockerfile, which leaves interactive API docs exposed.",
+    file_path: "Dockerfile",
+    line_start: 22,
+    line_end: 22,
+    evidence: "ENV APP_ENV=development",
+    remediation: "Default to `production` in the image; override locally.",
+    cve_id: null,
+    cvss_score: null,
+    ai_explanation: null,
+    ai_fix_step: null,
+    fingerprint: "a1b2c3d4e5f60010",
+  },
+  {
+    id: "f_11",
+    category: "other",
+    severity: "info",
+    confidence: 0.99,
+    title: "No dependency lockfile present",
+    description:
+      "The project pins versions in `requirements.txt` but ships no hash-pinned lockfile, so transitive dependencies can drift between builds.",
+    file_path: "requirements.txt",
+    line_start: null,
+    line_end: null,
+    evidence: null,
+    remediation: "Generate a lockfile with `pip-compile --generate-hashes`.",
+    cve_id: null,
+    cvss_score: null,
+    ai_explanation: null,
+    ai_fix_step: null,
+    fingerprint: "a1b2c3d4e5f60011",
+  },
+];
+
+export const demoUsage: UsageSummary = {
+  total_prompt_tokens: 486_200,
+  total_completion_tokens: 122_940,
+  total_cost_usd: 4.86,
+  by_provider: {
+    anthropic: {
+      prompt_tokens: 331_400,
+      completion_tokens: 88_120,
+      cost_usd: 3.41,
+      calls: 214,
+    },
+    openai: {
+      prompt_tokens: 154_800,
+      completion_tokens: 34_820,
+      cost_usd: 1.45,
+      calls: 96,
+    },
+  },
+  by_task: {
+    explain_finding: {
+      prompt_tokens: 288_900,
+      completion_tokens: 79_400,
+      cost_usd: 2.94,
+      calls: 231,
+    },
+    executive_summary: {
+      prompt_tokens: 121_500,
+      completion_tokens: 28_700,
+      cost_usd: 1.18,
+      calls: 42,
+    },
+    generate_fix_plan: {
+      prompt_tokens: 75_800,
+      completion_tokens: 14_840,
+      cost_usd: 0.74,
+      calls: 37,
+    },
+  },
+};
+
+export const demoExecutiveSummary = `This scan of **acme/billing-api** at \`8c41f0a\` surfaced 11 findings, of which two require action today.
+
+A live Stripe secret key is committed in \`app/payments/stripe_client.py\`. Because the value is in git history, deleting the line is not sufficient — the key must be revoked and rotated. Separately, the pinned \`cryptography\` release is affected by a parsing advisory, and the affected code path is reachable from the mTLS handshake, so it is exposed rather than dormant.
+
+Below those, the string-concatenated SQL query in the invoice lookup is the finding most likely to become an incident: the route accepts an unconstrained string, so a crafted customer id returns records across tenants.
+
+Risk score moved from 88 to 74 over the last three weeks, driven by the dependency upgrades merged in week two.`;

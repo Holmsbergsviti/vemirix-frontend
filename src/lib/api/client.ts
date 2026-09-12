@@ -1,0 +1,134 @@
+/**
+ * Thin fetch wrapper around the Vemirix API.
+ *
+ * Responsibilities, and deliberately nothing more:
+ *   · prefix `/api/v1`
+ *   · attach the bearer token
+ *   · refresh once on 401, then replay the original request
+ *   · turn `{ detail }` error bodies into a typed `ApiError`
+ */
+import { API_V1 } from "./config";
+import { tokenStore } from "./tokens";
+import { ApiError, type TokenPair } from "./types";
+
+type Json = Record<string, unknown> | unknown[];
+
+interface RequestOptions {
+  method?: "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
+  body?: Json;
+  /** Skip the Authorization header (login, register, refresh, health). */
+  anonymous?: boolean;
+  signal?: AbortSignal;
+  /** Do not follow redirects — used by the PDF report endpoint. */
+  raw?: boolean;
+}
+
+/** In-flight refresh, shared so parallel 401s trigger only one round-trip. */
+let refreshInFlight: Promise<TokenPair | null> | null = null;
+
+async function readError(res: Response): Promise<ApiError> {
+  let detail = res.statusText || `Request failed (${res.status})`;
+  try {
+    const body = (await res.json()) as { detail?: unknown };
+    if (typeof body?.detail === "string") {
+      detail = body.detail;
+    } else if (Array.isArray(body?.detail)) {
+      // FastAPI validation errors arrive as a list of {loc, msg, type}.
+      const first = body.detail[0] as { msg?: string } | undefined;
+      if (first?.msg) detail = first.msg;
+    }
+  } catch {
+    /* body was not JSON — keep the status text */
+  }
+  return new ApiError(res.status, detail);
+}
+
+async function refreshTokens(): Promise<TokenPair | null> {
+  const refresh_token = tokenStore.getRefresh();
+  if (!refresh_token) return null;
+
+  refreshInFlight ??= (async () => {
+    try {
+      const res = await fetch(`${API_V1}/auth/refresh`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ refresh_token }),
+      });
+      if (!res.ok) return null;
+      const pair = (await res.json()) as TokenPair;
+      tokenStore.set(pair.access_token, pair.refresh_token);
+      return pair;
+    } catch {
+      return null;
+    } finally {
+      // Allow a later 401 to try again.
+      queueMicrotask(() => {
+        refreshInFlight = null;
+      });
+    }
+  })();
+
+  return refreshInFlight;
+}
+
+async function send(path: string, opts: RequestOptions): Promise<Response> {
+  const headers: Record<string, string> = { Accept: "application/json" };
+  if (opts.body !== undefined) headers["Content-Type"] = "application/json";
+
+  if (!opts.anonymous) {
+    const token = tokenStore.getAccess();
+    if (token) headers.Authorization = `Bearer ${token}`;
+  }
+
+  return fetch(`${API_V1}${path}`, {
+    method: opts.method ?? "GET",
+    headers,
+    body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+    signal: opts.signal,
+    redirect: opts.raw ? "manual" : "follow",
+  });
+}
+
+export async function request<T>(
+  path: string,
+  opts: RequestOptions = {},
+): Promise<T> {
+  let res = await send(path, opts);
+
+  if (res.status === 401 && !opts.anonymous) {
+    const refreshed = await refreshTokens();
+    if (refreshed) {
+      res = await send(path, opts);
+    } else {
+      tokenStore.clear();
+      throw new ApiError(401, "Your session has expired. Please sign in again.");
+    }
+  }
+
+  if (!res.ok) throw await readError(res);
+
+  if (res.status === 204) return undefined as T;
+
+  const contentType = res.headers.get("content-type") ?? "";
+  if (!contentType.includes("application/json")) return undefined as T;
+
+  return (await res.json()) as T;
+}
+
+/**
+ * Resolve a downloadable URL for the PDF report.
+ *
+ * The backend answers with either a 302 to a presigned S3/R2 URL or the PDF
+ * bytes directly (`STORAGE_BACKEND=local`). Both are handled by fetching with
+ * the bearer token and handing back an object URL the browser can open.
+ */
+export async function fetchReportUrl(scanId: string): Promise<string> {
+  const token = tokenStore.getAccess();
+  const res = await fetch(`${API_V1}/scans/${scanId}/report`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+  });
+  if (!res.ok) throw await readError(res);
+
+  const blob = await res.blob();
+  return URL.createObjectURL(blob);
+}
