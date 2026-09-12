@@ -15,6 +15,7 @@ export default function LoginPage() {
   const [password, setPassword] = useState(DEMO_MODE ? "demo-password" : "");
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [oauthBusy, setOauthBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function onSubmit(e: FormEvent) {
@@ -27,6 +28,26 @@ export default function LoginPage() {
     } catch (err) {
       setError(err instanceof Error ? err.message : "Sign-in failed");
       setBusy(false);
+    }
+  }
+
+
+  /**
+   * `/auth/github/authorize` returns `{ url, state }` as JSON rather than
+   * redirecting, so the browser has to be sent onward manually.
+   */
+  async function startOAuth() {
+    setOauthBusy(true);
+    setError(null);
+    try {
+      await api.auth.startGithubOAuth();
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Could not reach GitHub. Is the API running?",
+      );
+      setOauthBusy(false);
     }
   }
 
@@ -43,13 +64,19 @@ export default function LoginPage() {
         </>
       }
     >
-      <a
-        href={api.auth.githubAuthorizeUrl()}
-        className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-ink-800 text-sm font-medium text-fog-100 ring-1 ring-ink-700 transition-colors hover:bg-ink-750"
+      {/* `/auth/github/authorize` answers with JSON, not a redirect — so this
+          fetches the consent URL and then navigates, rather than linking
+          straight at the endpoint. */}
+      <Button
+        type="button"
+        variant="secondary"
+        className="w-full"
+        loading={oauthBusy}
+        onClick={() => void startOAuth()}
       >
         <Icon.Github />
         Continue with GitHub
-      </a>
+      </Button>
 
       <div className="my-5 flex items-center gap-3">
         <span className="h-px flex-1 bg-ink-800" />

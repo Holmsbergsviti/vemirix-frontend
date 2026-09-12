@@ -9,10 +9,10 @@ import type { ScanStatus, Severity } from "@/lib/api/types";
 /** Scan status as a labelled pill. Running gets a live pulse; nothing else moves. */
 export function ScanStatusPill({ status }: { status: ScanStatus }) {
   const map: Record<ScanStatus, { label: string; dot: string; text: string }> = {
-    pending: { label: "Queued", dot: "bg-fog-400", text: "text-fog-300" },
+    queued: { label: "Queued", dot: "bg-fog-400", text: "text-fog-300" },
     running: { label: "Running", dot: "bg-iris-400", text: "text-iris-300" },
-    completed: {
-      label: "Completed",
+    succeeded: {
+      label: "Succeeded",
       dot: "bg-[var(--color-sev-pass)]",
       text: "text-[var(--color-sev-pass)]",
     },

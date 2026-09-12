@@ -1,28 +1,37 @@
 /**
  * The API surface the UI actually calls.
  *
- * Each function maps 1:1 to an endpoint in `docs/api.md`. When DEMO_MODE is on,
- * calls are served from `mock.ts` instead of the network — including a small
- * state machine that walks a demo scan through pending → running → completed,
- * so the polling UI is exercised for real.
+ * Each function maps 1:1 to an endpoint in `vemirix-backend/app/api/v1/`.
+ * Where the API's shape is awkward, the awkwardness is absorbed here rather
+ * than leaking into components — the attach-repo `private` / `is_private`
+ * asymmetry, the GitHub owner login that has to be split out of `full_name`,
+ * and the two different scan shapes.
+ *
+ * When DEMO_MODE is on, calls are served from `mock.ts` instead of the network,
+ * including a small state machine that walks a demo scan through
+ * queued → running → succeeded, so the polling UI is exercised for real.
  */
 import { DEMO_MODE, API_V1 } from "./config";
 import { fetchReportUrl, request } from "./client";
 import { tokenStore } from "./tokens";
 import * as fixtures from "./mock";
-import type {
-  Finding,
-  GithubRepo,
-  HealthResponse,
-  Repo,
-  ScanJob,
-  ScanMode,
-  TokenPair,
-  UsageSummary,
-  User,
-  Workspace,
-  WorkspaceMember,
-  WorkspaceRole,
+import {
+  githubRepoOwner,
+  type AuthResponse,
+  type Finding,
+  type GithubAuthorizeResponse,
+  type GithubRepo,
+  type HealthResponse,
+  type Repo,
+  type ScanJob,
+  type ScanJobSummary,
+  type ScanMode,
+  type TokenPair,
+  type UsageSummary,
+  type User,
+  type Workspace,
+  type WorkspaceMember,
+  type WorkspaceRole,
 } from "./types";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -31,95 +40,163 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 const demoScanState = new Map<string, { createdAt: number; job: ScanJob }>();
 
-/** A demo scan takes ~9s: 3s pending, 6s running. */
+/** A demo scan takes ~9s: 3s queued, 6s running. */
 function advanceDemoScan(id: string): ScanJob | null {
   const entry = demoScanState.get(id);
   if (!entry) return null;
 
   const elapsed = Date.now() - entry.createdAt;
   const job = entry.job;
+  if (job.status === "cancelled") return job;
 
-  if (elapsed < 3_000) return { ...job, status: "pending" };
+  if (elapsed < 3_000) return { ...job, status: "queued" };
   if (elapsed < 9_000) {
-    return { ...job, status: "running", started_at: new Date(entry.createdAt + 3000).toISOString() };
+    return {
+      ...job,
+      status: "running",
+      started_at: new Date(entry.createdAt + 3_000).toISOString(),
+    };
   }
 
+  const f = fixtures.demoFindings;
   const finished: ScanJob = {
     ...job,
-    status: "completed",
-    started_at: new Date(entry.createdAt + 3000).toISOString(),
-    finished_at: new Date(entry.createdAt + 9000).toISOString(),
+    status: "succeeded",
+    started_at: new Date(entry.createdAt + 3_000).toISOString(),
+    finished_at: new Date(entry.createdAt + 9_000).toISOString(),
     risk_score: 74,
-    findings_count: fixtures.demoFindings.length,
-    critical_count: fixtures.demoFindings.filter((f) => f.severity === "critical").length,
-    high_count: fixtures.demoFindings.filter((f) => f.severity === "high").length,
+    findings_count: f.length,
+    critical_count: f.filter((x) => x.severity === "critical").length,
+    high_count: f.filter((x) => x.severity === "high").length,
+    medium_count: f.filter((x) => x.severity === "medium").length,
+    low_count: f.filter((x) => x.severity === "low").length,
+    info_count: f.filter((x) => x.severity === "info").length,
   };
   entry.job = finished;
   return finished;
 }
 
+/** The reduced shape the scan-history endpoint returns. */
+function toSummary(job: ScanJob): ScanJobSummary {
+  return {
+    id: job.id,
+    status: job.status,
+    risk_score: job.risk_score,
+    findings_count: job.findings_count,
+    critical_count: job.critical_count,
+    high_count: job.high_count,
+    commit_hash: job.commit_hash,
+    branch: job.branch,
+    created_at: job.created_at,
+  };
+}
+
 // ── Auth ───────────────────────────────────────────────────────────────────
 
+function storeAuth(res: AuthResponse): AuthResponse {
+  tokenStore.set(res.tokens.access_token, res.tokens.refresh_token);
+  return res;
+}
+
 export const auth = {
+  /** `POST /auth/register` → 201 `AuthResponse`. Signs you in as a side effect. */
   async register(input: {
     email: string;
     password: string;
     display_name?: string;
-  }): Promise<User> {
+  }): Promise<AuthResponse> {
     if (DEMO_MODE) {
       await sleep(500);
-      return { ...fixtures.demoUser, email: input.email, display_name: input.display_name ?? null };
+      return storeAuth(
+        fixtures.demoAuthResponse({
+          email: input.email,
+          display_name: input.display_name ?? null,
+          is_new: true,
+        }),
+      );
     }
-    return request<User>("/auth/register", {
-      method: "POST",
-      body: input,
-      anonymous: true,
-    });
+    return storeAuth(
+      await request<AuthResponse>("/auth/register", {
+        method: "POST",
+        body: input,
+        anonymous: true,
+      }),
+    );
   },
 
-  async login(email: string, password: string): Promise<TokenPair> {
+  /** `POST /auth/login` → `AuthResponse` (not a bare token pair). */
+  async login(email: string, password: string): Promise<AuthResponse> {
     if (DEMO_MODE) {
       await sleep(600);
-      const pair: TokenPair = {
-        access_token: "demo.access.token",
-        refresh_token: "demo.refresh.token",
-        token_type: "bearer",
-      };
-      tokenStore.set(pair.access_token, pair.refresh_token);
-      return pair;
+      return storeAuth(fixtures.demoAuthResponse({ email }));
     }
-    const pair = await request<TokenPair>("/auth/login", {
-      method: "POST",
-      body: { email, password },
-      anonymous: true,
-    });
-    tokenStore.set(pair.access_token, pair.refresh_token);
-    return pair;
+    return storeAuth(
+      await request<AuthResponse>("/auth/login", {
+        method: "POST",
+        body: { email, password },
+        anonymous: true,
+      }),
+    );
   },
 
-  /** Full-page redirect into the backend's GitHub OAuth handshake. */
-  githubAuthorizeUrl(): string {
-    return `${API_V1}/auth/github/authorize`;
-  },
-
-  async exchangeGithubCode(code: string): Promise<TokenPair> {
-    const pair = await request<TokenPair>(
-      `/auth/github/callback?code=${encodeURIComponent(code)}`,
+  /**
+   * `GET /auth/github/authorize` returns `{ url, state }` as JSON — it does
+   * *not* redirect. So this fetches the URL and then navigates, rather than
+   * linking straight at the endpoint (which would render JSON in the browser).
+   */
+  async startGithubOAuth(): Promise<void> {
+    if (DEMO_MODE) {
+      await sleep(400);
+      window.location.assign("/app");
+      return;
+    }
+    const { url, state } = await request<GithubAuthorizeResponse>(
+      "/auth/github/authorize",
       { anonymous: true },
     );
-    tokenStore.set(pair.access_token, pair.refresh_token);
-    return pair;
+    try {
+      window.sessionStorage.setItem("vemirix.oauth_state", state);
+    } catch {
+      /* storage blocked — the backend still validates the code itself */
+    }
+    window.location.assign(url);
   },
 
+  /** `GET /auth/github/callback?code=…` → `AuthResponse`. */
+  async exchangeGithubCode(code: string): Promise<AuthResponse> {
+    return storeAuth(
+      await request<AuthResponse>(
+        `/auth/github/callback?code=${encodeURIComponent(code)}`,
+        { anonymous: true },
+      ),
+    );
+  },
+
+  /**
+   * `POST /auth/logout` → 204.
+   *
+   * The backend is currently stateless here: it does not invalidate the refresh
+   * token (see the TODO in `auth.py`), so clearing local storage is what
+   * actually ends the session. Server-side revocation is a tracked v1.x item.
+   */
   async logout(): Promise<void> {
     if (!DEMO_MODE) {
       try {
         await request<void>("/auth/logout", { method: "POST" });
       } catch {
-        /* logging out locally matters more than the server round-trip */
+        /* logging out locally matters more than the round-trip */
       }
     }
     tokenStore.clear();
+  },
+
+  /** `POST /auth/refresh` → `TokenPair`. Used by the client on a 401. */
+  async refresh(refresh_token: string): Promise<TokenPair> {
+    return request<TokenPair>("/auth/refresh", {
+      method: "POST",
+      body: { refresh_token },
+      anonymous: true,
+    });
   },
 };
 
@@ -134,7 +211,10 @@ export const users = {
     return request<User>("/users/me");
   },
 
-  async update(input: { display_name?: string; avatar_url?: string }): Promise<User> {
+  async update(input: {
+    display_name?: string;
+    avatar_url?: string;
+  }): Promise<User> {
     if (DEMO_MODE) {
       await sleep(300);
       return { ...fixtures.demoUser, ...input };
@@ -157,7 +237,10 @@ export const workspaces = {
   async get(id: string): Promise<Workspace> {
     if (DEMO_MODE) {
       await sleep(160);
-      return fixtures.demoWorkspaces.find((w) => w.id === id) ?? fixtures.demoWorkspaces[0];
+      return (
+        fixtures.demoWorkspaces.find((w) => w.id === id) ??
+        fixtures.demoWorkspaces[0]
+      );
     }
     return request<Workspace>(`/workspaces/${id}`);
   },
@@ -170,14 +253,43 @@ export const workspaces = {
     return request<WorkspaceMember[]>(`/workspaces/${id}/members`);
   },
 
-  async invite(id: string, email: string, role: WorkspaceRole): Promise<WorkspaceMember> {
+  /**
+   * `POST /workspaces/{id}/members`. The body field is `user_email`, and the
+   * role pattern excludes `owner` — you cannot invite someone as an owner.
+   */
+  async invite(
+    id: string,
+    userEmail: string,
+    role: Exclude<WorkspaceRole, "owner">,
+  ): Promise<WorkspaceMember> {
     if (DEMO_MODE) {
       await sleep(400);
-      return { user_id: `usr_${Date.now()}`, email, display_name: null, avatar_url: null, role };
+      return {
+        user_id: `usr_${Date.now()}`,
+        email: userEmail,
+        display_name: null,
+        role,
+      };
     }
     return request<WorkspaceMember>(`/workspaces/${id}/members`, {
       method: "POST",
-      body: { email, role },
+      body: { user_email: userEmail, role },
+    });
+  },
+
+  async updateRole(
+    id: string,
+    userId: string,
+    role: Exclude<WorkspaceRole, "owner">,
+  ): Promise<WorkspaceMember> {
+    if (DEMO_MODE) {
+      await sleep(300);
+      const m = fixtures.demoMembers.find((x) => x.user_id === userId)!;
+      return { ...m, role };
+    }
+    return request<WorkspaceMember>(`/workspaces/${id}/members/${userId}`, {
+      method: "PATCH",
+      body: { role },
     });
   },
 
@@ -193,12 +305,15 @@ export const workspaces = {
 // ── GitHub ─────────────────────────────────────────────────────────────────
 
 export const github = {
-  async repos(): Promise<GithubRepo[]> {
+  /** `GET /github/repos?page=&per_page=` — paginated by GitHub. */
+  async repos(page = 1, perPage = 50): Promise<GithubRepo[]> {
     if (DEMO_MODE) {
       await sleep(500);
       return fixtures.demoGithubRepos;
     }
-    return request<GithubRepo[]>("/github/repos");
+    return request<GithubRepo[]>(
+      `/github/repos?page=${page}&per_page=${perPage}`,
+    );
   },
 };
 
@@ -223,6 +338,12 @@ export const repos = {
     return request<Repo>(`/workspaces/${workspaceId}/repos/${repoId}`);
   },
 
+  /**
+   * `POST /workspaces/{id}/repos` → 201.
+   *
+   * The request body uses `private`; the response uses `is_private`. Both the
+   * owner login and the clone URL come straight from the GitHub payload.
+   */
   async attach(workspaceId: string, gh: GithubRepo): Promise<Repo> {
     if (DEMO_MODE) {
       await sleep(600);
@@ -230,29 +351,30 @@ export const repos = {
         id: `repo_${gh.id}`,
         workspace_id: workspaceId,
         github_repo_id: gh.id,
-        owner: gh.owner.login,
-        name: gh.name,
         full_name: gh.full_name,
-        private: gh.private,
+        owner: githubRepoOwner(gh),
+        name: gh.name,
+        is_private: gh.private,
         default_branch: gh.default_branch,
-        created_at: new Date().toISOString(),
-        last_scan_at: null,
-        last_risk_score: null,
+        description: gh.description,
       };
     }
     return request<Repo>(`/workspaces/${workspaceId}/repos`, {
       method: "POST",
       body: {
         github_repo_id: gh.id,
-        owner: gh.owner.login,
+        owner: githubRepoOwner(gh),
         name: gh.name,
         full_name: gh.full_name,
         private: gh.private,
         default_branch: gh.default_branch,
+        description: gh.description,
+        clone_url: gh.clone_url,
       },
     });
   },
 
+  /** `DELETE /workspaces/{id}/repos/{repo_id}` → 204. */
   async detach(workspaceId: string, repoId: string): Promise<void> {
     if (DEMO_MODE) {
       await sleep(300);
@@ -263,21 +385,38 @@ export const repos = {
     });
   },
 
-  async scans(workspaceId: string, repoId: string): Promise<ScanJob[]> {
+  /**
+   * `GET /workspaces/{id}/repos/{repo_id}/scans` → the *reduced* scan shape.
+   * No durations and no mode here; fetch `/scans/{id}` for the full record.
+   */
+  async scans(
+    workspaceId: string,
+    repoId: string,
+  ): Promise<ScanJobSummary[]> {
     if (DEMO_MODE) {
       await sleep(260);
       const live = [...demoScanState.values()]
+        .filter((e) => e.job.repo_id === repoId)
         .map((e) => advanceDemoScan(e.job.id))
-        .filter((s): s is ScanJob => !!s && s.repo_id === repoId);
-      return [...live, ...fixtures.demoScans.filter((s) => s.repo_id === repoId)];
+        .filter((s): s is ScanJob => !!s)
+        .map(toSummary);
+      return [
+        ...live,
+        ...fixtures.demoScans
+          .filter((s) => s.repo_id === repoId)
+          .map(toSummary),
+      ];
     }
-    return request<ScanJob[]>(`/workspaces/${workspaceId}/repos/${repoId}/scans`);
+    return request<ScanJobSummary[]>(
+      `/workspaces/${workspaceId}/repos/${repoId}/scans`,
+    );
   },
 };
 
 // ── Scans ──────────────────────────────────────────────────────────────────
 
 export const scans = {
+  /** `POST /scans` → 202 with status `queued`. */
   async create(repoId: string, mode: ScanMode = "safe"): Promise<ScanJob> {
     if (DEMO_MODE) {
       await sleep(450);
@@ -285,12 +424,15 @@ export const scans = {
       const job: ScanJob = {
         id,
         repo_id: repoId,
-        status: "pending",
+        status: "queued",
         mode,
         risk_score: null,
-        findings_count: null,
-        critical_count: null,
-        high_count: null,
+        findings_count: 0,
+        critical_count: 0,
+        high_count: 0,
+        medium_count: 0,
+        low_count: 0,
+        info_count: 0,
         commit_hash: Math.random().toString(16).slice(2, 9),
         branch: "main",
         started_at: null,
@@ -301,7 +443,10 @@ export const scans = {
       demoScanState.set(id, { createdAt: Date.now(), job });
       return job;
     }
-    return request<ScanJob>("/scans", { method: "POST", body: { repo_id: repoId, mode } });
+    return request<ScanJob>("/scans", {
+      method: "POST",
+      body: { repo_id: repoId, mode },
+    });
   },
 
   async get(scanId: string): Promise<ScanJob> {
@@ -320,12 +465,9 @@ export const scans = {
     if (DEMO_MODE) {
       await sleep(300);
       const entry = demoScanState.get(scanId);
-      if (entry) {
-        entry.job = { ...entry.job, status: "cancelled" };
-        demoScanState.delete(scanId);
-        return entry.job;
-      }
-      throw new Error("Scan not found");
+      if (!entry) throw new Error("Scan not found");
+      entry.job = { ...entry.job, status: "cancelled" };
+      return entry.job;
     }
     return request<ScanJob>(`/scans/${scanId}/cancel`, { method: "POST" });
   },
@@ -345,7 +487,7 @@ export const scans = {
 
 export async function health(): Promise<HealthResponse> {
   if (DEMO_MODE) return { status: "ok", version: "0.1.0", app: "Vemirix" };
-  const res = await fetch(`${API_V1.replace("/api/v1", "")}/health`);
+  const res = await fetch(`${API_V1.replace(/\/api\/v1$/, "")}/health`);
   return (await res.json()) as HealthResponse;
 }
 

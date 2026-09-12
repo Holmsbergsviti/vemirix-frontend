@@ -77,7 +77,7 @@ export default function SettingsPage() {
             />
             <Field
               label="Email"
-              value={user?.email ?? ""}
+              value={user?.email ?? "—"}
               disabled
               hint="Changing your sign-in email is not supported yet."
             />
@@ -121,13 +121,13 @@ export default function SettingsPage() {
               {(members.data ?? []).map((m) => (
                 <li key={m.user_id} className="flex items-center gap-3 px-5 py-3.5">
                   <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-ink-800 text-[11.5px] font-semibold text-fog-300">
-                    {(m.display_name ?? m.email).slice(0, 2).toUpperCase()}
+                    {(m.display_name ?? m.email ?? "?").slice(0, 2).toUpperCase()}
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-[13.5px] text-fog-100">
-                      {m.display_name ?? m.email}
+                      {m.display_name ?? m.email ?? "Unnamed member"}
                     </p>
-                    {m.display_name && (
+                    {m.display_name && m.email && (
                       <p className="truncate text-[12px] text-fog-500">{m.email}</p>
                     )}
                   </div>

@@ -7,6 +7,7 @@
  * and severity mixes — the cases that break layouts in production.
  */
 import type {
+  AuthResponse,
   Finding,
   GithubRepo,
   Repo,
@@ -28,47 +29,40 @@ export const demoUser: User = {
   avatar_url: null,
 };
 
+export function demoAuthResponse(
+  overrides: {
+    email?: string;
+    display_name?: string | null;
+    is_new?: boolean;
+  } = {},
+): AuthResponse {
+  return {
+    user: {
+      ...demoUser,
+      email: overrides.email ?? demoUser.email,
+      display_name:
+        overrides.display_name !== undefined
+          ? overrides.display_name
+          : demoUser.display_name,
+    },
+    tokens: {
+      access_token: "demo.access.token",
+      refresh_token: "demo.refresh.token",
+      token_type: "bearer",
+    },
+    is_new: overrides.is_new ?? false,
+  };
+}
+
 export const demoWorkspaces: Workspace[] = [
-  {
-    id: "ws_personal",
-    name: "Personal",
-    slug: "personal",
-    is_personal: true,
-    role: "owner",
-    created_at: iso(60 * 24 * 90),
-  },
-  {
-    id: "ws_acme",
-    name: "Acme Platform",
-    slug: "acme-platform",
-    is_personal: false,
-    role: "admin",
-    created_at: iso(60 * 24 * 40),
-  },
+  { id: "ws_personal", name: "Personal", slug: "personal", type: "personal", role: "owner" },
+  { id: "ws_acme", name: "Acme Platform", slug: "acme-platform", type: "org", role: "admin" },
 ];
 
 export const demoMembers: WorkspaceMember[] = [
-  {
-    user_id: "usr_demo",
-    email: "you@example.com",
-    display_name: "Demo User",
-    avatar_url: null,
-    role: "owner",
-  },
-  {
-    user_id: "usr_2",
-    email: "maya@example.com",
-    display_name: "Maya Osei",
-    avatar_url: null,
-    role: "admin",
-  },
-  {
-    user_id: "usr_3",
-    email: "tomas@example.com",
-    display_name: "Tomas Berg",
-    avatar_url: null,
-    role: "member",
-  },
+  { user_id: "usr_demo", email: "you@example.com", display_name: "Demo User", role: "owner" },
+  { user_id: "usr_2", email: "maya@example.com", display_name: "Maya Osei", role: "admin" },
+  { user_id: "usr_3", email: "tomas@example.com", display_name: "Tomas Berg", role: "member" },
 ];
 
 export const demoRepos: Repo[] = [
@@ -76,53 +70,45 @@ export const demoRepos: Repo[] = [
     id: "repo_billing",
     workspace_id: "ws_personal",
     github_repo_id: 501234,
+    full_name: "acme/billing-api",
     owner: "acme",
     name: "billing-api",
-    full_name: "acme/billing-api",
-    private: true,
+    is_private: true,
     default_branch: "main",
-    created_at: iso(60 * 24 * 30),
-    last_scan_at: iso(38),
-    last_risk_score: 74,
+    description: "Invoicing, subscriptions and the Stripe integration",
   },
   {
     id: "repo_ingest",
     workspace_id: "ws_personal",
     github_repo_id: 501987,
+    full_name: "acme/data-ingest",
     owner: "acme",
     name: "data-ingest",
-    full_name: "acme/data-ingest",
-    private: true,
+    is_private: true,
     default_branch: "main",
-    created_at: iso(60 * 24 * 21),
-    last_scan_at: iso(60 * 26),
-    last_risk_score: 41,
+    description: "Batch and streaming ingestion pipelines",
   },
   {
     id: "repo_docs",
     workspace_id: "ws_personal",
     github_repo_id: 502556,
+    full_name: "acme/public-docs",
     owner: "acme",
     name: "public-docs",
-    full_name: "acme/public-docs",
-    private: false,
+    is_private: false,
     default_branch: "main",
-    created_at: iso(60 * 24 * 12),
-    last_scan_at: iso(60 * 24 * 4),
-    last_risk_score: 8,
+    description: "Customer-facing documentation site",
   },
   {
     id: "repo_worker",
     workspace_id: "ws_personal",
     github_repo_id: 503001,
+    full_name: "acme/async-worker",
     owner: "acme",
     name: "async-worker",
-    full_name: "acme/async-worker",
-    private: true,
+    is_private: true,
     default_branch: "develop",
-    created_at: iso(60 * 24 * 3),
-    last_scan_at: null,
-    last_risk_score: null,
+    description: null,
   },
 ];
 
@@ -131,33 +117,30 @@ export const demoGithubRepos: GithubRepo[] = [
     id: 503774,
     name: "notification-svc",
     full_name: "acme/notification-svc",
-    owner: { login: "acme" },
     private: true,
     default_branch: "main",
     description: "Email and push fan-out service",
-    language: "Python",
+    clone_url: "https://github.com/acme/notification-svc.git",
     updated_at: iso(60 * 5),
   },
   {
     id: 503991,
     name: "ml-features",
     full_name: "acme/ml-features",
-    owner: { login: "acme" },
     private: true,
     default_branch: "main",
     description: "Feature engineering pipelines",
-    language: "Python",
+    clone_url: "https://github.com/acme/ml-features.git",
     updated_at: iso(60 * 30),
   },
   {
     id: 504112,
     name: "infra-scripts",
     full_name: "acme/infra-scripts",
-    owner: { login: "acme" },
     private: false,
     default_branch: "main",
     description: "Deployment and maintenance helpers",
-    language: "Python",
+    clone_url: "https://github.com/acme/infra-scripts.git",
     updated_at: iso(60 * 72),
   },
 ];
@@ -166,12 +149,15 @@ export const demoScans: ScanJob[] = [
   {
     id: "scan_9f2a",
     repo_id: "repo_billing",
-    status: "completed",
+    status: "succeeded",
     mode: "safe",
     risk_score: 74,
     findings_count: 11,
     critical_count: 2,
     high_count: 3,
+    medium_count: 3,
+    low_count: 2,
+    info_count: 1,
     commit_hash: "8c41f0a",
     branch: "main",
     started_at: iso(41),
@@ -182,12 +168,15 @@ export const demoScans: ScanJob[] = [
   {
     id: "scan_7b13",
     repo_id: "repo_billing",
-    status: "completed",
+    status: "succeeded",
     mode: "safe",
     risk_score: 81,
-    findings_count: 27,
+    findings_count: 14,
     critical_count: 3,
-    high_count: 6,
+    high_count: 4,
+    medium_count: 4,
+    low_count: 2,
+    info_count: 1,
     commit_hash: "b2d9e77",
     branch: "main",
     started_at: iso(60 * 24 * 7),
@@ -198,12 +187,15 @@ export const demoScans: ScanJob[] = [
   {
     id: "scan_5d80",
     repo_id: "repo_billing",
-    status: "completed",
+    status: "succeeded",
     mode: "safe",
     risk_score: 88,
-    findings_count: 31,
+    findings_count: 17,
     critical_count: 4,
-    high_count: 7,
+    high_count: 5,
+    medium_count: 5,
+    low_count: 2,
+    info_count: 1,
     commit_hash: "1a0cc31",
     branch: "main",
     started_at: iso(60 * 24 * 21),
@@ -214,12 +206,15 @@ export const demoScans: ScanJob[] = [
   {
     id: "scan_2e55",
     repo_id: "repo_ingest",
-    status: "completed",
+    status: "succeeded",
     mode: "safe",
     risk_score: 41,
-    findings_count: 11,
+    findings_count: 8,
     critical_count: 0,
     high_count: 3,
+    medium_count: 3,
+    low_count: 1,
+    info_count: 1,
     commit_hash: "44b7c19",
     branch: "main",
     started_at: iso(60 * 26),
@@ -228,14 +223,37 @@ export const demoScans: ScanJob[] = [
     created_at: iso(60 * 26),
   },
   {
+    id: "scan_3aa1",
+    repo_id: "repo_ingest",
+    status: "failed",
+    mode: "safe",
+    risk_score: null,
+    findings_count: 0,
+    critical_count: 0,
+    high_count: 0,
+    medium_count: 0,
+    low_count: 0,
+    info_count: 0,
+    commit_hash: "e11b204",
+    branch: "main",
+    started_at: iso(60 * 50),
+    finished_at: iso(60 * 50 - 1),
+    error_message:
+      "Clone failed: repository access was revoked for the workspace's GitHub token.",
+    created_at: iso(60 * 50),
+  },
+  {
     id: "scan_1c04",
     repo_id: "repo_docs",
-    status: "completed",
+    status: "succeeded",
     mode: "safe",
     risk_score: 8,
     findings_count: 2,
     critical_count: 0,
     high_count: 0,
+    medium_count: 0,
+    low_count: 1,
+    info_count: 1,
     commit_hash: "9de2f04",
     branch: "main",
     started_at: iso(60 * 24 * 4),
@@ -478,43 +496,43 @@ export const demoFindings: Finding[] = [
 ];
 
 export const demoUsage: UsageSummary = {
-  total_prompt_tokens: 486_200,
-  total_completion_tokens: 122_940,
-  total_cost_usd: 4.86,
-  by_provider: {
-    anthropic: {
-      prompt_tokens: 331_400,
-      completion_tokens: 88_120,
-      cost_usd: 3.41,
-      calls: 214,
-    },
-    openai: {
-      prompt_tokens: 154_800,
-      completion_tokens: 34_820,
-      cost_usd: 1.45,
-      calls: 96,
-    },
-  },
-  by_task: {
-    explain_finding: {
+  workspace_id: "ws_personal",
+  by_task: [
+    {
+      provider: "anthropic",
+      task_name: "explain_finding",
+      calls: 231,
       prompt_tokens: 288_900,
       completion_tokens: 79_400,
-      cost_usd: 2.94,
-      calls: 231,
+      total_tokens: 368_300,
     },
-    executive_summary: {
+    {
+      provider: "anthropic",
+      task_name: "executive_summary",
+      calls: 42,
       prompt_tokens: 121_500,
       completion_tokens: 28_700,
-      cost_usd: 1.18,
-      calls: 42,
+      total_tokens: 150_200,
     },
-    generate_fix_plan: {
+    {
+      provider: "openai",
+      task_name: "generate_fix_plan",
+      calls: 37,
       prompt_tokens: 75_800,
       completion_tokens: 14_840,
-      cost_usd: 0.74,
-      calls: 37,
+      total_tokens: 90_640,
     },
-  },
+    {
+      provider: "openai",
+      task_name: "explain_finding",
+      calls: 58,
+      prompt_tokens: 79_000,
+      completion_tokens: 19_980,
+      total_tokens: 98_980,
+    },
+  ],
+  total_calls: 368,
+  total_tokens: 708_120,
 };
 
 export const demoExecutiveSummary = `This scan of **acme/billing-api** at \`8c41f0a\` surfaced 11 findings, of which two require action today.

@@ -27,7 +27,7 @@ import { DEMO_MODE } from "@/lib/api/config";
 import { demoExecutiveSummary } from "@/lib/api/mock";
 import { absoluteTime, cx, duration, relativeTime } from "@/lib/format";
 import { CATEGORY_LABELS, SEVERITY_ORDER } from "@/lib/severity";
-import type { Category, Finding, Severity } from "@/lib/api/types";
+import { TERMINAL_STATUSES, type Category, type Finding, type Severity } from "@/lib/api/types";
 
 type SeverityFilter = Severity | "all";
 type SortKey = "severity" | "confidence" | "file";
@@ -48,7 +48,7 @@ export default function ScanDetailPage() {
   const findings = useAsync(
     () => api.scans.findings(scanId),
     [scanId, scan.data?.status],
-    { enabled: scan.data?.status === "completed" },
+    { enabled: scan.data?.status === "succeeded" },
   );
 
   const repo = useAsync(
@@ -171,7 +171,7 @@ export default function ScanDetailPage() {
           )
         }
         action={
-          s?.status === "completed" && (
+          s?.status === "succeeded" && (
             <Button
               variant="secondary"
               loading={downloading}
@@ -202,12 +202,12 @@ export default function ScanDetailPage() {
           </Card>
         )}
 
-        {s && s.status !== "completed" && s.status !== "failed" && (
+        {s && !TERMINAL_STATUSES.has(s.status) && (
           <Card>
             <div className="flex items-center gap-3 p-5">
               <ScanStatusPill status={s.status} />
               <p className="text-[13.5px] text-fog-400">
-                Findings appear here once the scan completes.{" "}
+                Findings appear here once the scan succeeds.{" "}
                 <Link
                   href={`/app/repos/${s.repo_id}`}
                   className="text-iris-300 hover:text-iris-200"
@@ -219,7 +219,18 @@ export default function ScanDetailPage() {
           </Card>
         )}
 
-        {s?.status === "completed" && (
+        {s?.status === "cancelled" && (
+          <Card>
+            <div className="flex items-center gap-3 p-5">
+              <ScanStatusPill status={s.status} />
+              <p className="text-[13.5px] text-fog-400">
+                This scan was cancelled before it produced findings.
+              </p>
+            </div>
+          </Card>
+        )}
+
+        {s?.status === "succeeded" && (
           <>
             {/* Summary row */}
             <div className="grid gap-6 lg:grid-cols-[300px_1fr]">

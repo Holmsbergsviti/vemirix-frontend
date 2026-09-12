@@ -176,7 +176,7 @@ function WorkspaceSwitcher() {
             {workspace.name}
           </span>
           <span className="block text-[11px] capitalize text-fog-500">
-            {workspace.role ?? "member"}
+            {workspace.role ?? workspace.type}
           </span>
         </span>
         <Icon.ChevronDown width={15} height={15} className="shrink-0 text-fog-500" />

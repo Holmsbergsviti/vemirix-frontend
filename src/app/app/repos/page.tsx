@@ -106,7 +106,7 @@ export default function ReposPage() {
                       <p className="truncate text-[14px] font-medium text-fog-100">
                         {r.full_name}
                       </p>
-                      {r.private ? (
+                      {r.is_private ? (
                         <Chip>
                           <Icon.Lock width={10} height={10} />
                           Private
@@ -115,18 +115,18 @@ export default function ReposPage() {
                         <Chip>Public</Chip>
                       )}
                     </div>
-                    <p className="mt-1 text-[12px] text-fog-500">
-                      {r.default_branch} · last scanned {relativeTime(r.last_scan_at)}
+                    <p className="mt-1 truncate text-[12px] text-fog-500">
+                      {r.description ?? `Default branch: ${r.default_branch}`}
                     </p>
                   </div>
 
                   <div className="flex items-center gap-5">
                     <div className="text-right">
                       <p className="text-[11px] uppercase tracking-wider text-fog-500">
-                        Risk
+                        Latest risk
                       </p>
-                      <div className="mt-1">
-                        <RiskBar score={r.last_risk_score ?? null} />
+                      <div className="mt-1 flex justify-end">
+                        <RepoRisk workspaceId={wsId!} repoId={r.id} />
                       </div>
                     </div>
                     <Icon.ChevronRight width={16} height={16} className="text-ink-600" />
@@ -149,6 +149,42 @@ export default function ReposPage() {
         />
       )}
     </>
+  );
+}
+
+/**
+ * Latest risk score for one repository.
+ *
+ * `RepoOut` carries no score, so each row asks the scan-history endpoint for
+ * its own. Rendered as its own component so a slow or failing history request
+ * degrades one row rather than blocking the whole list.
+ */
+function RepoRisk({
+  workspaceId,
+  repoId,
+}: {
+  workspaceId: string;
+  repoId: string;
+}) {
+  const scans = useAsync(
+    () => api.repos.scans(workspaceId, repoId),
+    [workspaceId, repoId],
+  );
+
+  if (scans.loading) return <Skeleton className="h-4 w-24" />;
+
+  const latest = (scans.data ?? []).find((s) => s.status === "succeeded");
+  if (!latest) {
+    return <span className="text-[12.5px] text-fog-500">never scanned</span>;
+  }
+
+  return (
+    <div className="flex items-center gap-2">
+      <RiskBar score={latest.risk_score} />
+      <span className="text-[11px] text-fog-500">
+        {relativeTime(latest.created_at)}
+      </span>
+    </div>
   );
 }
 

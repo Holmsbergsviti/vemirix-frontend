@@ -42,8 +42,23 @@ its origin to `CORS_ORIGINS` and set `FRONTEND_URL` in the backend's environment
 
 ## How this maps to the API
 
-Every call the UI makes corresponds to an endpoint in the backend's
-`docs/api.md`. The mapping lives in three files and nowhere else:
+Every call the UI makes corresponds to an endpoint in the backend. The types
+here were derived from the Pydantic `*Out` models in
+`vemirix-backend/app/api/v1/` — **not** from the prose docs, which had drifted.
+Where the two disagreed the code won, and `docs/api.md` was corrected in the
+same pass. The differences are worth knowing if you have older code around:
+
+| Old doc said | Actually |
+|---|---|
+| statuses `pending` → `completed` | `queued` → `running` → `succeeded` \| `failed` \| `cancelled` |
+| `/auth/login` returns a token pair | returns `{ user, tokens, is_new }` |
+| `/auth/github/authorize` redirects | returns `{ url, state }` as JSON — the client navigates |
+| repo field `private` | `is_private` on the response, `private` in the attach body |
+| GitHub repos have `owner.login` | no owner object; split it out of `full_name` |
+| usage has `by_provider` + cost | flat `by_task` list; no cost field exists |
+| scan history = the full scan | a reduced shape without `repo_id`, `mode` or durations |
+
+The mapping lives in three files and nowhere else:
 
 | File | Responsibility |
 |---|---|
@@ -98,6 +113,18 @@ is exactly the thing a user must not misread.
 
 **`riskLabel()` mirrors `app/ai/risk_score.py::_label` exactly.** If the
 backend's bands change, change them here in the same commit.
+
+**`ScanJob` and `ScanJobSummary` are separate types.** The backend has two
+different `ScanJobOut` classes under the same name — the full one in `scans.py`
+and a reduced one in `repos.py` that omits `repo_id`, `mode` and the timestamps.
+Modelling them separately, rather than making fields optional, means a component
+cannot read a duration from an endpoint that never sends one.
+
+**Two API-side cleanups are worth making.** `RepoOut` carries no last-scan
+information, so the repository list issues one history request per row — a
+`last_scan` embed would remove that N+1. And the duplicate `ScanJobOut` name
+above invites exactly the bug this codebase just fixed. Both are logged in the
+backend's `ROADMAP.md`.
 
 **The findings drawer, not a route.** Triage is a scanning task — move down a
 list, decide, move on. A drawer preserves the list and your position in it;

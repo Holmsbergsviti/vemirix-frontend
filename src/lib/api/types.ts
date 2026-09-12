@@ -1,9 +1,14 @@
 /**
  * Wire types for the Vemirix API (`/api/v1`).
  *
- * These mirror `docs/api.md` and the SQLAlchemy models in the backend repo.
- * When the backend changes, change this file first — everything else is typed
- * off it, so the compiler will point at every screen that needs updating.
+ * These are derived from the endpoint modules in `vemirix-backend/app/api/v1/`
+ * — the Pydantic `*Out` models, not the prose docs — and cross-checked against
+ * `docs/api.md`. Where the two disagreed, the code won and the doc was
+ * corrected.
+ *
+ * **This file is the contract.** When the backend changes a response shape,
+ * change it here first: everything else is typed off it, so `tsc` will walk you
+ * to every screen that needs updating.
  */
 
 // ── Enumerations ───────────────────────────────────────────────────────────
@@ -23,91 +28,147 @@ export const CATEGORIES = [
 ] as const;
 export type Category = (typeof CATEGORIES)[number];
 
-/** `app/models/scan_job.py` — pending → running → terminal */
-export type ScanStatus =
-  | "pending"
-  | "running"
-  | "completed"
-  | "failed"
-  | "cancelled";
+/**
+ * `app/models/scan_job.py :: ScanStatus`.
+ *
+ * Note the terminal success value is `succeeded`, not `completed`, and the
+ * initial value is `queued`, not `pending`.
+ */
+export const SCAN_STATUSES = [
+  "queued",
+  "running",
+  "succeeded",
+  "failed",
+  "cancelled",
+] as const;
+export type ScanStatus = (typeof SCAN_STATUSES)[number];
+
+/** A scan is finished — nothing further will change. */
+export const TERMINAL_STATUSES: ReadonlySet<ScanStatus> = new Set([
+  "succeeded",
+  "failed",
+  "cancelled",
+]);
 
 export type ScanMode = "safe" | "aggressive";
 
+/** `app/models/workspace.py :: MemberRole` */
 export type WorkspaceRole = "owner" | "admin" | "member";
+
+/** `app/models/workspace.py :: WorkspaceType` */
+export type WorkspaceType = "personal" | "org";
 
 /** `app/ai/risk_score.py :: _label` */
 export type RiskLabel = "Critical" | "High" | "Moderate" | "Low" | "Minimal";
 
 // ── Resources ──────────────────────────────────────────────────────────────
 
+/** `users.py :: UserOut`, also nested inside `auth.py :: AuthResponse`. */
 export interface User {
   id: string;
-  email: string;
+  email: string | null;
   display_name: string | null;
   avatar_url: string | null;
 }
 
+/** `app/core/security.py :: TokenPair` */
 export interface TokenPair {
   access_token: string;
   refresh_token: string;
-  token_type: "bearer";
+  token_type: string;
 }
 
+/**
+ * `auth.py :: AuthResponse` — what register, login and the GitHub callback all
+ * return. It is *not* a bare token pair: the user object comes with it, which
+ * saves a `/users/me` round-trip on sign-in.
+ */
+export interface AuthResponse {
+  user: User;
+  tokens: TokenPair;
+  is_new: boolean;
+}
+
+/** `auth.py :: github_authorize` — returns the URL to send the browser to. */
+export interface GithubAuthorizeResponse {
+  url: string;
+  state: string;
+}
+
+/** `workspaces.py :: WorkspaceOut` */
 export interface Workspace {
   id: string;
   name: string;
-  slug?: string;
-  is_personal?: boolean;
-  role?: WorkspaceRole;
-  created_at?: string;
+  slug: string;
+  type: WorkspaceType;
+  role: WorkspaceRole | null;
 }
 
+/** `workspaces.py :: MemberOut` — no avatar is returned here. */
 export interface WorkspaceMember {
   user_id: string;
-  email: string;
+  email: string | null;
   display_name: string | null;
-  avatar_url: string | null;
   role: WorkspaceRole;
 }
 
-/** A repo attached to a workspace. */
+/**
+ * `repos.py :: RepoOut` — a repository attached to a workspace.
+ *
+ * Two things to know. The field is `is_private`, while the *attach request*
+ * body sends `private` — an asymmetry in the API, absorbed here so no component
+ * has to know about it. And there is no `created_at`, no `last_scan_at` and no
+ * risk score: last-scan information comes from the scan-history endpoint.
+ */
 export interface Repo {
   id: string;
   workspace_id: string;
   github_repo_id: number;
+  full_name: string;
   owner: string;
   name: string;
-  full_name: string;
-  private: boolean;
+  is_private: boolean;
   default_branch: string;
-  created_at?: string;
-  /** Convenience fields the dashboard uses when the API supplies them. */
-  last_scan_at?: string | null;
-  last_risk_score?: number | null;
+  description: string | null;
 }
 
-/** A repo as GitHub returns it, before it is attached. */
+/**
+ * `github.py :: GithubRepoOut` — a repository as GitHub exposes it, before it
+ * is attached. There is no nested `owner` object; the owner login is the first
+ * segment of `full_name`.
+ */
 export interface GithubRepo {
   id: number;
   name: string;
   full_name: string;
-  owner: { login: string; avatar_url?: string };
   private: boolean;
   default_branch: string;
-  description?: string | null;
-  language?: string | null;
-  updated_at?: string;
+  description: string | null;
+  clone_url: string;
+  updated_at: string | null;
 }
 
+/** The owner login, which the API leaves implicit in `full_name`. */
+export function githubRepoOwner(repo: GithubRepo): string {
+  return repo.full_name.split("/")[0] ?? "";
+}
+
+/**
+ * `scans.py :: ScanJobOut` — the full scan record, returned by
+ * `POST /scans`, `GET /scans/{id}` and `POST /scans/{id}/cancel`.
+ */
 export interface ScanJob {
   id: string;
   repo_id: string;
   status: ScanStatus;
   mode: ScanMode;
   risk_score: number | null;
-  findings_count: number | null;
-  critical_count: number | null;
-  high_count: number | null;
+  findings_count: number;
+  critical_count: number;
+  high_count: number;
+  medium_count: number;
+  low_count: number;
+  info_count: number;
   commit_hash: string | null;
   branch: string | null;
   started_at: string | null;
@@ -116,6 +177,31 @@ export interface ScanJob {
   created_at: string;
 }
 
+/**
+ * `repos.py :: ScanJobOut` — the *reduced* record returned by the scan-history
+ * endpoint. A different shape from the one above, under the same name in the
+ * backend: no `repo_id`, no `mode`, no `started_at` / `finished_at`, and only
+ * the critical and high counts.
+ *
+ * Kept as its own type rather than making `ScanJob` fields optional, so a
+ * component cannot accidentally read a duration that this endpoint never sends.
+ */
+export interface ScanJobSummary {
+  id: string;
+  status: ScanStatus;
+  risk_score: number | null;
+  findings_count: number;
+  critical_count: number;
+  high_count: number;
+  commit_hash: string | null;
+  branch: string | null;
+  created_at: string;
+}
+
+/** A history entry with the repo it belongs to, attached client-side. */
+export type ScanHistoryEntry = ScanJobSummary & { repo_id: string };
+
+/** `scans.py :: FindingOut` */
 export interface Finding {
   id: string;
   category: Category;
@@ -133,13 +219,11 @@ export interface Finding {
   ai_explanation: string | null;
   ai_fix_step: string | null;
   fingerprint: string;
-  suppressed?: boolean;
-  suppressed_reason?: string | null;
 
   /**
-   * Phase v3 (triage agent) — not yet emitted by the backend.
-   * The findings table renders these when present and stays quiet when absent,
-   * so turning the agent on is an additive change, not a redesign.
+   * Phase v3 (triage agent) — not yet emitted by the backend. The findings
+   * table renders these when present and stays quiet when absent, so turning
+   * the agent on is an additive change rather than a redesign.
    */
   agent_verdict?: AgentVerdict | null;
   agent_rationale?: string | null;
@@ -152,19 +236,27 @@ export type AgentVerdict =
   | "not_exploitable"
   | "duplicate";
 
-export interface UsageBucket {
+/**
+ * `ai_usage_service.py :: get_usage_summary`.
+ *
+ * Tokens and call counts only — the backend does not price calls, so there is
+ * no cost figure to show. `by_task` is a flat list keyed by (provider, task),
+ * not a nested object.
+ */
+export interface UsageRow {
+  provider: string;
+  task_name: string;
+  calls: number;
   prompt_tokens: number;
   completion_tokens: number;
-  cost_usd: number;
-  calls?: number;
+  total_tokens: number;
 }
 
 export interface UsageSummary {
-  total_prompt_tokens: number;
-  total_completion_tokens: number;
-  total_cost_usd: number;
-  by_provider: Record<string, UsageBucket>;
-  by_task: Record<string, UsageBucket>;
+  workspace_id: string;
+  by_task: UsageRow[];
+  total_calls: number;
+  total_tokens: number;
 }
 
 export interface HealthResponse {

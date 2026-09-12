@@ -8,12 +8,14 @@ import { Button, ErrorNote, Field } from "@/components/ui/primitives";
 import { Icon } from "@/components/ui/icons";
 import { api } from "@/lib/api/endpoints";
 
-/** Mirrors a sensible reading of the backend's password policy. */
+/**
+ * The server enforces 8–128 characters (`auth.py :: RegisterRequest`). The
+ * extra checks here are advisory only — do not reject anything the API would
+ * accept, or the form refuses a password the user can legitimately set.
+ */
 function passwordProblem(pw: string): string | null {
-  if (pw.length < 10) return "Use at least 10 characters.";
-  if (!/[a-z]/.test(pw) || !/[A-Z]/.test(pw))
-    return "Mix upper and lower case.";
-  if (!/\d/.test(pw)) return "Include at least one digit.";
+  if (pw.length < 8) return "Use at least 8 characters.";
+  if (pw.length > 128) return "Use at most 128 characters.";
   return null;
 }
 
@@ -24,6 +26,7 @@ export default function RegisterPage() {
   const [password, setPassword] = useState("");
   const [touched, setTouched] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [oauthBusy, setOauthBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const pwProblem = password ? passwordProblem(password) : null;
@@ -49,6 +52,26 @@ export default function RegisterPage() {
     }
   }
 
+
+  /**
+   * `/auth/github/authorize` returns `{ url, state }` as JSON rather than
+   * redirecting, so the browser has to be sent onward manually.
+   */
+  async function startOAuth() {
+    setOauthBusy(true);
+    setError(null);
+    try {
+      await api.auth.startGithubOAuth();
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Could not reach GitHub. Is the API running?",
+      );
+      setOauthBusy(false);
+    }
+  }
+
   return (
     <AuthShell
       title="Create your Vemirix account"
@@ -62,13 +85,19 @@ export default function RegisterPage() {
         </>
       }
     >
-      <a
-        href={api.auth.githubAuthorizeUrl()}
-        className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-ink-800 text-sm font-medium text-fog-100 ring-1 ring-ink-700 transition-colors hover:bg-ink-750"
+      {/* `/auth/github/authorize` answers with JSON, not a redirect — so this
+          fetches the consent URL and then navigates, rather than linking
+          straight at the endpoint. */}
+      <Button
+        type="button"
+        variant="secondary"
+        className="w-full"
+        loading={oauthBusy}
+        onClick={() => void startOAuth()}
       >
         <Icon.Github />
         Sign up with GitHub
-      </a>
+      </Button>
       <p className="mt-2 text-center text-[12px] text-fog-500">
         Recommended — repository linking needs a GitHub grant anyway.
       </p>
@@ -104,7 +133,7 @@ export default function RegisterPage() {
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           onBlur={() => setTouched(true)}
-          hint="At least 10 characters, mixed case, with a digit."
+          hint="At least 8 characters. Mixed case with a digit is stronger."
           error={touched ? pwProblem ?? undefined : undefined}
         />
 

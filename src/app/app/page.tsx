@@ -18,23 +18,39 @@ import { useSession } from "@/lib/session";
 import { useAsync } from "@/lib/use-async";
 import { api } from "@/lib/api/endpoints";
 import { relativeTime } from "@/lib/format";
-import type { ScanJob } from "@/lib/api/types";
+import type { ScanHistoryEntry } from "@/lib/api/types";
 
 export default function OverviewPage() {
   const { workspace } = useSession();
   const wsId = workspace?.id;
 
-  const repos = useAsync(
-    () => api.repos.list(wsId!),
-    [wsId],
-    { enabled: !!wsId },
-  );
+  const repos = useAsync(() => api.repos.list(wsId!), [wsId], {
+    enabled: !!wsId,
+  });
 
-  const scans = useAsync(
-    async () => {
+  /**
+   * Scan history for every repository in the workspace.
+   *
+   * `RepoOut` carries no last-scan fields, so "when was this last scanned and
+   * how did it score" has to come from the history endpoint — one request per
+   * repository. Fine at this scale; the fix when it stops being fine is a
+   * `last_scan` embed on `RepoOut` rather than more requests from here.
+   *
+   * The history rows also omit `repo_id`, so it is attached client-side from
+   * the repository each list was fetched for.
+   */
+  const history = useAsync(
+    async (): Promise<ScanHistoryEntry[]> => {
       if (!wsId || !repos.data) return [];
       const lists = await Promise.all(
-        repos.data.map((r) => api.repos.scans(wsId, r.id).catch(() => [])),
+        repos.data.map(async (r) => {
+          try {
+            const scans = await api.repos.scans(wsId, r.id);
+            return scans.map((s) => ({ ...s, repo_id: r.id }));
+          } catch {
+            return [];
+          }
+        }),
       );
       return lists
         .flat()
@@ -47,37 +63,42 @@ export default function OverviewPage() {
     { enabled: !!wsId && !!repos.data },
   );
 
+  /** The most recent succeeded scan per repository. */
+  const latestByRepo = useMemo(() => {
+    const map = new Map<string, ScanHistoryEntry>();
+    for (const s of history.data ?? []) {
+      if (s.status === "succeeded" && !map.has(s.repo_id)) map.set(s.repo_id, s);
+    }
+    return map;
+  }, [history.data]);
+
   const stats = useMemo(() => {
     const list = repos.data ?? [];
-    const scanned = list.filter((r) => r.last_risk_score !== null && r.last_risk_score !== undefined);
-    const latestPerRepo = new Map<string, ScanJob>();
-    for (const s of scans.data ?? []) {
-      if (s.status === "completed" && !latestPerRepo.has(s.repo_id)) {
-        latestPerRepo.set(s.repo_id, s);
-      }
-    }
-    const latest = [...latestPerRepo.values()];
+    const latest = [...latestByRepo.values()];
+    const scores = latest
+      .map((s) => s.risk_score)
+      .filter((n): n is number => n !== null);
 
     return {
       repoCount: list.length,
-      unscanned: list.length - scanned.length,
-      highestRisk: scanned.length
-        ? Math.max(...scanned.map((r) => r.last_risk_score ?? 0))
-        : null,
-      criticals: latest.reduce((n, s) => n + (s.critical_count ?? 0), 0),
-      highs: latest.reduce((n, s) => n + (s.high_count ?? 0), 0),
-      findings: latest.reduce((n, s) => n + (s.findings_count ?? 0), 0),
+      unscanned: list.length - latestByRepo.size,
+      highestRisk: scores.length ? Math.max(...scores) : null,
+      criticals: latest.reduce((n, s) => n + s.critical_count, 0),
+      highs: latest.reduce((n, s) => n + s.high_count, 0),
+      findings: latest.reduce((n, s) => n + s.findings_count, 0),
     };
-  }, [repos.data, scans.data]);
+  }, [repos.data, latestByRepo]);
 
   const repoName = (id: string) =>
     repos.data?.find((r) => r.id === id)?.full_name ?? id;
+
+  const loading = repos.loading || history.loading;
 
   return (
     <>
       <PageHeader
         title={`${workspace?.name ?? "Workspace"} overview`}
-        description="Current exposure across every repository in this workspace, based on each one's most recent completed scan."
+        description="Current exposure across every repository in this workspace, based on each one's most recent succeeded scan."
         action={
           <ButtonLink href="/app/repos">
             <Icon.Plus width={16} height={16} />
@@ -89,9 +110,8 @@ export default function OverviewPage() {
       <div className="space-y-6 px-5 py-6 sm:px-8">
         {repos.error && <ErrorNote>{repos.error}</ErrorNote>}
 
-        {/* Stat row */}
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {repos.loading ? (
+          {loading ? (
             Array.from({ length: 4 }).map((_, i) => (
               <Skeleton key={i} className="h-[118px]" />
             ))
@@ -117,7 +137,9 @@ export default function OverviewPage() {
                 value={stats.criticals}
                 tone={stats.criticals > 0 ? "critical" : "pass"}
                 hint={
-                  stats.criticals > 0 ? "act on these today" : "nothing critical outstanding"
+                  stats.criticals > 0
+                    ? "act on these today"
+                    : "nothing critical outstanding"
                 }
               />
               <StatTile
@@ -134,7 +156,7 @@ export default function OverviewPage() {
           <Card>
             <CardHeader
               title="Repositories by risk"
-              subtitle="Latest completed scan for each"
+              subtitle="Most recent succeeded scan for each"
               action={
                 <Link
                   href="/app/repos"
@@ -144,7 +166,7 @@ export default function OverviewPage() {
                 </Link>
               }
             />
-            {repos.loading ? (
+            {loading ? (
               <div className="space-y-3 p-5">
                 {Array.from({ length: 4 }).map((_, i) => (
                   <Skeleton key={i} className="h-10" />
@@ -166,33 +188,40 @@ export default function OverviewPage() {
             ) : (
               <ul className="divide-y divide-ink-850">
                 {[...(repos.data ?? [])]
-                  .sort((a, b) => (b.last_risk_score ?? -1) - (a.last_risk_score ?? -1))
-                  .map((r) => (
-                    <li key={r.id}>
-                      <Link
-                        href={`/app/repos/${r.id}`}
-                        className="flex items-center gap-4 px-5 py-3 transition-colors hover:bg-ink-850/60"
-                      >
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate text-[13.5px] font-medium text-fog-100">
-                            {r.full_name}
-                          </p>
-                          <p className="mt-0.5 flex items-center gap-2 text-[11.5px] text-fog-500">
-                            {r.private && <Icon.Lock width={11} height={11} />}
-                            {r.default_branch}
-                            <span className="text-ink-600">·</span>
-                            scanned {relativeTime(r.last_scan_at)}
-                          </p>
-                        </div>
-                        <RiskBar score={r.last_risk_score ?? null} />
-                        <Icon.ChevronRight
-                          width={15}
-                          height={15}
-                          className="shrink-0 text-ink-600"
-                        />
-                      </Link>
-                    </li>
-                  ))}
+                  .sort(
+                    (a, b) =>
+                      (latestByRepo.get(b.id)?.risk_score ?? -1) -
+                      (latestByRepo.get(a.id)?.risk_score ?? -1),
+                  )
+                  .map((r) => {
+                    const latest = latestByRepo.get(r.id);
+                    return (
+                      <li key={r.id}>
+                        <Link
+                          href={`/app/repos/${r.id}`}
+                          className="flex items-center gap-4 px-5 py-3 transition-colors hover:bg-ink-850/60"
+                        >
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-[13.5px] font-medium text-fog-100">
+                              {r.full_name}
+                            </p>
+                            <p className="mt-0.5 flex items-center gap-2 text-[11.5px] text-fog-500">
+                              {r.is_private && <Icon.Lock width={11} height={11} />}
+                              {r.default_branch}
+                              <span className="text-ink-600">·</span>
+                              scanned {relativeTime(latest?.created_at)}
+                            </p>
+                          </div>
+                          <RiskBar score={latest?.risk_score ?? null} />
+                          <Icon.ChevronRight
+                            width={15}
+                            height={15}
+                            className="shrink-0 text-ink-600"
+                          />
+                        </Link>
+                      </li>
+                    );
+                  })}
               </ul>
             )}
           </Card>
@@ -200,19 +229,19 @@ export default function OverviewPage() {
           {/* Recent scans */}
           <Card>
             <CardHeader title="Recent scans" subtitle="Across this workspace" />
-            {scans.loading ? (
+            {loading ? (
               <div className="space-y-3 p-5">
                 {Array.from({ length: 5 }).map((_, i) => (
                   <Skeleton key={i} className="h-9" />
                 ))}
               </div>
-            ) : (scans.data?.length ?? 0) === 0 ? (
+            ) : (history.data?.length ?? 0) === 0 ? (
               <div className="p-5">
                 <EmptyState icon={<Icon.Scan />} title="No scans yet" />
               </div>
             ) : (
               <ul className="divide-y divide-ink-850">
-                {(scans.data ?? []).slice(0, 6).map((s) => (
+                {(history.data ?? []).slice(0, 6).map((s) => (
                   <li key={s.id}>
                     <Link
                       href={`/app/scans/${s.id}`}
@@ -242,19 +271,21 @@ export default function OverviewPage() {
             subtitle="Severity distribution across the latest scan of every repository"
           />
           <div className="p-5">
-            {scans.loading ? (
+            {loading ? (
               <Skeleton className="h-14" />
             ) : (
               <SeverityBar
                 counts={{ critical: stats.criticals, high: stats.highs }}
-                other={Math.max(0, stats.findings - stats.criticals - stats.highs)}
+                other={Math.max(
+                  0,
+                  stats.findings - stats.criticals - stats.highs,
+                )}
               />
             )}
             <p className="mt-4 text-[12.5px] leading-relaxed text-fog-500">
-              Counts come from each repository&rsquo;s most recent completed
-              scan. Scan records carry critical and high counts only, so
-              everything below high is grouped — open a scan for its full
-              severity breakdown.
+              The scan-history endpoint returns critical and high counts only,
+              so everything below high is grouped here — open a scan for its
+              full severity breakdown.
             </p>
           </div>
         </Card>
