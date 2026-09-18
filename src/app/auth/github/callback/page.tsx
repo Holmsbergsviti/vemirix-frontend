@@ -14,6 +14,7 @@ function CallbackInner() {
 
   useEffect(() => {
     const code = params.get("code");
+    const state = params.get("state");
     const oauthError = params.get("error_description") ?? params.get("error");
 
     if (oauthError) {
@@ -24,9 +25,15 @@ function CallbackInner() {
       setError("GitHub did not return an authorization code.");
       return;
     }
+    if (!state) {
+      setError(
+        "GitHub did not return the state parameter. For safety this sign-in was not completed.",
+      );
+      return;
+    }
 
     api.auth
-      .exchangeGithubCode(code)
+      .exchangeGithubCode(code, state)
       .then(() => router.replace("/app"))
       .catch((e: unknown) =>
         setError(e instanceof Error ? e.message : "Could not complete sign-in."),

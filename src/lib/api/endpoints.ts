@@ -16,6 +16,7 @@ import { fetchReportUrl, request } from "./client";
 import { tokenStore } from "./tokens";
 import * as fixtures from "./mock";
 import {
+  ApiError,
   githubRepoOwner,
   type AuthResponse,
   type Finding,
@@ -35,6 +36,9 @@ import {
 } from "./types";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Where the OAuth `state` is parked between leaving for GitHub and coming back. */
+const OAUTH_STATE_KEY = "vemirix.oauth_state";
 
 // ── Demo-mode scan state machine ───────────────────────────────────────────
 
@@ -155,18 +159,45 @@ export const auth = {
       { anonymous: true },
     );
     try {
-      window.sessionStorage.setItem("vemirix.oauth_state", state);
+      window.sessionStorage.setItem(OAUTH_STATE_KEY, state);
     } catch {
-      /* storage blocked — the backend still validates the code itself */
+      /* Storage blocked. The backend verifies the state signature either way;
+         this copy only adds a second, client-side check. */
     }
     window.location.assign(url);
   },
 
-  /** `GET /auth/github/callback?code=…` → `AuthResponse`. */
-  async exchangeGithubCode(code: string): Promise<AuthResponse> {
+  /**
+   * `GET /auth/github/callback?code=…&state=…` → `AuthResponse`.
+   *
+   * `state` is mandatory. The backend verifies it was issued by the backend and
+   * has not expired; this call also compares it against the value stashed when
+   * the handshake began, so a callback URL that arrived from somewhere other
+   * than this browser's own sign-in is rejected before any code is exchanged.
+   */
+  async exchangeGithubCode(code: string, state: string): Promise<AuthResponse> {
+    let expected: string | null = null;
+    try {
+      expected = window.sessionStorage.getItem(OAUTH_STATE_KEY);
+    } catch {
+      /* unreadable storage — fall through to the server-side check alone */
+    }
+    if (expected && expected !== state) {
+      throw new ApiError(
+        400,
+        "This sign-in did not start in this browser. Please sign in again.",
+      );
+    }
+    try {
+      window.sessionStorage.removeItem(OAUTH_STATE_KEY);
+    } catch {
+      /* nothing to clean up */
+    }
+
     return storeAuth(
       await request<AuthResponse>(
-        `/auth/github/callback?code=${encodeURIComponent(code)}`,
+        `/auth/github/callback?code=${encodeURIComponent(code)}` +
+          `&state=${encodeURIComponent(state)}`,
         { anonymous: true },
       ),
     );
