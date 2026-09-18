@@ -1,0 +1,24 @@
+# Netlify build configuration.
+#
+# This file exists because the settings it contains must not live only in the
+# Netlify dashboard. This site was originally created against vemirix-backend
+# (a Python repo, so: no build command, no runtime). Re-pointing it at this
+# repo carried those settings over, and Netlify's framework auto-detection does
+# not retroactively assign a runtime to an existing site — so `next build` ran,
+# the raw .next directory was published as static files, and every route 404'd.
+#
+# Declaring it here keeps the deploy reproducible from the repository rather
+# than from dashboard state.
+
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+# The Next.js Runtime. On a freshly created site Netlify installs this
+# automatically on detecting Next.js; naming it explicitly is what guarantees it
+# runs regardless of how the site was created.
+[[plugins]]
+  package = "@netlify/plugin-nextjs"
+
+[build.environment]
+  NODE_VERSION = "22"

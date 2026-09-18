@@ -171,12 +171,37 @@ npm run lint         # next lint
 
 ## Deployment
 
-Vercel: import the repo, set `NEXT_PUBLIC_API_BASE_URL`, `NEXT_PUBLIC_DEMO_MODE`
-and `NEXT_PUBLIC_SITE_URL`, deploy. Any Node host works — `npm run build && npm run start`.
+### Netlify
 
-Leaving `NEXT_PUBLIC_DEMO_MODE` unset deploys a working public demo with no
-backend attached, which is a reasonable thing to put in front of people before
-the API is public.
+Connect the repo in the Netlify dashboard and deploy — Next.js 15 needs no
+configuration here. Netlify detects the framework and installs its OpenNext
+adapter automatically, so there is no `netlify.toml` and no plugin to add.
+Node is pinned to 22 by `.nvmrc`.
+
+Leaving every `NEXT_PUBLIC_*` variable unset deploys a working public demo off
+the fixtures, with no backend attached — a reasonable thing to put in front of
+people before the API is public. Two variables are still worth setting:
+
+| Variable | Value | Why |
+|---|---|---|
+| `NEXT_PUBLIC_SITE_URL` | your Netlify URL | `metadataBase` for Open Graph tags. Left unset it defaults to `localhost:3000`, so shared links preview against nothing. |
+| `NODE_VERSION` | `22` | Belt and braces alongside `.nvmrc`. |
+
+**The trap:** `NEXT_PUBLIC_*` variables are inlined into the bundle at **build
+time**, not read at runtime. Changing one in the Netlify UI does nothing until
+you trigger a fresh deploy — "Clear cache and deploy site". If a value looks
+stale, that is almost always why.
+
+### Going live against the API
+
+1. Set `NEXT_PUBLIC_API_BASE_URL` to the API's origin — no `/api/v1` suffix.
+2. Set `NEXT_PUBLIC_DEMO_MODE` to exactly `false`.
+3. Redeploy (see the trap above).
+4. On the backend, add the Netlify origin to `CORS_ORIGINS` and set
+   `FRONTEND_URL`. Without step 4 every request fails in the browser with a
+   CORS error while working perfectly from curl — the usual half-hour.
+
+Any Node host works too: `npm run build && npm run start`.
 
 ## License
 
