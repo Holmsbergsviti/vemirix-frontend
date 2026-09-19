@@ -26,21 +26,38 @@ interface RequestOptions {
 /** In-flight refresh, shared so parallel 401s trigger only one round-trip. */
 let refreshInFlight: Promise<TokenPair | null> | null = null;
 
+/**
+ * Turn an error response into a typed `ApiError`.
+ *
+ * Three shapes reach us, and the first is the common one:
+ *
+ *   Vemirix errors    { error, message, detail? }   — app/core/errors.py
+ *   FastAPI abort     { detail: "..." }             — raw HTTPException
+ *   FastAPI validation{ detail: [{loc, msg, type}] } — 422
+ *
+ * An earlier version read only `detail`, so every Vemirix error surfaced as
+ * bare status text and the actual explanation — which the backend takes care
+ * to write well — never reached the user.
+ */
 async function readError(res: Response): Promise<ApiError> {
-  let detail = res.statusText || `Request failed (${res.status})`;
+  let message = res.statusText || `Request failed (${res.status})`;
   try {
-    const body = (await res.json()) as { detail?: unknown };
-    if (typeof body?.detail === "string") {
-      detail = body.detail;
+    const body = (await res.json()) as {
+      message?: unknown;
+      detail?: unknown;
+    };
+    if (typeof body?.message === "string" && body.message) {
+      message = body.message;
+    } else if (typeof body?.detail === "string" && body.detail) {
+      message = body.detail;
     } else if (Array.isArray(body?.detail)) {
-      // FastAPI validation errors arrive as a list of {loc, msg, type}.
       const first = body.detail[0] as { msg?: string } | undefined;
-      if (first?.msg) detail = first.msg;
+      if (first?.msg) message = first.msg;
     }
   } catch {
     /* body was not JSON — keep the status text */
   }
-  return new ApiError(res.status, detail);
+  return new ApiError(res.status, message);
 }
 
 async function refreshTokens(): Promise<TokenPair | null> {
