@@ -206,6 +206,15 @@ export interface Finding {
   id: string;
   category: Category;
   severity: Severity;
+  /**
+   * The scanner's own judgement, as one of exactly three values: 0.95 (high),
+   * 0.75 (medium) or 0.55 (low). Not a measured probability — render it with
+   * `confidenceBand()`, never as a percentage.
+   *
+   * A finding whose severity was capped because the credential looks
+   * non-production carries 0.55 and explains itself at the end of
+   * `description`. See the backend's `docs/scanning.md`.
+   */
   confidence: number;
   title: string;
   description: string;

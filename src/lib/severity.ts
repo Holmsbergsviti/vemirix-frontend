@@ -90,3 +90,23 @@ export function riskColor(score: number): string {
   if (score >= 20) return "var(--color-sev-low)";
   return "var(--color-sev-pass)";
 }
+
+/**
+ * Confidence presentation.
+ *
+ * The API returns one of exactly three values — 0.95, 0.75 or 0.55 — which are
+ * the scanner's own high / medium / low judgement (`docs/api.md`). Rendering
+ * "0.95" invites the reader to treat it as a measured probability, which it is
+ * not. A band is the honest presentation of a three-valued field.
+ *
+ * Before 2026-09-20 every finding carried 0.80, because the backend mapping
+ * function was never called. A UI showing two decimal places of a constant is
+ * why this is worth stating.
+ */
+export type ConfidenceBand = "High" | "Medium" | "Low";
+
+export function confidenceBand(confidence: number): ConfidenceBand {
+  if (confidence >= 0.9) return "High";
+  if (confidence >= 0.65) return "Medium";
+  return "Low";
+}

@@ -26,7 +26,7 @@ import { api } from "@/lib/api/endpoints";
 import { DEMO_MODE } from "@/lib/api/config";
 import { demoExecutiveSummary } from "@/lib/api/mock";
 import { absoluteTime, cx, duration, relativeTime } from "@/lib/format";
-import { CATEGORY_LABELS, SEVERITY_ORDER } from "@/lib/severity";
+import { CATEGORY_LABELS, SEVERITY_ORDER, confidenceBand } from "@/lib/severity";
 import { TERMINAL_STATUSES, type Category, type Finding, type Severity } from "@/lib/api/types";
 
 type SeverityFilter = Severity | "all";
@@ -434,8 +434,8 @@ function FindingRow({
           <span className="w-24 text-right text-[12px] text-fog-500">
             {CATEGORY_LABELS[finding.category]}
           </span>
-          <span className="w-8 text-right text-[12px] tabular-nums text-fog-400">
-            {finding.confidence.toFixed(2)}
+          <span className="w-16 text-right text-[12px] text-fog-400">
+            {confidenceBand(finding.confidence)}
           </span>
           <Icon.ChevronRight width={15} height={15} className="text-ink-600" />
         </div>

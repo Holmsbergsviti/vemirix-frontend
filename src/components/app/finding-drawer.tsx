@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Icon } from "@/components/ui/icons";
 import { Button, Chip, SeverityChip } from "@/components/ui/primitives";
 import { EvidenceBlock } from "@/components/app/bits";
-import { CATEGORY_LABELS } from "@/lib/severity";
+import { CATEGORY_LABELS, confidenceBand } from "@/lib/severity";
 import type { Finding } from "@/lib/api/types";
 
 /**
@@ -76,7 +76,7 @@ export function FindingDrawer({
             <div className="flex flex-wrap items-center gap-2">
               <SeverityChip severity={finding.severity} />
               <Chip>{CATEGORY_LABELS[finding.category]}</Chip>
-              <Chip>confidence {finding.confidence.toFixed(2)}</Chip>
+              <Chip>{confidenceBand(finding.confidence).toLowerCase()} confidence</Chip>
               {finding.cve_id && <Chip tone="iris">{finding.cve_id}</Chip>}
             </div>
             <h2 className="mt-2.5 text-[16px] font-semibold leading-snug text-fog-100">
@@ -215,7 +215,7 @@ export function FindingDrawer({
           <Section title="Details">
             <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-[13px]">
               <Detail label="Fingerprint" value={finding.fingerprint} mono />
-              <Detail label="Confidence" value={finding.confidence.toFixed(2)} />
+              <Detail label="Confidence" value={confidenceBand(finding.confidence)} />
               {finding.cve_id && <Detail label="CVE" value={finding.cve_id} mono />}
               {finding.cvss_score !== null && (
                 <Detail label="CVSS" value={String(finding.cvss_score)} />

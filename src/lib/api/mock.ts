@@ -269,7 +269,7 @@ export const demoFindings: Finding[] = [
     id: "f_01",
     category: "secrets",
     severity: "critical",
-    confidence: 0.97,
+    confidence: 0.95,
     title: "Stripe live secret key committed to source",
     description:
       "A Stripe live-mode secret key is hardcoded in the payments client module. Anyone with read access to this repository — including any CI job, contractor, or future fork — can issue charges, refunds and payouts against the production account.",
@@ -291,7 +291,7 @@ export const demoFindings: Finding[] = [
     id: "f_02",
     category: "dependencies",
     severity: "critical",
-    confidence: 0.99,
+    confidence: 0.95,
     title: "cryptography 41.0.1 — vulnerable to NULL dereference in PKCS7",
     description:
       "The pinned version of `cryptography` is affected by a known advisory allowing a crafted PKCS#7 blob to crash the interpreter, giving a remote attacker an availability primitive against any endpoint that parses user-supplied certificates.",
@@ -312,7 +312,7 @@ export const demoFindings: Finding[] = [
     id: "f_03",
     category: "sast",
     severity: "high",
-    confidence: 0.88,
+    confidence: 0.75,
     title: "SQL query built by string concatenation",
     description:
       "A query in the invoice lookup path is assembled with an f-string that interpolates a request parameter directly into SQL, bypassing the driver's parameter binding.",
@@ -335,7 +335,7 @@ export const demoFindings: Finding[] = [
     id: "f_04",
     category: "sast",
     severity: "high",
-    confidence: 0.81,
+    confidence: 0.75,
     title: "Subprocess invoked with shell=True on partially untrusted input",
     description:
       "An export helper shells out to build a PDF, passing a filename derived from a user-supplied report title.",
@@ -357,7 +357,7 @@ export const demoFindings: Finding[] = [
     id: "f_05",
     category: "auth",
     severity: "high",
-    confidence: 0.9,
+    confidence: 0.95,
     title: "JWT decoded without signature verification",
     description:
       "A debug helper decodes the access token with `verify_signature: False` and is reachable from a non-debug code path.",
@@ -399,7 +399,7 @@ export const demoFindings: Finding[] = [
     id: "f_07",
     category: "configuration",
     severity: "medium",
-    confidence: 0.85,
+    confidence: 0.75,
     title: "CORS allows all origins with credentials enabled",
     description:
       "The FastAPI CORS middleware is configured with `allow_origins=[\"*\"]` while `allow_credentials=True`.",
@@ -419,7 +419,7 @@ export const demoFindings: Finding[] = [
     id: "f_08",
     category: "secrets",
     severity: "medium",
-    confidence: 0.62,
+    confidence: 0.55,
     title: "High-entropy string in test fixture",
     description:
       "A 44-character base64-like literal was flagged by entropy analysis in a test fixture file.",
@@ -440,7 +440,7 @@ export const demoFindings: Finding[] = [
     id: "f_09",
     category: "sast",
     severity: "low",
-    confidence: 0.7,
+    confidence: 0.75,
     title: "Assert used for a runtime authorisation check",
     description:
       "An `assert` statement guards a permission check. Assertions are stripped when Python runs with `-O`, which would remove the check entirely.",
@@ -459,7 +459,7 @@ export const demoFindings: Finding[] = [
     id: "f_10",
     category: "configuration",
     severity: "low",
-    confidence: 0.8,
+    confidence: 0.75,
     title: "Debug mode enabled in the container image",
     description:
       "`APP_ENV` defaults to `development` in the Dockerfile, which leaves interactive API docs exposed.",
@@ -478,7 +478,7 @@ export const demoFindings: Finding[] = [
     id: "f_11",
     category: "other",
     severity: "info",
-    confidence: 0.99,
+    confidence: 0.95,
     title: "No dependency lockfile present",
     description:
       "The project pins versions in `requirements.txt` but ships no hash-pinned lockfile, so transitive dependencies can drift between builds.",
