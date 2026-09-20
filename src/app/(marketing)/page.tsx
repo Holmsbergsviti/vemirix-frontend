@@ -298,21 +298,24 @@ export default function LandingPage() {
               <div className="flex flex-col items-center gap-6 sm:flex-row sm:items-center sm:justify-around">
                 <div className="text-center">
                   <p className="mb-3 text-[12px] font-semibold uppercase tracking-wider text-fog-500">
-                    Three weeks ago
+                    Before
                   </p>
-                  <RiskPreview score={88} />
+                  <RiskPreview score={98} />
                 </div>
                 <Icon.ArrowRight className="rotate-90 text-ink-600 sm:rotate-0" width={22} height={22} />
                 <div className="text-center">
                   <p className="mb-3 text-[12px] font-semibold uppercase tracking-wider text-fog-500">
-                    Latest scan
+                    After remediation
                   </p>
-                  <RiskPreview score={74} />
+                  <RiskPreview score={54} />
                 </div>
               </div>
               <p className="mt-7 border-t border-ink-800 pt-5 text-center text-[13px] leading-relaxed text-fog-400">
-                Movement is attributable: the drop from 88 to 74 came from the
-                dependency upgrades merged in week two.
+                Movement is attributable: revoking the committed Stripe key and
+                closing three of the four injection points took this repository
+                from 98 to 54. The score is driven by exposure, not by how many
+                findings are outstanding — which is why the key alone was worth
+                more than every lint finding combined.
               </p>
             </Card>
           </div>

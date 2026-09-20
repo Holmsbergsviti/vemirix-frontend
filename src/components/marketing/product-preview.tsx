@@ -19,7 +19,7 @@ const ROWS: {
     confidence: "High",
   },
   {
-    severity: "critical",
+    severity: "high",
     title: "cryptography 41.0.1 — NULL dereference in PKCS7",
     file: "requirements.txt:7",
     category: "Dependencies",
@@ -81,7 +81,7 @@ export function ProductPreview() {
       <div className="grid gap-0 lg:grid-cols-[auto_1fr]">
         {/* score panel */}
         <div className="flex items-center gap-5 border-b border-ink-800 px-6 py-5 lg:flex-col lg:items-start lg:border-b-0 lg:border-r lg:py-6">
-          <RiskGauge score={74} size={116} />
+          <RiskGauge score={98} size={116} />
           <dl className="grid grid-cols-2 gap-x-6 gap-y-2 text-[12.5px] lg:w-full">
             <div>
               <dt className="text-fog-500">Findings</dt>

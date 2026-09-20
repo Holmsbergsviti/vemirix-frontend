@@ -151,10 +151,11 @@ export const demoScans: ScanJob[] = [
     repo_id: "repo_billing",
     status: "succeeded",
     mode: "safe",
-    risk_score: 74,
+    risk_score: 98,
+    score_version: 2,
     findings_count: 11,
-    critical_count: 2,
-    high_count: 3,
+    critical_count: 1,
+    high_count: 4,
     medium_count: 3,
     low_count: 2,
     info_count: 1,
@@ -170,7 +171,8 @@ export const demoScans: ScanJob[] = [
     repo_id: "repo_billing",
     status: "succeeded",
     mode: "safe",
-    risk_score: 81,
+    risk_score: 100,
+    score_version: 2,
     findings_count: 14,
     critical_count: 3,
     high_count: 4,
@@ -189,7 +191,8 @@ export const demoScans: ScanJob[] = [
     repo_id: "repo_billing",
     status: "succeeded",
     mode: "safe",
-    risk_score: 88,
+    risk_score: 100,
+    score_version: 2,
     findings_count: 17,
     critical_count: 4,
     high_count: 5,
@@ -208,7 +211,8 @@ export const demoScans: ScanJob[] = [
     repo_id: "repo_ingest",
     status: "succeeded",
     mode: "safe",
-    risk_score: 41,
+    risk_score: 82,
+    score_version: 2,
     findings_count: 8,
     critical_count: 0,
     high_count: 3,
@@ -228,6 +232,7 @@ export const demoScans: ScanJob[] = [
     status: "failed",
     mode: "safe",
     risk_score: null,
+    score_version: null,
     findings_count: 0,
     critical_count: 0,
     high_count: 0,
@@ -247,7 +252,8 @@ export const demoScans: ScanJob[] = [
     repo_id: "repo_docs",
     status: "succeeded",
     mode: "safe",
-    risk_score: 8,
+    risk_score: 1,
+    score_version: 2,
     findings_count: 2,
     critical_count: 0,
     high_count: 0,
@@ -290,7 +296,7 @@ export const demoFindings: Finding[] = [
   {
     id: "f_02",
     category: "dependencies",
-    severity: "critical",
+    severity: "high",
     confidence: 0.95,
     title: "cryptography 41.0.1 — vulnerable to NULL dereference in PKCS7",
     description:
@@ -301,7 +307,7 @@ export const demoFindings: Finding[] = [
     evidence: "cryptography==41.0.1",
     remediation: "Upgrade to cryptography >= 42.0.4.",
     cve_id: "CVE-2024-0000",
-    cvss_score: 9.1,
+    cvss_score: 7.5,
     ai_explanation:
       "Reachability matters here: the certificate-parsing path is exposed through the mTLS handshake in `app/api/deps.py`, so this is not a dormant transitive dependency — untrusted input reaches the affected code.",
     ai_fix_step:
@@ -541,4 +547,4 @@ A live Stripe secret key is committed in \`app/payments/stripe_client.py\`. Beca
 
 Below those, the string-concatenated SQL query in the invoice lookup is the finding most likely to become an incident: the route accepts an unconstrained string, so a crafted customer id returns records across tenants.
 
-Risk score moved from 88 to 74 over the last three weeks, driven by the dependency upgrades merged in week two.`;
+Risk score moved from 100 to 98 over the last three weeks. The dependency upgrades merged in week two cleared four findings, but the committed Stripe key still dominates the score and will keep it near the ceiling until it is revoked.`;
