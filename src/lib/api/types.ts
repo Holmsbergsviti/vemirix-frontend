@@ -163,6 +163,13 @@ export interface ScanJob {
   status: ScanStatus;
   mode: ScanMode;
   risk_score: number | null;
+  /**
+   * Which scoring formula produced `risk_score`. `null` for scans run before
+   * 2026-09-20, `2` after. **Only compare two scores when this matches** —
+   * v1 clipped at 100 from two criticals onward, so a history chart drawn
+   * across the boundary shows a cliff that is a formula change, not an event.
+   */
+  score_version: number | null;
   findings_count: number;
   critical_count: number;
   high_count: number;
@@ -190,6 +197,9 @@ export interface ScanJobSummary {
   id: string;
   status: ScanStatus;
   risk_score: number | null;
+  /** See `ScanJob.score_version`. A trend drawn from this endpoint must not
+   *  join points whose versions differ. */
+  score_version: number | null;
   findings_count: number;
   critical_count: number;
   high_count: number;
@@ -206,6 +216,15 @@ export interface Finding {
   id: string;
   category: Category;
   severity: Severity;
+  /**
+   * The scanner's own judgement, as one of exactly three values: 0.95 (high),
+   * 0.75 (medium) or 0.55 (low). Not a measured probability — render it with
+   * `confidenceBand()`, never as a percentage.
+   *
+   * A finding whose severity was capped because the credential looks
+   * non-production carries 0.55 and explains itself at the end of
+   * `description`. See the backend's `docs/scanning.md`.
+   */
   confidence: number;
   title: string;
   description: string;

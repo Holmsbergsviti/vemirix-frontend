@@ -2,48 +2,49 @@ import { RiskGauge } from "@/components/app/risk-gauge";
 import { SeverityChip } from "@/components/ui/primitives";
 import { Icon } from "@/components/ui/icons";
 import type { Severity } from "@/lib/api/types";
+import type { ConfidenceBand } from "@/lib/severity";
 
 const ROWS: {
   severity: Severity;
   title: string;
   file: string;
   category: string;
-  confidence: string;
+  confidence: ConfidenceBand;
 }[] = [
   {
     severity: "critical",
     title: "Stripe live secret key committed to source",
     file: "app/payments/stripe_client.py:14",
     category: "Secrets",
-    confidence: "0.97",
+    confidence: "High",
   },
   {
-    severity: "critical",
+    severity: "high",
     title: "cryptography 41.0.1 — NULL dereference in PKCS7",
     file: "requirements.txt:7",
     category: "Dependencies",
-    confidence: "0.99",
+    confidence: "High",
   },
   {
     severity: "high",
     title: "SQL query built by string concatenation",
     file: "app/services/invoice_service.py:132",
     category: "Static analysis",
-    confidence: "0.88",
+    confidence: "High",
   },
   {
     severity: "high",
     title: "JWT decoded without signature verification",
     file: "app/core/security.py:204",
     category: "Auth",
-    confidence: "0.90",
+    confidence: "Medium",
   },
   {
     severity: "medium",
     title: "CORS allows all origins with credentials enabled",
     file: "app/main.py:47",
     category: "Configuration",
-    confidence: "0.85",
+    confidence: "Medium",
   },
 ];
 
@@ -53,6 +54,11 @@ const ROWS: {
  * Deliberately real: the same severity chips, the same gauge, and the same
  * copy the product actually renders. A hero screenshot that flatters the
  * product past what it does is a promise the first session has to break.
+ *
+ * The confidence column shows bands, because that is what the product shows.
+ * It previously showed two-decimal figures (0.97, 0.99, 0.88) that the backend
+ * cannot produce — confidence is a three-valued field. Small, but it is the
+ * exact failure this comment warns about.
  */
 export function ProductPreview() {
   return (
@@ -75,7 +81,7 @@ export function ProductPreview() {
       <div className="grid gap-0 lg:grid-cols-[auto_1fr]">
         {/* score panel */}
         <div className="flex items-center gap-5 border-b border-ink-800 px-6 py-5 lg:flex-col lg:items-start lg:border-b-0 lg:border-r lg:py-6">
-          <RiskGauge score={74} size={116} />
+          <RiskGauge score={98} size={116} />
           <dl className="grid grid-cols-2 gap-x-6 gap-y-2 text-[12.5px] lg:w-full">
             <div>
               <dt className="text-fog-500">Findings</dt>
@@ -114,7 +120,7 @@ export function ProductPreview() {
               </div>
               <div className="hidden shrink-0 items-center gap-4 text-[11.5px] text-fog-500 sm:flex">
                 <span>{r.category}</span>
-                <span className="tabular-nums">{r.confidence}</span>
+                <span>{r.confidence}</span>
               </div>
             </div>
           ))}

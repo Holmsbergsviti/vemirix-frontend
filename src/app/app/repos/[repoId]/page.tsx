@@ -72,6 +72,7 @@ export default function RepoDetailPage() {
         id: liveScan.id,
         status: liveScan.status,
         risk_score: liveScan.risk_score,
+        score_version: liveScan.score_version,
         findings_count: liveScan.findings_count,
         critical_count: liveScan.critical_count,
         high_count: liveScan.high_count,

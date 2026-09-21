@@ -151,10 +151,11 @@ export const demoScans: ScanJob[] = [
     repo_id: "repo_billing",
     status: "succeeded",
     mode: "safe",
-    risk_score: 74,
+    risk_score: 98,
+    score_version: 2,
     findings_count: 11,
-    critical_count: 2,
-    high_count: 3,
+    critical_count: 1,
+    high_count: 4,
     medium_count: 3,
     low_count: 2,
     info_count: 1,
@@ -170,7 +171,8 @@ export const demoScans: ScanJob[] = [
     repo_id: "repo_billing",
     status: "succeeded",
     mode: "safe",
-    risk_score: 81,
+    risk_score: 100,
+    score_version: 2,
     findings_count: 14,
     critical_count: 3,
     high_count: 4,
@@ -189,7 +191,8 @@ export const demoScans: ScanJob[] = [
     repo_id: "repo_billing",
     status: "succeeded",
     mode: "safe",
-    risk_score: 88,
+    risk_score: 100,
+    score_version: 2,
     findings_count: 17,
     critical_count: 4,
     high_count: 5,
@@ -208,7 +211,8 @@ export const demoScans: ScanJob[] = [
     repo_id: "repo_ingest",
     status: "succeeded",
     mode: "safe",
-    risk_score: 41,
+    risk_score: 82,
+    score_version: 2,
     findings_count: 8,
     critical_count: 0,
     high_count: 3,
@@ -228,6 +232,7 @@ export const demoScans: ScanJob[] = [
     status: "failed",
     mode: "safe",
     risk_score: null,
+    score_version: null,
     findings_count: 0,
     critical_count: 0,
     high_count: 0,
@@ -247,7 +252,8 @@ export const demoScans: ScanJob[] = [
     repo_id: "repo_docs",
     status: "succeeded",
     mode: "safe",
-    risk_score: 8,
+    risk_score: 1,
+    score_version: 2,
     findings_count: 2,
     critical_count: 0,
     high_count: 0,
@@ -269,7 +275,7 @@ export const demoFindings: Finding[] = [
     id: "f_01",
     category: "secrets",
     severity: "critical",
-    confidence: 0.97,
+    confidence: 0.95,
     title: "Stripe live secret key committed to source",
     description:
       "A Stripe live-mode secret key is hardcoded in the payments client module. Anyone with read access to this repository — including any CI job, contractor, or future fork — can issue charges, refunds and payouts against the production account.",
@@ -290,8 +296,8 @@ export const demoFindings: Finding[] = [
   {
     id: "f_02",
     category: "dependencies",
-    severity: "critical",
-    confidence: 0.99,
+    severity: "high",
+    confidence: 0.95,
     title: "cryptography 41.0.1 — vulnerable to NULL dereference in PKCS7",
     description:
       "The pinned version of `cryptography` is affected by a known advisory allowing a crafted PKCS#7 blob to crash the interpreter, giving a remote attacker an availability primitive against any endpoint that parses user-supplied certificates.",
@@ -301,7 +307,7 @@ export const demoFindings: Finding[] = [
     evidence: "cryptography==41.0.1",
     remediation: "Upgrade to cryptography >= 42.0.4.",
     cve_id: "CVE-2024-0000",
-    cvss_score: 9.1,
+    cvss_score: 7.5,
     ai_explanation:
       "Reachability matters here: the certificate-parsing path is exposed through the mTLS handshake in `app/api/deps.py`, so this is not a dormant transitive dependency — untrusted input reaches the affected code.",
     ai_fix_step:
@@ -312,7 +318,7 @@ export const demoFindings: Finding[] = [
     id: "f_03",
     category: "sast",
     severity: "high",
-    confidence: 0.88,
+    confidence: 0.75,
     title: "SQL query built by string concatenation",
     description:
       "A query in the invoice lookup path is assembled with an f-string that interpolates a request parameter directly into SQL, bypassing the driver's parameter binding.",
@@ -335,7 +341,7 @@ export const demoFindings: Finding[] = [
     id: "f_04",
     category: "sast",
     severity: "high",
-    confidence: 0.81,
+    confidence: 0.75,
     title: "Subprocess invoked with shell=True on partially untrusted input",
     description:
       "An export helper shells out to build a PDF, passing a filename derived from a user-supplied report title.",
@@ -357,7 +363,7 @@ export const demoFindings: Finding[] = [
     id: "f_05",
     category: "auth",
     severity: "high",
-    confidence: 0.9,
+    confidence: 0.95,
     title: "JWT decoded without signature verification",
     description:
       "A debug helper decodes the access token with `verify_signature: False` and is reachable from a non-debug code path.",
@@ -399,7 +405,7 @@ export const demoFindings: Finding[] = [
     id: "f_07",
     category: "configuration",
     severity: "medium",
-    confidence: 0.85,
+    confidence: 0.75,
     title: "CORS allows all origins with credentials enabled",
     description:
       "The FastAPI CORS middleware is configured with `allow_origins=[\"*\"]` while `allow_credentials=True`.",
@@ -419,7 +425,7 @@ export const demoFindings: Finding[] = [
     id: "f_08",
     category: "secrets",
     severity: "medium",
-    confidence: 0.62,
+    confidence: 0.55,
     title: "High-entropy string in test fixture",
     description:
       "A 44-character base64-like literal was flagged by entropy analysis in a test fixture file.",
@@ -440,7 +446,7 @@ export const demoFindings: Finding[] = [
     id: "f_09",
     category: "sast",
     severity: "low",
-    confidence: 0.7,
+    confidence: 0.75,
     title: "Assert used for a runtime authorisation check",
     description:
       "An `assert` statement guards a permission check. Assertions are stripped when Python runs with `-O`, which would remove the check entirely.",
@@ -459,7 +465,7 @@ export const demoFindings: Finding[] = [
     id: "f_10",
     category: "configuration",
     severity: "low",
-    confidence: 0.8,
+    confidence: 0.75,
     title: "Debug mode enabled in the container image",
     description:
       "`APP_ENV` defaults to `development` in the Dockerfile, which leaves interactive API docs exposed.",
@@ -478,7 +484,7 @@ export const demoFindings: Finding[] = [
     id: "f_11",
     category: "other",
     severity: "info",
-    confidence: 0.99,
+    confidence: 0.95,
     title: "No dependency lockfile present",
     description:
       "The project pins versions in `requirements.txt` but ships no hash-pinned lockfile, so transitive dependencies can drift between builds.",
@@ -541,4 +547,4 @@ A live Stripe secret key is committed in \`app/payments/stripe_client.py\`. Beca
 
 Below those, the string-concatenated SQL query in the invoice lookup is the finding most likely to become an incident: the route accepts an unconstrained string, so a crafted customer id returns records across tenants.
 
-Risk score moved from 88 to 74 over the last three weeks, driven by the dependency upgrades merged in week two.`;
+Risk score moved from 100 to 98 over the last three weeks. The dependency upgrades merged in week two cleared four findings, but the committed Stripe key still dominates the score and will keep it near the ceiling until it is revoked.`;
