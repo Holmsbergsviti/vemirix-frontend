@@ -127,7 +127,7 @@ export default function ScanDetailPage() {
       setDownloadError(
         e instanceof Error
           ? e.message
-          : "Report download failed. Object storage may not be configured.",
+          : "Report download failed. Try again, or re-run the scan.",
       );
     } finally {
       setDownloading(false);
