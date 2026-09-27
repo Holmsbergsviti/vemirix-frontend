@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { PageHeader } from "@/components/app/shell";
 import { RiskGauge, RiskBar } from "@/components/app/risk-gauge";
 import { ScanStatusPill, SeverityBar } from "@/components/app/bits";
+import { DeploymentCard } from "@/components/app/deployment-card";
 import {
   Button,
   Card,
@@ -227,6 +228,14 @@ export default function RepoDetailPage() {
               </div>
             )}
           </Card>
+
+          {repo.data && wsId && (
+            <DeploymentCard
+              repo={repo.data}
+              workspaceId={wsId}
+              onChanged={repo.reload}
+            />
+          )}
 
           {/* Scan history */}
           <Card>

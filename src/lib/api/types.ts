@@ -130,6 +130,42 @@ export interface Repo {
   is_private: boolean;
   default_branch: string;
   description: string | null;
+  /**
+   * The site this repository runs on, or null. Only settable once the
+   * hostname is verified for the workspace, and re-verified before every scan
+   * — so this value alone authorises nothing.
+   */
+  deployed_url: string | null;
+}
+
+/**
+ * `domains.py :: DomainOut` — proof that a workspace controls a hostname.
+ *
+ * Nothing is scanned over the network without one. A code scan is authorised
+ * by GitHub; a hostname is authorised by nobody, so this is the gate.
+ */
+export type VerificationMethod = "dns_txt" | "http_file";
+
+export interface DomainChallenge {
+  dns_record_name: string;
+  dns_record_type: string;
+  dns_record_value: string;
+  http_url: string;
+  http_file_contents: string;
+}
+
+export interface VerifiedDomain {
+  id: string;
+  hostname: string;
+  /** Verified *and* not expired. The API computes this; do not derive it. */
+  verified: boolean;
+  method: VerificationMethod | null;
+  verified_at: string | null;
+  last_checked_at: string | null;
+  /** Why the last check failed, in words meant for the person reading it. */
+  last_error: string | null;
+  expires_in_days: number;
+  instructions: DomainChallenge;
 }
 
 /**

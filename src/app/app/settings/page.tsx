@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { DomainsCard } from "@/components/app/domains-card";
 import { PageHeader } from "@/components/app/shell";
 import {
   Button,
@@ -139,6 +140,8 @@ export default function SettingsPage() {
             </ul>
           )}
         </Card>
+
+        {workspace?.id && <DomainsCard workspaceId={workspace.id} />}
 
         <Card>
           <CardHeader

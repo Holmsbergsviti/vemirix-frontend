@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 };
 
 interface Endpoint {
-  method: "GET" | "POST" | "PATCH" | "DELETE";
+  method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   path: string;
   desc: string;
   auth?: boolean;
@@ -56,15 +56,26 @@ const GROUPS: { name: string; blurb: string; endpoints: Endpoint[] }[] = [
     ],
   },
   {
+    name: "Domains",
+    blurb:
+      "A code scan is authorised by GitHub. A hostname is authorised by nobody, so Vemirix will not send traffic to a host you have not proved you control. Verification expires after 30 days and is re-checked before every scan.",
+    endpoints: [
+      { method: "GET", path: "/workspaces/{id}/domains", desc: "Domains this workspace has verified or started verifying." },
+      { method: "POST", path: "/workspaces/{id}/domains", desc: "Issue a challenge. Idempotent — the token does not rotate." },
+      { method: "POST", path: "/workspaces/{id}/domains/{domain_id}/verify", desc: "Check the DNS record or the /.well-known file. Safe to repeat." },
+      { method: "PUT", path: "/workspaces/{id}/repos/{repo_id}/deployment", desc: "Point a repository at a verified host, so scans cover the running site too." },
+    ],
+  },
+  {
     name: "Scans and findings",
     blurb:
-      "Scans are asynchronous. Create one, then poll it: pending → running → completed, failed or cancelled.",
+      "Scans are asynchronous. Create one, then poll it: queued → running → succeeded, failed or cancelled.",
     endpoints: [
-      { method: "POST", path: "/scans", desc: "Enqueue a scan. Returns 202 with status pending." },
+      { method: "POST", path: "/scans", desc: "Enqueue a scan. Returns 202 with status queued." },
       { method: "GET", path: "/scans/{id}", desc: "Poll status, risk score and severity counts." },
       { method: "POST", path: "/scans/{id}/cancel", desc: "Cancel a pending or running scan." },
-      { method: "GET", path: "/scans/{id}/findings", desc: "All findings for a completed scan." },
-      { method: "GET", path: "/scans/{id}/report", desc: "PDF report, or a 302 to a presigned URL." },
+      { method: "GET", path: "/scans/{id}/findings", desc: "All findings for a succeeded scan." },
+      { method: "GET", path: "/scans/{id}/report", desc: "PDF report, rendered on request." },
     ],
   },
 ];
@@ -73,6 +84,7 @@ const METHOD_TONE: Record<Endpoint["method"], string> = {
   GET: "text-[var(--color-sev-low)]",
   POST: "text-[var(--color-sev-pass)]",
   PATCH: "text-[var(--color-sev-medium)]",
+  PUT: "text-[var(--color-sev-medium)]",
   DELETE: "text-[var(--color-sev-critical)]",
 };
 

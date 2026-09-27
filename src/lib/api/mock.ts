@@ -14,6 +14,7 @@ import type {
   ScanJob,
   UsageSummary,
   User,
+  VerifiedDomain,
   Workspace,
   WorkspaceMember,
 } from "./types";
@@ -76,6 +77,7 @@ export const demoRepos: Repo[] = [
     is_private: true,
     default_branch: "main",
     description: "Invoicing, subscriptions and the Stripe integration",
+    deployed_url: "https://billing.acme-demo.com",
   },
   {
     id: "repo_ingest",
@@ -87,6 +89,7 @@ export const demoRepos: Repo[] = [
     is_private: true,
     default_branch: "main",
     description: "Batch and streaming ingestion pipelines",
+    deployed_url: null,
   },
   {
     id: "repo_docs",
@@ -98,6 +101,7 @@ export const demoRepos: Repo[] = [
     is_private: false,
     default_branch: "main",
     description: "Customer-facing documentation site",
+    deployed_url: null,
   },
   {
     id: "repo_worker",
@@ -109,8 +113,75 @@ export const demoRepos: Repo[] = [
     is_private: true,
     default_branch: "develop",
     description: null,
+    deployed_url: null,
   },
 ];
+
+/**
+ * Domains the demo workspace has proved it controls. One verified, one still
+ * pending, because the pending state is the one the UI has to explain well.
+ */
+export const demoDomains: VerifiedDomain[] = [
+  {
+    id: "dom_billing",
+    hostname: "billing.acme-demo.com",
+    verified: true,
+    method: "dns_txt",
+    verified_at: iso(60 * 24 * 3),
+    last_checked_at: iso(60 * 2),
+    last_error: null,
+    expires_in_days: 30,
+    instructions: {
+      dns_record_name: "_vemirix-challenge.billing.acme-demo.com",
+      dns_record_type: "TXT",
+      dns_record_value: "vemirix-verification=8Kq2ZmT7wR2bXvN8sL5cH1dG",
+      http_url: "https://billing.acme-demo.com/.well-known/vemirix-challenge.txt",
+      http_file_contents: "vemirix-verification=8Kq2ZmT7wR2bXvN8sL5cH1dG",
+    },
+  },
+  {
+    id: "dom_docs",
+    hostname: "docs.acme-demo.com",
+    verified: false,
+    method: null,
+    verified_at: null,
+    last_checked_at: iso(60),
+    last_error:
+      "Neither check passed. Publish a TXT record at _vemirix-challenge.docs.acme-demo.com " +
+      "with the token, or serve it at https://docs.acme-demo.com/.well-known/vemirix-challenge.txt. " +
+      "DNS changes can take a few minutes to propagate.",
+    expires_in_days: 30,
+    instructions: {
+      dns_record_name: "_vemirix-challenge.docs.acme-demo.com",
+      dns_record_type: "TXT",
+      dns_record_value: "vemirix-verification=3Pn9WqR4tY7uI2oL5aS8dF",
+      http_url: "https://docs.acme-demo.com/.well-known/vemirix-challenge.txt",
+      http_file_contents: "vemirix-verification=3Pn9WqR4tY7uI2oL5aS8dF",
+    },
+  },
+];
+
+/** A fresh, unverified challenge, for the add-a-domain flow in demo mode. */
+export function makeDemoDomain(hostname: string): VerifiedDomain {
+  const token = `vemirix-verification=${Math.random().toString(36).slice(2, 12)}`;
+  return {
+    id: `dom_${Math.random().toString(36).slice(2, 8)}`,
+    hostname,
+    verified: false,
+    method: null,
+    verified_at: null,
+    last_checked_at: null,
+    last_error: null,
+    expires_in_days: 30,
+    instructions: {
+      dns_record_name: `_vemirix-challenge.${hostname}`,
+      dns_record_type: "TXT",
+      dns_record_value: token,
+      http_url: `https://${hostname}/.well-known/vemirix-challenge.txt`,
+      http_file_contents: token,
+    },
+  };
+}
 
 export const demoGithubRepos: GithubRepo[] = [
   {

@@ -27,6 +27,7 @@ import {
   type ScanJob,
   type ScanJobSummary,
   type ScanMode,
+  type VerifiedDomain,
   type TokenPair,
   type UsageSummary,
   type User,
@@ -351,6 +352,68 @@ export const github = {
   },
 };
 
+// ── Domains ────────────────────────────────────────────────────────────────
+
+/** Demo-mode domain records, so the verification flow can be walked through. */
+const demoDomainState = new Map<string, VerifiedDomain>(
+  fixtures.demoDomains.map((d) => [d.id, { ...d }]),
+);
+
+export const domains = {
+  async list(workspaceId: string): Promise<VerifiedDomain[]> {
+    if (DEMO_MODE) {
+      await sleep(240);
+      return [...demoDomainState.values()];
+    }
+    return request<VerifiedDomain[]>(`/workspaces/${workspaceId}/domains`);
+  },
+
+  /**
+   * `POST /workspaces/{id}/domains` → 201.
+   *
+   * Idempotent on the backend: asking twice returns the same challenge, so a
+   * token the user has already published stays valid.
+   */
+  async add(workspaceId: string, hostname: string): Promise<VerifiedDomain> {
+    if (DEMO_MODE) {
+      await sleep(420);
+      const host = hostname.trim().toLowerCase().replace(/^https?:\/\//, "").split("/")[0];
+      const existing = [...demoDomainState.values()].find((d) => d.hostname === host);
+      if (existing) return existing;
+      const record = fixtures.makeDemoDomain(host);
+      demoDomainState.set(record.id, record);
+      return record;
+    }
+    return request<VerifiedDomain>(`/workspaces/${workspaceId}/domains`, {
+      method: "POST",
+      body: { hostname },
+    });
+  },
+
+  /** `POST /workspaces/{id}/domains/{domainId}/verify`. Safe to repeat. */
+  async verify(workspaceId: string, domainId: string): Promise<VerifiedDomain> {
+    if (DEMO_MODE) {
+      await sleep(900);
+      const record = demoDomainState.get(domainId);
+      if (!record) throw new Error("Domain not found");
+      const verified: VerifiedDomain = {
+        ...record,
+        verified: true,
+        method: "dns_txt",
+        verified_at: new Date().toISOString(),
+        last_checked_at: new Date().toISOString(),
+        last_error: null,
+      };
+      demoDomainState.set(domainId, verified);
+      return verified;
+    }
+    return request<VerifiedDomain>(
+      `/workspaces/${workspaceId}/domains/${domainId}/verify`,
+      { method: "POST" },
+    );
+  },
+};
+
 // ── Repos ──────────────────────────────────────────────────────────────────
 
 export const repos = {
@@ -360,6 +423,30 @@ export const repos = {
       return fixtures.demoRepos;
     }
     return request<Repo[]>(`/workspaces/${workspaceId}/repos`);
+  },
+
+  /**
+   * `PUT /workspaces/{id}/repos/{repoId}/deployment`.
+   *
+   * Refused by the API unless the hostname is already verified, so the UI
+   * offers verified domains rather than a free-text box that errors.
+   */
+  async setDeployment(
+    workspaceId: string,
+    repoId: string,
+    deployedUrl: string | null,
+  ): Promise<Repo> {
+    if (DEMO_MODE) {
+      await sleep(400);
+      const found = fixtures.demoRepos.find((r) => r.id === repoId);
+      if (!found) throw new Error("Repository not found");
+      found.deployed_url = deployedUrl ? `https://${deployedUrl.replace(/^https?:\/\//, "")}` : null;
+      return found;
+    }
+    return request<Repo>(`/workspaces/${workspaceId}/repos/${repoId}/deployment`, {
+      method: "PUT",
+      body: { deployed_url: deployedUrl },
+    });
   },
 
   async get(workspaceId: string, repoId: string): Promise<Repo> {
@@ -391,6 +478,7 @@ export const repos = {
         is_private: gh.private,
         default_branch: gh.default_branch,
         description: gh.description,
+        deployed_url: null,
       };
     }
     return request<Repo>(`/workspaces/${workspaceId}/repos`, {
@@ -526,4 +614,4 @@ export async function health(): Promise<HealthResponse> {
   return (await res.json()) as HealthResponse;
 }
 
-export const api = { auth, users, workspaces, github, repos, scans, health };
+export const api = { auth, users, workspaces, github, domains, repos, scans, health };
