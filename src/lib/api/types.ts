@@ -276,6 +276,14 @@ export interface Finding {
   fingerprint: string;
 
   /**
+   * Set only for a credential that was removed from the code but is still in
+   * git history: the commit it was read from. `file_path` and `line_start`
+   * then point into that commit, and may not exist in the current code.
+   * Optional so older API responses still type-check.
+   */
+  commit_sha?: string | null;
+
+  /**
    * Phase v3 (triage agent) — not yet emitted by the backend. The findings
    * table renders these when present and stays quiet when absent, so turning
    * the agent on is an additive change rather than a redesign.

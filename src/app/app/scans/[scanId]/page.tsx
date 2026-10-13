@@ -422,6 +422,11 @@ function FindingRow({
             {finding.cve_id && (
               <span className="text-[var(--color-sev-low)]">{finding.cve_id}</span>
             )}
+            {finding.commit_sha && (
+              <span title="Removed from the code, still in git history">
+                history @ {finding.commit_sha.slice(0, 7)}
+              </span>
+            )}
           </p>
         </div>
 
