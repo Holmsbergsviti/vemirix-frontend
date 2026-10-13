@@ -166,7 +166,7 @@ npm run dev          # dev server
 npm run build        # production build
 npm run start        # serve the production build
 npm run typecheck    # tsc --noEmit
-npm run lint         # next lint
+npm run lint         # eslint (next/core-web-vitals + next/typescript)
 ```
 
 ## Deployment
