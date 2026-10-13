@@ -42,7 +42,7 @@ export function FindingDrawer({
         finding.line_end && finding.line_end !== finding.line_start
           ? `-${finding.line_end}`
           : ""
-      }`
+      }${finding.commit_sha ? ` @ ${finding.commit_sha.slice(0, 12)}` : ""}`
     : null;
 
   async function copyLocation() {
@@ -78,6 +78,7 @@ export function FindingDrawer({
               <Chip>{CATEGORY_LABELS[finding.category]}</Chip>
               <Chip>{confidenceBand(finding.confidence).toLowerCase()} confidence</Chip>
               {finding.cve_id && <Chip tone="iris">{finding.cve_id}</Chip>}
+              {finding.commit_sha && <Chip tone="iris">git history</Chip>}
             </div>
             <h2 className="mt-2.5 text-[16px] font-semibold leading-snug text-fog-100">
               {finding.title}
