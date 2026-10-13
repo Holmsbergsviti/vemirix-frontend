@@ -5,11 +5,11 @@ import { SITE_URL } from "@/lib/api/config";
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "Vemirix — AI-powered security clarity for Python teams",
+    default: "Vemirix — AI-powered security clarity for engineering teams",
     template: "%s · Vemirix",
   },
   description:
-    "Vemirix scans Python repositories for secrets, vulnerable dependencies and dangerous code patterns, scores the risk 0–100, and explains what to fix first — without drowning developers in noise.",
+    "Vemirix scans repositories in Python, JavaScript/TypeScript, Go, Java, Ruby, PHP and C# for secrets, vulnerable dependencies and dangerous code patterns, scores the risk 0–100, and explains what to fix first — without drowning developers in noise.",
   keywords: [
     "security scanning",
     "Python security",
@@ -21,7 +21,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     siteName: "Vemirix",
-    title: "Vemirix — AI-powered security clarity for Python teams",
+    title: "Vemirix — AI-powered security clarity for engineering teams",
     description:
       "High-confidence findings, a 0–100 risk score, and a fix plan you can act on. Not a wall of alerts.",
   },

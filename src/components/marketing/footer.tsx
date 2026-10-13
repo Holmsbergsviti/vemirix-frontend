@@ -28,7 +28,7 @@ export function MarketingFooter() {
         <div className="lg:col-span-2">
           <Logo />
           <p className="mt-3 max-w-xs text-[13.5px] leading-relaxed text-fog-400">
-            Security analysis for Python repositories. High-confidence findings,
+            Security analysis for your repositories. High-confidence findings,
             ranked by what actually matters in your codebase.
           </p>
         </div>

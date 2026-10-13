@@ -14,14 +14,14 @@ const SCANNERS = [
   {
     icon: Icon.Package,
     name: "Dependencies",
-    body: "Parses requirements files and pyproject, resolves the installed set, and queries the OSV database for known advisories — with the upgrade that actually resolves each one.",
+    body: "Reads lockfiles and manifests for PyPI, npm, Go, RubyGems, Maven, Packagist, crates.io and NuGet, resolves the installed set, and queries the OSV database for known advisories — with the upgrade that actually resolves each one.",
     detail: "CVE + CVSS · upgrade hints · transitive resolution",
   },
   {
     icon: Icon.Code,
     name: "Static analysis",
-    body: "Bandit findings mapped onto canonical Vemirix findings, with tests and vendored code excluded by default because a finding in a fixture is not a finding.",
-    detail: "Injection · unsafe subprocess · weak crypto",
+    body: "Bandit for Python and Vemirix's own taint-aware rules for JavaScript/TypeScript, Go, Java, Ruby, PHP and C#, with tests and vendored code excluded by default because a finding in a fixture is not a finding.",
+    detail: "Injection · SSRF · path traversal · unsafe deserialization",
   },
 ];
 
@@ -75,7 +75,7 @@ export default function LandingPage() {
               className="fade-up mx-auto mt-6 max-w-2xl text-[17px] leading-relaxed text-fog-300"
               style={{ animationDelay: "60ms" }}
             >
-              Vemirix scans Python repositories for exposed secrets, vulnerable
+              Vemirix scans your repositories for exposed secrets, vulnerable
               dependencies and dangerous code patterns — then ranks what it finds
               by what is genuinely exploitable in <em>your</em> codebase. One score,
               a short list, and the reasoning behind both.
