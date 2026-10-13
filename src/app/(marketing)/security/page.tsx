@@ -110,7 +110,7 @@ export default function SecurityPage() {
         <ul className="mt-5 space-y-3">
           {[
             "Static analysis cannot prove reachability. A finding marked high may still be unreachable in your deployment, and a clean scan is not proof of absence.",
-            "Python only. Secrets and dependency scanning generalize; the static analysis and reasoning context do not.",
+            "Static analysis covers Python, JavaScript/TypeScript, Go, Java, Ruby, PHP and C#. Outside Python it follows request input within a file, not across files or through function calls. Rust, Kotlin, Swift and C/C++ code is not analysed.",
             "The AI layer is optional and, when enabled, is a language model — it can be wrong. Every explanation is grounded in the stored evidence, and none of it feeds back into the deterministic score.",
             "GitHub tokens are not yet encrypted at rest with a managed key. Tracked and prioritized.",
             "Access-token revocation on logout is not yet server-side; tokens expire after 30 minutes.",

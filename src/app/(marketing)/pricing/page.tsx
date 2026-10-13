@@ -79,8 +79,8 @@ const FAQ = [
     a: "You get a score of 0, a Minimal label, and a report that says so. That is a legitimate outcome and it is worth having on the record.",
   },
   {
-    q: "Do you support languages other than Python?",
-    a: "Not yet. Secrets and dependency scanning are close to language-agnostic already, but the static analysis and the reasoning context are Python-specific by design. Broadening beyond Python is on the roadmap after signal quality, not before it.",
+    q: "Which languages do you support?",
+    a: "Secrets and dependencies: Python, JavaScript/TypeScript, Go, Ruby, Java, PHP, Rust and C#. Static analysis: Python, JavaScript/TypeScript, Go, Java, Ruby, PHP and C#. Rust, Kotlin, Swift and C/C++ code is not analysed yet, and a scan that contains them says so rather than reporting a clean result.",
   },
 ];
 
