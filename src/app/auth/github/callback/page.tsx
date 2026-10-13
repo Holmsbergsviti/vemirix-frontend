@@ -2,7 +2,6 @@
 
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import Link from "next/link";
 import { LogoMark } from "@/components/ui/logo";
 import { Spinner, ErrorNote, ButtonLink } from "@/components/ui/primitives";
 import { api } from "@/lib/api/endpoints";

@@ -240,7 +240,6 @@ function ConnectDialog({
     >
       <Card
         className="flex max-h-[86vh] w-full max-w-lg flex-col overflow-hidden rounded-b-none bg-ink-900 sm:rounded-[var(--radius-card)]"
-        // eslint-disable-next-line @typescript-eslint/no-misused-promises
       >
         <div onClick={(e) => e.stopPropagation()} className="flex min-h-0 flex-col">
           <div className="flex items-start justify-between gap-4 border-b border-ink-750 px-5 py-4">
