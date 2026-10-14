@@ -65,7 +65,7 @@ function advanceDemoScan(id: string): ScanJob | null {
     };
   }
 
-  const f = fixtures.demoFindings;
+  const f = fixtures.demoFindings.filter((x) => !x.suppressed);
   const finished: ScanJob = {
     ...job,
     status: "succeeded",
@@ -609,12 +609,23 @@ export const scans = {
     return request<ScanJob>(`/scans/${scanId}/cancel`, { method: "POST" });
   },
 
-  async findings(scanId: string): Promise<Finding[]> {
+  /**
+   * The scan's findings. With `includeSuppressed`, also the ones left out of
+   * the score: ruled not exploitable by AI triage, or suppressed by a person.
+   */
+  async findings(
+    scanId: string,
+    opts: { includeSuppressed?: boolean } = {},
+  ): Promise<Finding[]> {
     if (DEMO_MODE) {
       await sleep(380);
-      return fixtures.demoFindings;
+      return opts.includeSuppressed
+        ? fixtures.demoFindings
+        : fixtures.demoFindings.filter((f) => !f.suppressed);
     }
-    return request<Finding[]>(`/scans/${scanId}/findings`);
+    return request<Finding[]>(
+      `/scans/${scanId}/findings${opts.includeSuppressed ? "?include_suppressed=true" : ""}`,
+    );
   },
 
   reportUrl: fetchReportUrl,

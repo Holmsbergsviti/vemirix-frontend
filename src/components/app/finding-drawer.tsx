@@ -190,11 +190,16 @@ export function FindingDrawer({
             </Section>
           )}
 
-          {/* Phase v3 slot — renders only once the triage agent populates it. */}
+          {/* The triage agent's verdict, when it looked at this finding. */}
           {finding.agent_verdict && (
             <Section
-              title="Agent triage"
-              badge={<Chip tone="iris">Verdict</Chip>}
+              title="AI triage"
+              badge={
+                <Chip tone="iris">
+                  <Icon.Sparkles width={11} height={11} />
+                  {finding.agent_reported ? "Found by AI" : "Verdict"}
+                </Chip>
+              }
             >
               <p className="text-[14px] font-medium capitalize text-fog-100">
                 {finding.agent_verdict.replace(/_/g, " ")}
@@ -208,6 +213,18 @@ export function FindingDrawer({
               {finding.agent_rationale && (
                 <p className="mt-2 text-[14px] leading-relaxed text-fog-300">
                   {finding.agent_rationale}
+                </p>
+              )}
+              {finding.agent_reported && (
+                <p className="mt-2 text-[12.5px] text-fog-500">
+                  No scanner reported this. The agent found it reading the code, and the
+                  line quoted as evidence was checked against the file.
+                </p>
+              )}
+              {finding.suppressed && (
+                <p className="mt-2 text-[12.5px] text-fog-500">
+                  Left out of the risk score and the PDF report. If this call is wrong,
+                  the finding is still here to act on.
                 </p>
               )}
             </Section>

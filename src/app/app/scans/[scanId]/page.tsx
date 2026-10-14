@@ -40,15 +40,29 @@ export default function ScanDetailPage() {
   const [category, setCategory] = useState<Category | "all">("all");
   const [sort, setSort] = useState<SortKey>("severity");
   const [query, setQuery] = useState("");
+  const [showRuledOut, setShowRuledOut] = useState(false);
   const [openIndex, setOpenIndex] = useState<number | null>(null);
   const [downloading, setDownloading] = useState(false);
   const [downloadError, setDownloadError] = useState<string | null>(null);
 
   const scan = useAsync(() => api.scans.get(scanId), [scanId]);
-  const findings = useAsync(
-    () => api.scans.findings(scanId),
+  // Fetched with the suppressed ones, so what AI triage ruled out is one
+  // click away rather than silently gone. Everything else counts only the rest.
+  const allFindings = useAsync(
+    () => api.scans.findings(scanId, { includeSuppressed: true }),
     [scanId, scan.data?.status],
     { enabled: scan.data?.status === "succeeded" },
+  );
+  const findings = useMemo(
+    () => ({
+      ...allFindings,
+      data: allFindings.data?.filter((f) => !f.suppressed),
+    }),
+    [allFindings],
+  );
+  const ruledOut = useMemo(
+    () => (allFindings.data ?? []).filter((f) => f.suppressed),
+    [allFindings.data],
   );
 
   const repo = useAsync(
@@ -72,7 +86,7 @@ export default function ScanDetailPage() {
   }, [findings.data]);
 
   const visible = useMemo(() => {
-    let list = [...(findings.data ?? [])];
+    let list = [...(findings.data ?? []), ...(showRuledOut ? ruledOut : [])];
 
     if (severity !== "all") list = list.filter((f) => f.severity === severity);
     if (category !== "all") list = list.filter((f) => f.category === category);
@@ -97,13 +111,16 @@ export default function ScanDetailPage() {
       );
     });
 
+    // Ruled-out findings sit below everything that counts, whatever the sort.
+    list.sort((a, b) => Number(!!a.suppressed) - Number(!!b.suppressed));
+
     return list;
-  }, [findings.data, severity, category, query, sort]);
+  }, [findings.data, ruledOut, showRuledOut, severity, category, query, sort]);
 
   // Closing a filter must not leave the drawer pointing at a row that is gone.
   useEffect(() => {
     setOpenIndex(null);
-  }, [severity, category, query, sort]);
+  }, [severity, category, query, sort, showRuledOut]);
 
   const navigate = useCallback(
     (delta: 1 | -1) => {
@@ -274,7 +291,7 @@ export default function ScanDetailPage() {
             <Card>
               <CardHeader
                 title="Findings"
-                subtitle={`${visible.length} shown of ${findings.data?.length ?? 0}`}
+                subtitle={`${visible.length} shown of ${(findings.data?.length ?? 0) + (showRuledOut ? ruledOut.length : 0)}`}
               />
 
               <div className="flex flex-wrap items-center gap-3 border-b border-ink-850 px-5 py-3.5">
@@ -328,6 +345,23 @@ export default function ScanDetailPage() {
                   className="ml-auto w-full max-w-[260px]"
                 />
               </div>
+
+              {ruledOut.length > 0 && (
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-ink-850 px-5 py-2.5 text-[12.5px] text-fog-400">
+                  <Icon.Sparkles width={13} height={13} className="text-iris-400" />
+                  <span>
+                    {ruledOut.length} {ruledOut.length === 1 ? "finding was" : "findings were"} left
+                    out of the score after a second look.
+                  </span>
+                  <button
+                    onClick={() => setShowRuledOut((v) => !v)}
+                    aria-pressed={showRuledOut}
+                    className="font-medium text-iris-300 hover:text-iris-200"
+                  >
+                    {showRuledOut ? "Hide them" : "Show them"}
+                  </button>
+                </div>
+              )}
 
               {findings.loading ? (
                 <div className="space-y-2 p-5">
@@ -409,6 +443,7 @@ function FindingRow({
         className={cx(
           "flex w-full items-start gap-3.5 px-5 py-3.5 text-left transition-colors",
           active ? "bg-ink-850" : "hover:bg-ink-850/60",
+          finding.suppressed && "opacity-60",
         )}
       >
         <SeverityChip severity={finding.severity} className="mt-0.5 shrink-0" />
@@ -425,6 +460,11 @@ function FindingRow({
             {finding.commit_sha && (
               <span title="Removed from the code, still in git history">
                 history @ {finding.commit_sha.slice(0, 7)}
+              </span>
+            )}
+            {finding.agent_reported && (
+              <span className="text-iris-300" title="No scanner reported this; the AI triage agent found it">
+                found by AI
               </span>
             )}
           </p>

@@ -308,13 +308,23 @@ export interface Finding {
   commit_sha?: string | null;
 
   /**
-   * Phase v3 (triage agent) — not yet emitted by the backend. The findings
-   * table renders these when present and stays quiet when absent, so turning
-   * the agent on is an additive change rather than a redesign.
+   * The AI triage agent's verdict and why (backend `app/ai/agent/triage.py`).
+   * Absent when the agent did not look at the finding: no AI key, a
+   * credential or dependency finding, or its budget ran out.
    */
   agent_verdict?: AgentVerdict | null;
   agent_rationale?: string | null;
   agent_confidence?: number | null;
+  /** Found by the triage agent; no scanner reported it. */
+  agent_reported?: boolean;
+
+  /**
+   * Left out of the risk score and the report: ruled not exploitable by AI
+   * triage, or suppressed by a person. Only returned when findings are
+   * requested with `includeSuppressed`.
+   */
+  suppressed?: boolean;
+  suppressed_reason?: string | null;
 }
 
 export type AgentVerdict =
