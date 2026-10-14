@@ -5,6 +5,7 @@ import { useMemo } from "react";
 import { PageHeader } from "@/components/app/shell";
 import { StatTile, ScanStatusPill, SeverityBar } from "@/components/app/bits";
 import { RiskBar } from "@/components/app/risk-gauge";
+import { RiskTrendCard } from "@/components/app/risk-trend";
 import {
   ButtonLink,
   Card,
@@ -85,6 +86,8 @@ export default function OverviewPage() {
       highestRisk: scores.length ? Math.max(...scores) : null,
       criticals: latest.reduce((n, s) => n + s.critical_count, 0),
       highs: latest.reduce((n, s) => n + s.high_count, 0),
+      mediums: latest.reduce((n, s) => n + s.medium_count, 0),
+      lows: latest.reduce((n, s) => n + s.low_count, 0),
       findings: latest.reduce((n, s) => n + s.findings_count, 0),
     };
   }, [repos.data, latestByRepo]);
@@ -150,6 +153,8 @@ export default function OverviewPage() {
             </>
           )}
         </div>
+
+        <RiskTrendCard workspaceId={wsId} />
 
         <div className="grid gap-6 lg:grid-cols-[1.35fr_1fr]">
           {/* Repositories by risk */}
@@ -275,18 +280,23 @@ export default function OverviewPage() {
               <Skeleton className="h-14" />
             ) : (
               <SeverityBar
-                counts={{ critical: stats.criticals, high: stats.highs }}
-                other={Math.max(
-                  0,
-                  stats.findings - stats.criticals - stats.highs,
-                )}
+                counts={{
+                  critical: stats.criticals,
+                  high: stats.highs,
+                  medium: stats.mediums,
+                  low: stats.lows,
+                  // History rows carry no info count; it is what is left.
+                  info: Math.max(
+                    0,
+                    stats.findings -
+                      stats.criticals -
+                      stats.highs -
+                      stats.mediums -
+                      stats.lows,
+                  ),
+                }}
               />
             )}
-            <p className="mt-4 text-[12.5px] leading-relaxed text-fog-500">
-              The scan-history endpoint returns critical and high counts only,
-              so everything below high is grouped here — open a scan for its
-              full severity breakdown.
-            </p>
           </div>
         </Card>
       </div>

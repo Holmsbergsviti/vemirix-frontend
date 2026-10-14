@@ -250,6 +250,27 @@ export interface ScanJobSummary {
 /** A history entry with the repo it belongs to, attached client-side. */
 export type ScanHistoryEntry = ScanJobSummary & { repo_id: string };
 
+/**
+ * `workspaces.py :: TrendPointOut` — one UTC day of
+ * `GET /workspaces/{id}/trends`, oldest first.
+ *
+ * Counts are summed over each repository's latest succeeded scan as of the
+ * end of that day. `max_risk` is null on a day whose scans used different
+ * scoring formulas, so a line drawn from it must break there.
+ */
+export interface TrendPoint {
+  /** `YYYY-MM-DD`, UTC. */
+  date: string;
+  repos_scanned: number;
+  critical: number;
+  high: number;
+  medium: number;
+  low: number;
+  total: number;
+  max_risk: number | null;
+  score_version: number | null;
+}
+
 /** `scans.py :: FindingOut` */
 export interface Finding {
   id: string;

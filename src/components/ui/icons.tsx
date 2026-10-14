@@ -87,6 +87,16 @@ export const Icon = {
       <path d="M5 12h14M13 6l6 6-6 6" />
     </Svg>
   ),
+  ArrowDown: (p: IconProps) => (
+    <Svg {...p}>
+      <path d="M12 5v14M6 13l6 6 6-6" />
+    </Svg>
+  ),
+  ArrowUp: (p: IconProps) => (
+    <Svg {...p}>
+      <path d="M12 19V5M6 11l6-6 6 6" />
+    </Svg>
+  ),
   ChevronDown: (p: IconProps) => (
     <Svg {...p}>
       <path d="m6 9 6 6 6-6" />
