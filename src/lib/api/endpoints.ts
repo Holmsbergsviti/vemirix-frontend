@@ -29,6 +29,7 @@ import {
   type ScanJob,
   type ScanJobSummary,
   type ScanMode,
+  type ScanModeInfo,
   type VerifiedDomain,
   type TokenPair,
   type TrendPoint,
@@ -683,10 +684,19 @@ export const repos = {
 // ── Scans ──────────────────────────────────────────────────────────────────
 
 export const scans = {
+  /** `GET /scans/modes`: each mode, and whether it can run here. */
+  async modes(): Promise<ScanModeInfo[]> {
+    if (DEMO_MODE) {
+      await sleep(150);
+      return fixtures.demoScanModes;
+    }
+    return request<ScanModeInfo[]>("/scans/modes");
+  },
+
   /** `POST /scans` → 202 with status `queued`. */
   async create(
     repoId: string,
-    mode: ScanMode = "safe",
+    mode: ScanMode = "standard",
     branch?: string,
   ): Promise<ScanJob> {
     if (DEMO_MODE) {

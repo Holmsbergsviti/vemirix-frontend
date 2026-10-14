@@ -79,7 +79,8 @@ const GROUPS: { name: string; blurb: string; endpoints: Endpoint[] }[] = [
     blurb:
       "Scans are asynchronous. Create one, then poll it: queued → running → succeeded, failed or cancelled.",
     endpoints: [
-      { method: "POST", path: "/scans", desc: "Enqueue a scan of any branch (default branch if none given). Returns 202 with status queued." },
+      { method: "GET", path: "/scans/modes", desc: "The scan modes (quick, standard, deep) and whether each can run on this server and plan." },
+      { method: "POST", path: "/scans", desc: "Enqueue a scan of any branch (default branch if none given) in a mode: quick, standard (default) or deep. Returns 202 with status queued." },
       { method: "GET", path: "/scans/{id}", desc: "Poll status, risk score and severity counts." },
       { method: "POST", path: "/scans/{id}/cancel", desc: "Cancel a pending or running scan." },
       { method: "GET", path: "/scans/{id}/findings", desc: "All findings for a succeeded scan." },
@@ -192,7 +193,7 @@ curl -sX POST "$API/workspaces/$WS/repos" \\
 # 3 — scan, then poll
 SCAN=$(curl -sX POST "$API/scans" -H "Authorization: Bearer $TOKEN" \\
   -H 'Content-Type: application/json' \\
-  -d '{"repo_id":"'$REPO'","mode":"safe"}' | jq -r .id)
+  -d '{"repo_id":"'$REPO'","mode":"standard"}' | jq -r .id)
 
 until [ "$(curl -s "$API/scans/$SCAN" -H "Authorization: Bearer $TOKEN" \\
   | jq -r .status)" = completed ]; do sleep 3; done
