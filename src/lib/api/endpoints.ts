@@ -20,6 +20,7 @@ import {
   ApiError,
   githubRepoOwner,
   type AuthResponse,
+  type Branch,
   type Finding,
   type GithubAuthorizeResponse,
   type GithubRepo,
@@ -33,7 +34,10 @@ import {
   type TrendPoint,
   type UsageSummary,
   type User,
+  type InvitePreview,
+  type InviteResult,
   type Workspace,
+  type WorkspaceInvite,
   type WorkspaceMember,
   type WorkspaceRole,
 } from "./types";
@@ -288,7 +292,7 @@ export const workspaces = {
   async members(id: string): Promise<WorkspaceMember[]> {
     if (DEMO_MODE) {
       await sleep(220);
-      return fixtures.demoMembers;
+      return [...demoMemberState];
     }
     return request<WorkspaceMember[]>(`/workspaces/${id}/members`);
   },
@@ -324,12 +328,110 @@ export const workspaces = {
   ): Promise<WorkspaceMember> {
     if (DEMO_MODE) {
       await sleep(300);
-      const m = fixtures.demoMembers.find((x) => x.user_id === userId)!;
-      return { ...m, role };
+      const m = demoMemberState.find((x) => x.user_id === userId)!;
+      m.role = role;
+      return { ...m };
     }
     return request<WorkspaceMember>(`/workspaces/${id}/members/${userId}`, {
       method: "PATCH",
       body: { role },
+    });
+  },
+
+  /**
+   * `POST /workspaces/{id}/invites`. Someone with an account is added at
+   * once (`member`); anyone else gets a link to accept (`invite.url`).
+   */
+  async createInvite(
+    id: string,
+    email: string,
+    role: Exclude<WorkspaceRole, "owner">,
+  ): Promise<InviteResult> {
+    if (DEMO_MODE) {
+      await sleep(420);
+      const address = email.trim().toLowerCase();
+      if (address.endsWith("@example.com")) {
+        const member: WorkspaceMember = {
+          user_id: `usr_${Date.now()}`,
+          email: address,
+          display_name: null,
+          role,
+        };
+        demoMemberState.push(member);
+        return { member, invite: null };
+      }
+      const invite: WorkspaceInvite = {
+        id: `inv_${Date.now()}`,
+        email: address,
+        role,
+        created_at: new Date().toISOString(),
+        expires_at: new Date(Date.now() + 7 * 24 * 3600_000).toISOString(),
+        url: `${window.location.origin}/app/invite/demo-${Math.random().toString(36).slice(2, 10)}`,
+      };
+      demoInviteState.unshift({ ...invite, url: null });
+      return { member: null, invite };
+    }
+    return request<InviteResult>(`/workspaces/${id}/invites`, {
+      method: "POST",
+      body: { email, role },
+    });
+  },
+
+  /** `GET /workspaces/{id}/invites` — pending only. Owner or admin. */
+  async invites(id: string): Promise<WorkspaceInvite[]> {
+    if (DEMO_MODE) {
+      await sleep(200);
+      return [...demoInviteState];
+    }
+    return request<WorkspaceInvite[]>(`/workspaces/${id}/invites`);
+  },
+
+  async revokeInvite(id: string, inviteId: string): Promise<void> {
+    if (DEMO_MODE) {
+      await sleep(250);
+      const i = demoInviteState.findIndex((x) => x.id === inviteId);
+      if (i >= 0) demoInviteState.splice(i, 1);
+      return;
+    }
+    await request<void>(`/workspaces/${id}/invites/${inviteId}`, { method: "DELETE" });
+  },
+
+  /** Remove a member (owner or admin), or leave (your own user id). */
+  async removeMember(id: string, userId: string): Promise<void> {
+    if (DEMO_MODE) {
+      await sleep(250);
+      const i = demoMemberState.findIndex((x) => x.user_id === userId);
+      if (i >= 0) demoMemberState.splice(i, 1);
+      return;
+    }
+    await request<void>(`/workspaces/${id}/members/${userId}`, { method: "DELETE" });
+  },
+
+  /** `GET /invites/{token}` — what an invitation link is for. */
+  async previewInvite(token: string): Promise<InvitePreview> {
+    if (DEMO_MODE) {
+      await sleep(300);
+      return {
+        workspace_id: "ws_acme",
+        workspace_name: "Acme Platform",
+        role: "member",
+        email: "you@example.com",
+        invited_by: "Sara Lind",
+        expires_at: new Date(Date.now() + 6 * 24 * 3600_000).toISOString(),
+        already_member: false,
+      };
+    }
+    return request<InvitePreview>(`/invites/${encodeURIComponent(token)}`);
+  },
+
+  /** `POST /invites/{token}/accept` → the workspace just joined. */
+  async acceptInvite(token: string): Promise<Workspace> {
+    if (DEMO_MODE) {
+      await sleep(400);
+      return fixtures.demoWorkspaces[fixtures.demoWorkspaces.length - 1];
+    }
+    return request<Workspace>(`/invites/${encodeURIComponent(token)}/accept`, {
+      method: "POST",
     });
   },
 
@@ -367,6 +469,10 @@ export const github = {
 };
 
 // ── Domains ────────────────────────────────────────────────────────────────
+
+/** Demo-mode members and invitations, so invite and remove can be tried. */
+const demoMemberState: WorkspaceMember[] = fixtures.demoMembers.map((m) => ({ ...m }));
+const demoInviteState: WorkspaceInvite[] = fixtures.demoInvites.map((i) => ({ ...i }));
 
 /** Demo-mode domain records, so the verification flow can be walked through. */
 const demoDomainState = new Map<string, VerifiedDomain>(
@@ -410,12 +516,16 @@ export const domains = {
       await sleep(900);
       const record = demoDomainState.get(domainId);
       if (!record) throw new Error("Domain not found");
+      const now = new Date();
       const verified: VerifiedDomain = {
         ...record,
+        status: "verified",
         verified: true,
         method: "dns_txt",
-        verified_at: new Date().toISOString(),
-        last_checked_at: new Date().toISOString(),
+        covers_subdomains: true,
+        verified_at: now.toISOString(),
+        expires_at: new Date(now.getTime() + 30 * 24 * 3600_000).toISOString(),
+        last_checked_at: now.toISOString(),
         last_error: null,
       };
       demoDomainState.set(domainId, verified);
@@ -425,6 +535,18 @@ export const domains = {
       `/workspaces/${workspaceId}/domains/${domainId}/verify`,
       { method: "POST" },
     );
+  },
+
+  /** `DELETE /workspaces/{id}/domains/{domainId}`. */
+  async remove(workspaceId: string, domainId: string): Promise<void> {
+    if (DEMO_MODE) {
+      await sleep(250);
+      demoDomainState.delete(domainId);
+      return;
+    }
+    await request<void>(`/workspaces/${workspaceId}/domains/${domainId}`, {
+      method: "DELETE",
+    });
   },
 };
 
@@ -437,6 +559,15 @@ export const repos = {
       return fixtures.demoRepos;
     }
     return request<Repo[]>(`/workspaces/${workspaceId}/repos`);
+  },
+
+  /** `GET /workspaces/{id}/repos/{repoId}/branches` — live from GitHub, default first. */
+  async branches(workspaceId: string, repoId: string): Promise<Branch[]> {
+    if (DEMO_MODE) {
+      await sleep(260);
+      return fixtures.demoBranches;
+    }
+    return request<Branch[]>(`/workspaces/${workspaceId}/repos/${repoId}/branches`);
   },
 
   /**
@@ -553,7 +684,11 @@ export const repos = {
 
 export const scans = {
   /** `POST /scans` → 202 with status `queued`. */
-  async create(repoId: string, mode: ScanMode = "safe"): Promise<ScanJob> {
+  async create(
+    repoId: string,
+    mode: ScanMode = "safe",
+    branch?: string,
+  ): Promise<ScanJob> {
     if (DEMO_MODE) {
       await sleep(450);
       const id = `scan_${Math.random().toString(36).slice(2, 6)}`;
@@ -571,7 +706,7 @@ export const scans = {
         low_count: 0,
         info_count: 0,
         commit_hash: Math.random().toString(16).slice(2, 9),
-        branch: "main",
+        branch: branch ?? "main",
         started_at: null,
         finished_at: null,
         error_message: null,
@@ -582,7 +717,7 @@ export const scans = {
     }
     return request<ScanJob>("/scans", {
       method: "POST",
-      body: { repo_id: repoId, mode },
+      body: branch ? { repo_id: repoId, mode, branch } : { repo_id: repoId, mode },
     });
   },
 

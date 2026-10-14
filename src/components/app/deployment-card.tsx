@@ -6,9 +6,10 @@
  * A dropdown of verified domains rather than a text box, because the API
  * refuses anything unverified. Offering a free-text field would mean inviting
  * a value and then rejecting it — the constraint is easier to understand as a
- * short list than as an error message.
+ * short list than as an error message. A domain verified by DNS covers its
+ * subdomains, so for those a subdomain can be typed in front of it.
  */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Button, Card, CardHeader, ErrorNote, Skeleton } from "@/components/ui/primitives";
 import { Icon } from "@/components/ui/icons";
@@ -30,18 +31,39 @@ export function DeploymentCard({
   onChanged: () => void;
 }) {
   const domains = useAsync(() => api.domains.list(workspaceId), [workspaceId]);
-  const [selected, setSelected] = useState(hostOf(repo.deployed_url));
+  const current = hostOf(repo.deployed_url);
+  const [selected, setSelected] = useState(current);
+  const [sub, setSub] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const verified = (domains.data ?? []).filter((d) => d.verified);
-  const dirty = selected !== hostOf(repo.deployed_url);
+  const chosen = verified.find((d) => d.hostname === selected);
+
+  // Split a saved host like www.example.com into the verified domain that
+  // covers it and the subdomain in front, once the domains have loaded.
+  useEffect(() => {
+    if (!current || !domains.data) return;
+    const covering = domains.data
+      .filter((d) => d.verified)
+      .filter((d) => current === d.hostname || (d.covers_subdomains && current.endsWith(`.${d.hostname}`)))
+      .sort((a, b) => b.hostname.length - a.hostname.length)[0];
+    if (covering) {
+      setSelected(covering.hostname);
+      setSub(current === covering.hostname ? "" : current.slice(0, -covering.hostname.length - 1));
+    }
+  }, [current, domains.data]);
+
+  const target = selected && sub.trim() && chosen?.covers_subdomains
+    ? `${sub.trim().replace(/\.+$/, "")}.${selected}`
+    : selected;
+  const dirty = target !== current;
 
   async function save() {
     setSaving(true);
     setError(null);
     try {
-      await api.repos.setDeployment(workspaceId, repo.id, selected || null);
+      await api.repos.setDeployment(workspaceId, repo.id, target || null);
       onChanged();
     } catch (e) {
       setError(e instanceof Error ? e.message : "The deployment could not be saved.");
@@ -83,19 +105,36 @@ export function DeploymentCard({
           </div>
         ) : (
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+            {chosen?.covers_subdomains && (
+              <>
+                <label htmlFor="deployment-sub" className="sr-only">
+                  Subdomain
+                </label>
+                <input
+                  id="deployment-sub"
+                  value={sub}
+                  onChange={(e) => setSub(e.target.value.toLowerCase())}
+                  placeholder="www (optional)"
+                  className="h-10 rounded-lg border border-ink-700 bg-ink-850 px-3 text-sm text-fog-100 placeholder:text-fog-600 focus:border-iris-500 focus:outline-none focus:ring-2 focus:ring-iris-500/25 sm:w-40"
+                />
+              </>
+            )}
             <label htmlFor="deployment-host" className="sr-only">
               Deployed at
             </label>
             <select
               id="deployment-host"
               value={selected}
-              onChange={(e) => setSelected(e.target.value)}
+              onChange={(e) => {
+                setSelected(e.target.value);
+                setSub("");
+              }}
               className="h-10 flex-1 rounded-lg border border-ink-700 bg-ink-850 px-3 text-sm text-fog-100 transition-colors focus:border-iris-500 focus:outline-none focus:ring-2 focus:ring-iris-500/25"
             >
               <option value="">Not deployed / don&apos;t scan a site</option>
               {verified.map((d) => (
                 <option key={d.id} value={d.hostname}>
-                  {d.hostname}
+                  {d.covers_subdomains ? `${d.hostname} (and subdomains)` : d.hostname}
                 </option>
               ))}
             </select>

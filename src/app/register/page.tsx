@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { takeReturnTo } from "@/lib/return-to";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { AuthShell } from "@/components/marketing/auth-shell";
@@ -45,7 +46,7 @@ export default function RegisterPage() {
         display_name: displayName || undefined,
       });
       await api.auth.login(email, password);
-      router.push("/app");
+      router.push(takeReturnTo());
     } catch (err) {
       setError(err instanceof Error ? err.message : "Registration failed");
       setBusy(false);

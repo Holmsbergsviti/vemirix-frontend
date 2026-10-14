@@ -40,6 +40,18 @@ export default function RepoDetailPage() {
   const scans = useAsync(() => api.repos.scans(wsId!, repoId), [wsId, repoId], {
     enabled: !!wsId,
   });
+  // Read live from GitHub. If it cannot be read, the default branch is still
+  // offered, which is what a scan used before branches could be picked.
+  const branches = useAsync(() => api.repos.branches(wsId!, repoId), [wsId, repoId], {
+    enabled: !!wsId,
+  });
+  const [branch, setBranch] = useState<string>("");
+  const defaultBranch = repo.data?.default_branch ?? "main";
+  const branchNames = useMemo(() => {
+    const names = (branches.data ?? []).map((b) => b.name);
+    return names.includes(defaultBranch) ? names : [defaultBranch, ...names];
+  }, [branches.data, defaultBranch]);
+  const selectedBranch = branch || defaultBranch;
 
   /**
    * Poll an in-flight scan every 2.5s until it reaches a terminal status.
@@ -89,9 +101,14 @@ export default function RepoDetailPage() {
     return list;
   }, [scans.data, liveScan]);
 
+  // The posture is the default branch's: a feature-branch scan says what
+  // that branch would ship, not what is live.
   const latestSucceededId = useMemo(
-    () => history.find((s) => s.status === "succeeded")?.id ?? null,
-    [history],
+    () =>
+      history.find(
+        (s) => s.status === "succeeded" && (!s.branch || s.branch === defaultBranch),
+      )?.id ?? null,
+    [history, defaultBranch],
   );
 
   /**
@@ -113,7 +130,11 @@ export default function RepoDetailPage() {
     setStarting(true);
     setActionError(null);
     try {
-      const job = await api.scans.create(repoId, "safe");
+      const job = await api.scans.create(
+        repoId,
+        "safe",
+        selectedBranch === defaultBranch ? undefined : selectedBranch,
+      );
       setLiveScan(job);
       scans.reload();
     } catch (e) {
@@ -123,7 +144,7 @@ export default function RepoDetailPage() {
     } finally {
       setStarting(false);
     }
-  }, [repoId, scans]);
+  }, [repoId, scans, selectedBranch, defaultBranch]);
 
   const cancelScan = useCallback(async () => {
     if (!liveScan) return;
@@ -177,10 +198,36 @@ export default function RepoDetailPage() {
               Cancel scan
             </Button>
           ) : (
-            <Button loading={starting} onClick={() => void startScan()}>
-              <Icon.Scan width={16} height={16} />
-              Run scan
-            </Button>
+            <div className="flex items-center gap-2">
+              <label htmlFor="scan-branch" className="sr-only">
+                Branch to scan
+              </label>
+              <div className="relative">
+                <Icon.Code
+                  width={14}
+                  height={14}
+                  className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-fog-500"
+                />
+                <select
+                  id="scan-branch"
+                  value={selectedBranch}
+                  onChange={(e) => setBranch(e.target.value)}
+                  title={branches.error ? `Branches could not be loaded: ${branches.error}` : undefined}
+                  className="h-10 max-w-[220px] rounded-lg border border-ink-700 bg-ink-850 pl-8 pr-3 text-sm text-fog-100 focus:border-iris-500 focus:outline-none focus:ring-2 focus:ring-iris-500/25"
+                >
+                  {branchNames.map((name) => (
+                    <option key={name} value={name}>
+                      {name}
+                      {name === defaultBranch ? " (default)" : ""}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <Button loading={starting} onClick={() => void startScan()}>
+                <Icon.Scan width={16} height={16} />
+                Run scan
+              </Button>
+            </div>
           )
         }
       />

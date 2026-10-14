@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { rememberReturnTo } from "@/lib/return-to";
 import { SessionProvider, useSession } from "@/lib/session";
 import { AppShell } from "@/components/app/shell";
 import { LogoMark } from "@/components/ui/logo";
@@ -19,7 +20,10 @@ function Guard({ children }: { children: React.ReactNode }) {
   const router = useRouter();
 
   useEffect(() => {
-    if (status === "anonymous" && !error) router.replace("/login");
+    if (status === "anonymous" && !error) {
+      rememberReturnTo(window.location.pathname + window.location.search);
+      router.replace("/login");
+    }
   }, [status, error, router]);
 
   if (status === "loading") {

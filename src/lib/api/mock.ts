@@ -7,6 +7,7 @@
  * and severity mixes — the cases that break layouts in production.
  */
 import type {
+  Branch,
   AuthResponse,
   Finding,
   GithubRepo,
@@ -16,6 +17,7 @@ import type {
   User,
   VerifiedDomain,
   Workspace,
+  WorkspaceInvite,
   WorkspaceMember,
 } from "./types";
 
@@ -124,38 +126,47 @@ export const demoRepos: Repo[] = [
 export const demoDomains: VerifiedDomain[] = [
   {
     id: "dom_billing",
-    hostname: "billing.acme-demo.com",
+    hostname: "acme-demo.com",
+    status: "verified",
     verified: true,
     method: "dns_txt",
+    covers_subdomains: true,
     verified_at: iso(60 * 24 * 3),
+    expires_at: new Date(now + 27 * 24 * 3600_000).toISOString(),
     last_checked_at: iso(60 * 2),
     last_error: null,
     expires_in_days: 30,
     instructions: {
-      dns_record_name: "_vemirix-challenge.billing.acme-demo.com",
+      dns_record_name: "_vemirix-challenge.acme-demo.com",
       dns_record_type: "TXT",
       dns_record_value: "vemirix-verification=8Kq2ZmT7wR2bXvN8sL5cH1dG",
-      http_url: "https://billing.acme-demo.com/.well-known/vemirix-challenge.txt",
+      meta_tag: '<meta name="vemirix-site-verification" content="8Kq2ZmT7wR2bXvN8sL5cH1dG">',
+      meta_url: "https://acme-demo.com/",
+      http_url: "https://acme-demo.com/.well-known/vemirix-challenge.txt",
       http_file_contents: "vemirix-verification=8Kq2ZmT7wR2bXvN8sL5cH1dG",
     },
   },
   {
     id: "dom_docs",
-    hostname: "docs.acme-demo.com",
+    hostname: "acme-docs.io",
+    status: "failed",
     verified: false,
     method: null,
+    covers_subdomains: false,
     verified_at: null,
+    expires_at: null,
     last_checked_at: iso(60),
     last_error:
-      "Neither check passed. Publish a TXT record at _vemirix-challenge.docs.acme-demo.com " +
-      "with the token, or serve it at https://docs.acme-demo.com/.well-known/vemirix-challenge.txt. " +
-      "DNS changes can take a few minutes to propagate.",
+      'DNS: _vemirix-challenge.acme-docs.io has TXT records, but none is this domain\'s token: ' +
+      '"vemirix-verification=old7Hn2". Website: No verification file or meta tag on acme-docs.io.',
     expires_in_days: 30,
     instructions: {
-      dns_record_name: "_vemirix-challenge.docs.acme-demo.com",
+      dns_record_name: "_vemirix-challenge.acme-docs.io",
       dns_record_type: "TXT",
       dns_record_value: "vemirix-verification=3Pn9WqR4tY7uI2oL5aS8dF",
-      http_url: "https://docs.acme-demo.com/.well-known/vemirix-challenge.txt",
+      meta_tag: '<meta name="vemirix-site-verification" content="3Pn9WqR4tY7uI2oL5aS8dF">',
+      meta_url: "https://acme-docs.io/",
+      http_url: "https://acme-docs.io/.well-known/vemirix-challenge.txt",
       http_file_contents: "vemirix-verification=3Pn9WqR4tY7uI2oL5aS8dF",
     },
   },
@@ -167,9 +178,12 @@ export function makeDemoDomain(hostname: string): VerifiedDomain {
   return {
     id: `dom_${Math.random().toString(36).slice(2, 8)}`,
     hostname,
+    status: "pending",
     verified: false,
     method: null,
+    covers_subdomains: false,
     verified_at: null,
+    expires_at: null,
     last_checked_at: null,
     last_error: null,
     expires_in_days: 30,
@@ -177,11 +191,31 @@ export function makeDemoDomain(hostname: string): VerifiedDomain {
       dns_record_name: `_vemirix-challenge.${hostname}`,
       dns_record_type: "TXT",
       dns_record_value: token,
+      meta_tag: `<meta name="vemirix-site-verification" content="${token.split("=")[1]}">`,
+      meta_url: `https://${hostname}/`,
       http_url: `https://${hostname}/.well-known/vemirix-challenge.txt`,
       http_file_contents: token,
     },
   };
 }
+
+export const demoInvites: WorkspaceInvite[] = [
+  {
+    id: "inv_1",
+    email: "lina@example.com",
+    role: "member",
+    created_at: iso(60 * 5),
+    expires_at: new Date(now + 6 * 24 * 3600_000).toISOString(),
+    url: null,
+  },
+];
+
+export const demoBranches: Branch[] = [
+  { name: "main", protected: true, is_default: true },
+  { name: "develop", protected: false, is_default: false },
+  { name: "feature/sso-login", protected: false, is_default: false },
+  { name: "release/2.4", protected: true, is_default: false },
+];
 
 export const demoGithubRepos: GithubRepo[] = [
   {

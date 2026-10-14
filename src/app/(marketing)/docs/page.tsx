@@ -39,6 +39,12 @@ const GROUPS: { name: string; blurb: string; endpoints: Endpoint[] }[] = [
       { method: "GET", path: "/workspaces/{id}/members", desc: "List members and roles." },
       { method: "POST", path: "/workspaces/{id}/members", desc: "Invite a member by email." },
       { method: "PATCH", path: "/workspaces/{id}/members/{user_id}", desc: "Change a member's role. Owner or admin only." },
+      { method: "DELETE", path: "/workspaces/{id}/members/{user_id}", desc: "Remove a member (owner or admin), or leave the workspace yourself." },
+      { method: "POST", path: "/workspaces/{id}/invites", desc: "Invite by email. Adds an existing account at once; otherwise returns a single-use link valid for 7 days." },
+      { method: "GET", path: "/workspaces/{id}/invites", desc: "Pending invitations. Owner or admin only." },
+      { method: "DELETE", path: "/workspaces/{id}/invites/{invite_id}", desc: "Revoke an invitation link." },
+      { method: "GET", path: "/invites/{token}", desc: "What an invitation link is for." },
+      { method: "POST", path: "/invites/{token}/accept", desc: "Join the workspace as the signed-in user." },
       { method: "GET", path: "/workspaces/{id}/usage", desc: "AI token usage and cost. Owner or admin only." },
     ],
   },
@@ -53,16 +59,18 @@ const GROUPS: { name: string; blurb: string; endpoints: Endpoint[] }[] = [
       { method: "GET", path: "/workspaces/{id}/repos/{repo_id}", desc: "Fetch one attached repository." },
       { method: "DELETE", path: "/workspaces/{id}/repos/{repo_id}", desc: "Detach. Scan history is preserved." },
       { method: "GET", path: "/workspaces/{id}/repos/{repo_id}/scans", desc: "Scan history for a repository." },
+      { method: "GET", path: "/workspaces/{id}/repos/{repo_id}/branches", desc: "Branches that can be scanned, default first. Read live from GitHub." },
     ],
   },
   {
     name: "Domains",
     blurb:
-      "A code scan is authorised by GitHub. A hostname is authorised by nobody, so Vemirix will not send traffic to a host you have not proved you control. Verification expires after 30 days and is re-checked before every scan.",
+      "A code scan is authorised by GitHub. A hostname is authorised by nobody, so Vemirix will not send traffic to a host you have not proved you control. Prove it with a DNS TXT record (which also covers subdomains), a meta tag in the home page's head, or a file under /.well-known. Verification lasts 30 days and is re-checked before the next scan after that.",
     endpoints: [
       { method: "GET", path: "/workspaces/{id}/domains", desc: "Domains this workspace has verified or started verifying." },
       { method: "POST", path: "/workspaces/{id}/domains", desc: "Issue a challenge. Idempotent — the token does not rotate." },
-      { method: "POST", path: "/workspaces/{id}/domains/{domain_id}/verify", desc: "Check the DNS record or the /.well-known file. Safe to repeat." },
+      { method: "POST", path: "/workspaces/{id}/domains/{domain_id}/verify", desc: "Check now. DNS is asked of the domain's own nameservers, so a new record is found at once. Safe to repeat." },
+      { method: "DELETE", path: "/workspaces/{id}/domains/{domain_id}", desc: "Forget a domain." },
       { method: "PUT", path: "/workspaces/{id}/repos/{repo_id}/deployment", desc: "Point a repository at a verified host, so scans cover the running site too." },
     ],
   },
@@ -71,7 +79,7 @@ const GROUPS: { name: string; blurb: string; endpoints: Endpoint[] }[] = [
     blurb:
       "Scans are asynchronous. Create one, then poll it: queued → running → succeeded, failed or cancelled.",
     endpoints: [
-      { method: "POST", path: "/scans", desc: "Enqueue a scan. Returns 202 with status queued." },
+      { method: "POST", path: "/scans", desc: "Enqueue a scan of any branch (default branch if none given). Returns 202 with status queued." },
       { method: "GET", path: "/scans/{id}", desc: "Poll status, risk score and severity counts." },
       { method: "POST", path: "/scans/{id}/cancel", desc: "Cancel a pending or running scan." },
       { method: "GET", path: "/scans/{id}/findings", desc: "All findings for a succeeded scan." },
