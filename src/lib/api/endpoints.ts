@@ -15,6 +15,7 @@ import { DEMO_MODE, API_V1 } from "./config";
 import { fetchReportUrl, request } from "./client";
 import { tokenStore } from "./tokens";
 import * as fixtures from "./mock";
+import { buildTrend } from "../trend";
 import {
   ApiError,
   githubRepoOwner,
@@ -29,6 +30,7 @@ import {
   type ScanMode,
   type VerifiedDomain,
   type TokenPair,
+  type TrendPoint,
   type UsageSummary,
   type User,
   type Workspace,
@@ -337,6 +339,15 @@ export const workspaces = {
       return fixtures.demoUsage;
     }
     return request<UsageSummary>(`/workspaces/${id}/usage`);
+  },
+
+  /** `GET /workspaces/{id}/trends?days=` → one point per UTC day, oldest first. */
+  async trends(id: string, days: number): Promise<TrendPoint[]> {
+    if (DEMO_MODE) {
+      await sleep(240);
+      return buildTrend(fixtures.demoScans, days);
+    }
+    return request<TrendPoint[]>(`/workspaces/${id}/trends?days=${days}`);
   },
 };
 
