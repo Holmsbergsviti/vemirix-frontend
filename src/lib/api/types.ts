@@ -239,9 +239,12 @@ export interface ScanJobSummary {
   findings_count: number;
   critical_count: number;
   high_count: number;
+  medium_count: number;
+  low_count: number;
   commit_hash: string | null;
   branch: string | null;
   created_at: string;
+  finished_at: string | null;
 }
 
 /** A history entry with the repo it belongs to, attached client-side. */

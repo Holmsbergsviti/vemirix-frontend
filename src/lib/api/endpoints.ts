@@ -93,9 +93,12 @@ function toSummary(job: ScanJob): ScanJobSummary {
     findings_count: job.findings_count,
     critical_count: job.critical_count,
     high_count: job.high_count,
+    medium_count: job.medium_count,
+    low_count: job.low_count,
     commit_hash: job.commit_hash,
     branch: job.branch,
     created_at: job.created_at,
+    finished_at: job.finished_at,
   };
 }
 

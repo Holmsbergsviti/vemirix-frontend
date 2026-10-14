@@ -17,7 +17,7 @@ import { Icon } from "@/components/ui/icons";
 import { useSession } from "@/lib/session";
 import { useAsync } from "@/lib/use-async";
 import { api } from "@/lib/api/endpoints";
-import { relativeTime } from "@/lib/format";
+import { relativeTime, shortSha } from "@/lib/format";
 import type { ScanHistoryEntry } from "@/lib/api/types";
 
 export default function OverviewPage() {
@@ -252,7 +252,7 @@ export default function OverviewPage() {
                           {repoName(s.repo_id)}
                         </p>
                         <p className="mt-0.5 font-mono text-[11px] text-fog-500">
-                          {s.commit_hash ?? "—"} · {relativeTime(s.created_at)}
+                          {shortSha(s.commit_hash) ?? "—"} · {relativeTime(s.created_at)}
                         </p>
                       </div>
                       <ScanStatusPill status={s.status} />
