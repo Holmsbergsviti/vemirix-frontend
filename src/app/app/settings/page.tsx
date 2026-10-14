@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { DomainsCard } from "@/components/app/domains-card";
+import { MembersCard } from "@/components/app/members-card";
 import { PageHeader } from "@/components/app/shell";
 import {
   Button,
@@ -10,20 +11,11 @@ import {
   Chip,
   ErrorNote,
   Field,
-  Skeleton,
 } from "@/components/ui/primitives";
 import { Icon } from "@/components/ui/icons";
 import { useSession } from "@/lib/session";
-import { useAsync } from "@/lib/use-async";
 import { api } from "@/lib/api/endpoints";
 import { API_BASE_URL, DEMO_MODE } from "@/lib/api/config";
-import type { WorkspaceRole } from "@/lib/api/types";
-
-const ROLE_TONE: Record<WorkspaceRole, "iris" | "neutral"> = {
-  owner: "iris",
-  admin: "iris",
-  member: "neutral",
-};
 
 export default function SettingsPage() {
   const { user, workspace, refresh } = useSession();
@@ -35,12 +27,6 @@ export default function SettingsPage() {
   useEffect(() => {
     setDisplayName(user?.display_name ?? "");
   }, [user?.display_name]);
-
-  const members = useAsync(
-    () => api.workspaces.members(workspace!.id),
-    [workspace?.id],
-    { enabled: !!workspace?.id },
-  );
 
   async function saveProfile() {
     setSaving(true);
@@ -96,50 +82,7 @@ export default function SettingsPage() {
           </div>
         </Card>
 
-        <Card>
-          <CardHeader
-            title="Workspace members"
-            subtitle={workspace?.name}
-            action={
-              <Button variant="secondary" size="sm" disabled title="Invitations arrive with the team plan">
-                <Icon.Plus width={15} height={15} />
-                Invite
-              </Button>
-            }
-          />
-          {members.loading ? (
-            <div className="space-y-2 p-5">
-              {Array.from({ length: 3 }).map((_, i) => (
-                <Skeleton key={i} className="h-11" />
-              ))}
-            </div>
-          ) : members.error ? (
-            <div className="p-5">
-              <ErrorNote>{members.error}</ErrorNote>
-            </div>
-          ) : (
-            <ul className="divide-y divide-ink-850">
-              {(members.data ?? []).map((m) => (
-                <li key={m.user_id} className="flex items-center gap-3 px-5 py-3.5">
-                  <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-ink-800 text-[11.5px] font-semibold text-fog-300">
-                    {(m.display_name ?? m.email ?? "?").slice(0, 2).toUpperCase()}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-[13.5px] text-fog-100">
-                      {m.display_name ?? m.email ?? "Unnamed member"}
-                    </p>
-                    {m.display_name && m.email && (
-                      <p className="truncate text-[12px] text-fog-500">{m.email}</p>
-                    )}
-                  </div>
-                  <Chip tone={ROLE_TONE[m.role]} className="capitalize">
-                    {m.role}
-                  </Chip>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Card>
+        {workspace?.id && <MembersCard workspaceId={workspace.id} />}
 
         {workspace?.id && <DomainsCard workspaceId={workspace.id} />}
 

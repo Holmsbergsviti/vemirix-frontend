@@ -5,8 +5,11 @@
  *
  * This is the gate in front of every network scan, so the job of this UI is
  * less "collect a hostname" and more "make the proof easy to complete". Most
- * of the surface is therefore the challenge itself: two copyable values, and a
- * Check button that can be pressed repeatedly while DNS propagates.
+ * of the surface is therefore the challenge itself: one method at a time
+ * (DNS record, HTML tag or file), copyable values, and a Check button.
+ *
+ * The status comes from the API and is never derived here, so the chip and
+ * the message under it cannot disagree.
  *
  * The pending state is the one that matters. A verified domain needs one line;
  * an unverified one needs everything the person has to go and do.
@@ -19,12 +22,17 @@ import {
   Chip,
   ErrorNote,
   Field,
+  Segmented,
   Skeleton,
 } from "@/components/ui/primitives";
 import { Icon } from "@/components/ui/icons";
 import { api } from "@/lib/api/endpoints";
 import { useAsync } from "@/lib/use-async";
-import type { VerifiedDomain } from "@/lib/api/types";
+import type {
+  DomainStatus,
+  VerificationMethod,
+  VerifiedDomain,
+} from "@/lib/api/types";
 
 function CopyRow({ label, value }: { label: string; value: string }) {
   const [copied, setCopied] = useState(false);
@@ -69,47 +77,120 @@ function CopyRow({ label, value }: { label: string; value: string }) {
   );
 }
 
+type Method = "dns" | "meta" | "file";
+
+const METHOD_TABS: { value: Method; label: string }[] = [
+  { value: "dns", label: "DNS record" },
+  { value: "meta", label: "HTML tag" },
+  { value: "file", label: "File" },
+];
+
 function Challenge({ domain }: { domain: VerifiedDomain }) {
   const i = domain.instructions;
+  const [method, setMethod] = useState<Method>("dns");
   return (
     <div className="space-y-4 rounded-xl border border-ink-800 bg-ink-900/60 p-4">
-      <p className="text-[13px] leading-relaxed text-fog-400">
-        Prove you control <span className="text-fog-200">{domain.hostname}</span> by
-        doing <em>either</em> of these. DNS is the stronger proof; the file is
-        quicker if you already deploy the site.
-      </p>
-
-      <div className="space-y-3">
-        <p className="text-[12.5px] font-semibold text-fog-200">
-          Option 1 — add a DNS record
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-[13px] leading-relaxed text-fog-400">
+          Pick one way to prove you control{" "}
+          <span className="text-fog-200">{domain.hostname}</span>.
         </p>
-        <div className="grid gap-3 sm:grid-cols-[1fr_88px]">
-          <CopyRow label="Name" value={i.dns_record_name} />
-          <div className="space-y-1">
-            <p className="text-[11.5px] font-semibold uppercase tracking-wider text-fog-500">
-              Type
-            </p>
-            <code className="block rounded-lg border border-ink-750 bg-ink-900 px-3 py-2 font-mono text-[12.5px] text-fog-200">
-              {i.dns_record_type}
-            </code>
+        <Segmented
+          ariaLabel="Verification method"
+          options={METHOD_TABS}
+          value={method}
+          onChange={setMethod}
+        />
+      </div>
+
+      {method === "dns" && (
+        <div className="space-y-3">
+          <div className="grid gap-3 sm:grid-cols-[1fr_88px]">
+            <CopyRow label="Name" value={i.dns_record_name} />
+            <div className="space-y-1">
+              <p className="text-[11.5px] font-semibold uppercase tracking-wider text-fog-500">
+                Type
+              </p>
+              <code className="block rounded-lg border border-ink-750 bg-ink-900 px-3 py-2 font-mono text-[12.5px] text-fog-200">
+                {i.dns_record_type}
+              </code>
+            </div>
           </div>
+          <CopyRow label="Value" value={i.dns_record_value} />
+          <p className="text-[12px] leading-relaxed text-fog-500">
+            Many DNS providers add your domain to the name for you; if yours
+            does, enter only the part before{" "}
+            <span className="font-mono text-fog-400">.{domain.hostname}</span>.
+            Vemirix asks your domain&apos;s own nameservers, so a new record is
+            usually found within a minute. A DNS proof also covers every
+            subdomain.
+          </p>
         </div>
-        <CopyRow label="Value" value={i.dns_record_value} />
-      </div>
+      )}
 
-      <div className="space-y-3 border-t border-ink-850 pt-4">
-        <p className="text-[12.5px] font-semibold text-fog-200">
-          Option 2 — serve a file
-        </p>
-        <CopyRow label="At this URL" value={i.http_url} />
-        <CopyRow label="Containing exactly" value={i.http_file_contents} />
-        <p className="text-[12px] leading-relaxed text-fog-500">
-          The file has to contain the token and nothing else. A single-page app
-          that answers every URL with its index will not pass.
-        </p>
-      </div>
+      {method === "meta" && (
+        <div className="space-y-3">
+          <CopyRow label="Add to the <head> of" value={i.meta_url} />
+          <CopyRow label="This tag" value={i.meta_tag} />
+          <p className="text-[12px] leading-relaxed text-fog-500">
+            Put it in your root layout or <span className="font-mono">index.html</span>,
+            then deploy. It has to be in the HTML the server sends, inside{" "}
+            <span className="font-mono">&lt;head&gt;</span>.
+          </p>
+        </div>
+      )}
+
+      {method === "file" && (
+        <div className="space-y-3">
+          <CopyRow label="At this URL" value={i.http_url} />
+          <CopyRow label="Containing exactly" value={i.http_file_contents} />
+          <p className="text-[12px] leading-relaxed text-fog-500">
+            In most frameworks, put the file in{" "}
+            <span className="font-mono">public/.well-known/</span>. It has to
+            contain the token and nothing else.
+          </p>
+        </div>
+      )}
     </div>
   );
+}
+
+const STATUS: Record<
+  DomainStatus,
+  { label: string; tone: "iris" | "neutral" | "pass" }
+> = {
+  verified: { label: "Verified", tone: "pass" },
+  expired: { label: "Expired", tone: "neutral" },
+  failed: { label: "Not found", tone: "neutral" },
+  pending: { label: "Not checked", tone: "neutral" },
+};
+
+const METHOD_LABEL: Record<VerificationMethod, string> = {
+  dns_txt: "DNS record",
+  html_meta: "HTML tag",
+  http_file: "file",
+};
+
+function shortDate(value: string | null): string {
+  if (!value) return "";
+  return new Date(value).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+}
+
+function summary(domain: VerifiedDomain): string {
+  switch (domain.status) {
+    case "verified":
+      return (
+        `Verified by ${domain.method ? METHOD_LABEL[domain.method] : "check"}` +
+        (domain.covers_subdomains ? ", subdomains included" : "") +
+        (domain.expires_at ? ` · renews automatically after ${shortDate(domain.expires_at)}` : "")
+      );
+    case "expired":
+      return "Verification is older than 30 days. It is re-checked before the next scan, or check it now.";
+    case "failed":
+      return "Not verified. The last check did not find the token, so this host will not be scanned.";
+    default:
+      return "Not verified yet. Publish the token below, then check.";
+  }
 }
 
 function DomainRow({
@@ -121,8 +202,9 @@ function DomainRow({
   workspaceId: string;
   onChanged: () => void;
 }) {
-  const [open, setOpen] = useState(!domain.verified);
+  const [open, setOpen] = useState(domain.status !== "verified");
   const [checking, setChecking] = useState(false);
+  const [removing, setRemoving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function check() {
@@ -130,9 +212,7 @@ function DomainRow({
     setError(null);
     try {
       const updated = await api.domains.verify(workspaceId, domain.id);
-      if (!updated.verified) {
-        setError(updated.last_error ?? "The check did not pass yet.");
-      }
+      if (updated.status === "verified") setOpen(false);
       onChanged();
     } catch (e) {
       setError(e instanceof Error ? e.message : "The check could not be run.");
@@ -141,42 +221,66 @@ function DomainRow({
     }
   }
 
+  async function remove() {
+    if (!window.confirm(`Remove ${domain.hostname}? Scans will stop checking the site.`)) return;
+    setRemoving(true);
+    try {
+      await api.domains.remove(workspaceId, domain.id);
+      onChanged();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not remove the domain.");
+      setRemoving(false);
+    }
+  }
+
+  const status = STATUS[domain.status];
+  // Shown beside a verified status only when a re-check could not complete;
+  // otherwise it is the reason the check failed.
+  const note = error ?? domain.last_error;
+
   return (
     <li className="px-5 py-4">
       <div className="flex flex-wrap items-center gap-3">
         <div className="min-w-0 flex-1">
           <p className="truncate text-[13.5px] text-fog-100">{domain.hostname}</p>
-          <p className="text-[12px] text-fog-500">
-            {domain.verified ? (
-              <>
-                Verified by{" "}
-                {domain.method === "dns_txt" ? "DNS record" : "file"} · re-checked
-                before every scan, expires after {domain.expires_in_days} days
-              </>
-            ) : (
-              "Not verified — this host will not be scanned"
-            )}
-          </p>
+          <p className="text-[12px] text-fog-500">{summary(domain)}</p>
         </div>
 
-        <Chip tone={domain.verified ? "iris" : "neutral"}>
-          {domain.verified ? "Verified" : "Pending"}
-        </Chip>
+        <Chip tone={status.tone}>{status.label}</Chip>
 
         <Button variant="secondary" size="sm" onClick={() => setOpen((v) => !v)}>
           {open ? "Hide" : "Show"} setup
         </Button>
         <Button size="sm" onClick={() => void check()} disabled={checking}>
-          {checking ? "Checking…" : domain.verified ? "Re-check" : "Check now"}
+          {checking ? "Checking…" : domain.status === "verified" ? "Re-check" : "Check now"}
         </Button>
+        <button
+          type="button"
+          onClick={() => void remove()}
+          disabled={removing}
+          aria-label={`Remove ${domain.hostname}`}
+          title="Remove"
+          className="flex size-8 items-center justify-center rounded-lg text-fog-500 transition-colors hover:bg-ink-850 hover:text-fog-200"
+        >
+          <Icon.Close width={14} height={14} />
+        </button>
       </div>
 
+      {note && (domain.status !== "verified" || error) && (
+        <div className="mt-3">
+          <ErrorNote>{note}</ErrorNote>
+        </div>
+      )}
+      {note && domain.status === "verified" && !error && (
+        <p className="mt-2 flex items-start gap-1.5 text-[12px] text-fog-400">
+          <Icon.Alert width={13} height={13} className="mt-0.5 shrink-0" />
+          {note} The existing verification still stands.
+        </p>
+      )}
+
       {open && (
-        <div className="mt-4 space-y-3">
+        <div className="mt-4">
           <Challenge domain={domain} />
-          {(error ?? domain.last_error) && !domain.verified && (
-            <ErrorNote>{error ?? domain.last_error}</ErrorNote>
-          )}
         </div>
       )}
     </li>

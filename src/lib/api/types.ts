@@ -104,6 +104,33 @@ export interface Workspace {
   role: WorkspaceRole | null;
 }
 
+/** `workspaces.py :: InviteOut`. `url` is only present right after creation. */
+export interface WorkspaceInvite {
+  id: string;
+  email: string;
+  role: Exclude<WorkspaceRole, "owner">;
+  created_at: string;
+  expires_at: string;
+  url: string | null;
+}
+
+/** `workspaces.py :: InviteResultOut` — exactly one of the two is set. */
+export interface InviteResult {
+  member: WorkspaceMember | null;
+  invite: WorkspaceInvite | null;
+}
+
+/** `invites.py :: InvitePreviewOut`. */
+export interface InvitePreview {
+  workspace_id: string;
+  workspace_name: string;
+  role: Exclude<WorkspaceRole, "owner">;
+  email: string;
+  invited_by: string | null;
+  expires_at: string;
+  already_member: boolean;
+}
+
 /** `workspaces.py :: MemberOut` — no avatar is returned here. */
 export interface WorkspaceMember {
   user_id: string;
@@ -144,12 +171,21 @@ export interface Repo {
  * Nothing is scanned over the network without one. A code scan is authorised
  * by GitHub; a hostname is authorised by nobody, so this is the gate.
  */
-export type VerificationMethod = "dns_txt" | "http_file";
+export type VerificationMethod = "dns_txt" | "http_file" | "html_meta";
+
+/**
+ * `ownership.py :: domain_status`. verified: passed in the last 30 days.
+ * expired: passed once, re-checked automatically before the next scan.
+ * failed: checked and not found. pending: never checked.
+ */
+export type DomainStatus = "pending" | "verified" | "expired" | "failed";
 
 export interface DomainChallenge {
   dns_record_name: string;
   dns_record_type: string;
   dns_record_value: string;
+  meta_tag: string;
+  meta_url: string;
   http_url: string;
   http_file_contents: string;
 }
@@ -157,15 +193,29 @@ export interface DomainChallenge {
 export interface VerifiedDomain {
   id: string;
   hostname: string;
-  /** Verified *and* not expired. The API computes this; do not derive it. */
+  status: DomainStatus;
+  /** `status === "verified"`. The API computes this; do not derive it. */
   verified: boolean;
   method: VerificationMethod | null;
+  /** A DNS proof also covers every subdomain. */
+  covers_subdomains: boolean;
   verified_at: string | null;
+  expires_at: string | null;
   last_checked_at: string | null;
-  /** Why the last check failed, in words meant for the person reading it. */
+  /**
+   * What the last check found, in words meant for the person reading it.
+   * Set alongside a verified status when a re-check could not be completed.
+   */
   last_error: string | null;
   expires_in_days: number;
   instructions: DomainChallenge;
+}
+
+/** `repos.py :: BranchOut` — read live from GitHub, default branch first. */
+export interface Branch {
+  name: string;
+  protected: boolean;
+  is_default: boolean;
 }
 
 /**

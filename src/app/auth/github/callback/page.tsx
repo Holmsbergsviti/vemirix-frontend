@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useEffect, useState } from "react";
+import { takeReturnTo } from "@/lib/return-to";
 import { useRouter, useSearchParams } from "next/navigation";
 import { LogoMark } from "@/components/ui/logo";
 import { Spinner, ErrorNote, ButtonLink } from "@/components/ui/primitives";
@@ -33,7 +34,7 @@ function CallbackInner() {
 
     api.auth
       .exchangeGithubCode(code, state)
-      .then(() => router.replace("/app"))
+      .then(() => router.replace(takeReturnTo()))
       .catch((e: unknown) =>
         setError(e instanceof Error ? e.message : "Could not complete sign-in."),
       );
