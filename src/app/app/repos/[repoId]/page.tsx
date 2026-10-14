@@ -4,8 +4,9 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { PageHeader } from "@/components/app/shell";
-import { RiskGauge, RiskBar } from "@/components/app/risk-gauge";
+import { RiskGauge } from "@/components/app/risk-gauge";
 import { ScanStatusPill, SeverityBar } from "@/components/app/bits";
+import { CommitHash, ScanHistoryTable } from "@/components/app/scan-history";
 import { DeploymentCard } from "@/components/app/deployment-card";
 import {
   Button,
@@ -20,7 +21,7 @@ import { Icon } from "@/components/ui/icons";
 import { useSession } from "@/lib/session";
 import { useAsync } from "@/lib/use-async";
 import { api } from "@/lib/api/endpoints";
-import { absoluteTime, relativeTime } from "@/lib/format";
+import { absoluteTime, relativeTime, shortSha } from "@/lib/format";
 import { TERMINAL_STATUSES, type ScanJob } from "@/lib/api/types";
 
 export default function RepoDetailPage() {
@@ -77,9 +78,12 @@ export default function RepoDetailPage() {
         findings_count: liveScan.findings_count,
         critical_count: liveScan.critical_count,
         high_count: liveScan.high_count,
+        medium_count: liveScan.medium_count,
+        low_count: liveScan.low_count,
         commit_hash: liveScan.commit_hash,
         branch: liveScan.branch,
         created_at: liveScan.created_at,
+        finished_at: liveScan.finished_at,
       });
     }
     return list;
@@ -203,9 +207,10 @@ export default function RepoDetailPage() {
                   From scan{" "}
                   <Link
                     href={`/app/scans/${latest.data.id}`}
+                    title={latest.data.commit_hash ?? undefined}
                     className="font-mono text-iris-300 hover:text-iris-200"
                   >
-                    {latest.data.commit_hash}
+                    {shortSha(latest.data.commit_hash) ?? "view"}
                   </Link>{" "}
                   · {relativeTime(latest.data.finished_at)}
                 </>
@@ -237,8 +242,8 @@ export default function RepoDetailPage() {
             />
           )}
 
-          {/* Scan history */}
-          <Card>
+          {/* Scan history: full width, it is the widest thing on the page */}
+          <Card className="lg:col-span-2">
             <CardHeader
               title="Scan history"
               subtitle="Every scan run against this repository"
@@ -267,54 +272,7 @@ export default function RepoDetailPage() {
                 />
               </div>
             ) : (
-              <div className="thin-scroll overflow-x-auto">
-                <table className="w-full min-w-[560px] text-left">
-                  <thead>
-                    <tr className="border-b border-ink-850 text-[11.5px] uppercase tracking-wider text-fog-500">
-                      <th className="px-5 py-2.5 font-medium">Commit</th>
-                      <th className="px-3 py-2.5 font-medium">Status</th>
-                      <th className="px-3 py-2.5 font-medium">Risk</th>
-                      <th className="px-3 py-2.5 font-medium">Findings</th>
-                      <th className="px-5 py-2.5 font-medium">Started</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-ink-850">
-                    {history.map((s) => (
-                      <tr
-                        key={s.id}
-                        className="cursor-pointer transition-colors hover:bg-ink-850/60"
-                        onClick={() => router.push(`/app/scans/${s.id}`)}
-                      >
-                        <td className="px-5 py-3">
-                          <span className="font-mono text-[12.5px] text-fog-100">
-                            {s.commit_hash ?? "—"}
-                          </span>
-                          <span className="ml-2 text-[11.5px] text-fog-500">
-                            {s.branch}
-                          </span>
-                        </td>
-                        <td className="px-3 py-3">
-                          <ScanStatusPill status={s.status} />
-                        </td>
-                        <td className="px-3 py-3">
-                          <RiskBar score={s.risk_score} />
-                        </td>
-                        <td className="px-3 py-3 text-[13px] tabular-nums text-fog-300">
-                          {s.findings_count}
-                          {s.critical_count > 0 && (
-                            <span className="ml-1.5 text-[11.5px] text-[var(--color-sev-critical)]">
-                              {s.critical_count} crit
-                            </span>
-                          )}
-                        </td>
-                        <td className="px-5 py-3 text-[12.5px] text-fog-400">
-                          {relativeTime(s.created_at)}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              <ScanHistoryTable scans={history} currentId={latestSucceededId} />
             )}
           </Card>
         </div>
@@ -350,8 +308,9 @@ function RunningScanCard({ scan }: { scan: ScanJob }) {
       <div className="sweep flex flex-wrap items-center justify-between gap-4 px-5 py-4">
         <div className="flex items-center gap-3">
           <ScanStatusPill status={scan.status} />
-          <span className="font-mono text-[12.5px] text-fog-400">
-            {scan.commit_hash} · {scan.branch}
+          <span className="flex items-center gap-2 text-[12.5px] text-fog-400">
+            <CommitHash hash={scan.commit_hash} pending />
+            {scan.branch && <span>· {scan.branch}</span>}
           </span>
         </div>
         <span className="text-[12.5px] text-fog-500">

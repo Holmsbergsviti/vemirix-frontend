@@ -47,6 +47,11 @@ export function duration(from: string | null, to: string | null): string {
   return `${Math.floor(s / 60)}m ${s % 60}s`;
 }
 
+/** A commit hash cut to the 7 characters git itself shows. */
+export function shortSha(hash: string | null | undefined): string | null {
+  return hash ? hash.slice(0, 7) : null;
+}
+
 export function compactNumber(n: number): string {
   return new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 }).format(n);
 }

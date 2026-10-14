@@ -25,7 +25,7 @@ import { useAsync } from "@/lib/use-async";
 import { api } from "@/lib/api/endpoints";
 import { DEMO_MODE } from "@/lib/api/config";
 import { demoExecutiveSummary } from "@/lib/api/mock";
-import { absoluteTime, cx, duration, relativeTime } from "@/lib/format";
+import { absoluteTime, cx, duration, relativeTime, shortSha } from "@/lib/format";
 import { CATEGORY_LABELS, SEVERITY_ORDER, confidenceBand } from "@/lib/severity";
 import { TERMINAL_STATUSES, type Category, type Finding, type Severity } from "@/lib/api/types";
 
@@ -150,7 +150,7 @@ export default function ScanDetailPage() {
           <span className="flex flex-wrap items-baseline gap-3">
             Scan
             <span className="font-mono text-[17px] font-normal text-fog-400">
-              {s?.commit_hash ?? scanId}
+              {shortSha(s?.commit_hash) ?? scanId.slice(0, 8)}
             </span>
           </span>
         }
