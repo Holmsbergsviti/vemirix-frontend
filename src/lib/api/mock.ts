@@ -488,6 +488,9 @@ export const demoFindings: Finding[] = [
     ai_fix_step:
       "Switch to a bound parameter, and tighten the route signature to `customer_id: UUID` so malformed values are rejected at the edge.",
     fingerprint: "a1b2c3d4e5f60003",
+    agent_verdict: "exploitable",
+    agent_rationale:
+      "`customer_id` comes from the route's path parameter (`app/api/invoices.py:41`) and reaches the f-string unchanged; nothing in between casts or validates it.",
   },
   {
     id: "f_04",
@@ -510,10 +513,13 @@ export const demoFindings: Finding[] = [
     ai_fix_step:
       "Replace the shell string with an argv list. No behaviour change is expected.",
     fingerprint: "a1b2c3d4e5f60004",
+    agent_verdict: "needs_review",
+    agent_rationale:
+      "The filename is slugified first, which strips shell metacharacters, but `-` survives and could start an option. Whether wkhtmltopdf accepts one there depends on the installed version.",
   },
   {
     id: "f_05",
-    category: "auth",
+    category: "sast",
     severity: "high",
     confidence: 0.95,
     title: "JWT decoded without signature verification",
@@ -532,6 +538,10 @@ export const demoFindings: Finding[] = [
     ai_fix_step:
       "Delete the unverified decode and reuse `decode_access_token`, which already verifies.",
     fingerprint: "a1b2c3d4e5f60005",
+    agent_verdict: "exploitable",
+    agent_reported: true,
+    agent_rationale:
+      "The token comes from the request's Authorization header and its `sub` claim selects the tenant two lines later, with verification switched off.",
   },
   {
     id: "f_06",
@@ -650,6 +660,30 @@ export const demoFindings: Finding[] = [
     ai_explanation: null,
     ai_fix_step: null,
     fingerprint: "a1b2c3d4e5f60011",
+  },
+  {
+    id: "f_12",
+    category: "sast",
+    severity: "low",
+    confidence: 0.95,
+    title: "Standard pseudo-random generators are not suitable for security (B311)",
+    description: "`random.choice` used where Bandit cannot tell whether the result is a secret.",
+    file_path: "app/services/avatar_service.py",
+    line_start: 18,
+    line_end: 18,
+    evidence: "return random.choice(PALETTE)",
+    remediation: "Use the `secrets` module for anything that must be unguessable.",
+    cve_id: null,
+    cvss_score: null,
+    ai_explanation: null,
+    ai_fix_step: null,
+    fingerprint: "a1b2c3d4e5f60012",
+    agent_verdict: "not_exploitable",
+    agent_rationale:
+      "Picks a placeholder avatar colour from a fixed palette. Nothing about it needs to be unguessable.",
+    suppressed: true,
+    suppressed_reason:
+      "AI triage: Picks a placeholder avatar colour from a fixed palette. Nothing about it needs to be unguessable.",
   },
 ];
 
