@@ -22,7 +22,7 @@ import { useSession } from "@/lib/session";
 import { useAsync } from "@/lib/use-async";
 import { api } from "@/lib/api/endpoints";
 import { absoluteTime, relativeTime, shortSha } from "@/lib/format";
-import { TERMINAL_STATUSES, type ScanJob } from "@/lib/api/types";
+import { TERMINAL_STATUSES, type ScanJob, type ScanMode } from "@/lib/api/types";
 
 export default function RepoDetailPage() {
   const { repoId } = useParams<{ repoId: string }>();
@@ -46,6 +46,9 @@ export default function RepoDetailPage() {
     enabled: !!wsId,
   });
   const [branch, setBranch] = useState<string>("");
+  const modes = useAsync(() => api.scans.modes(), []);
+  const [mode, setMode] = useState<ScanMode>("standard");
+  const modeInfo = modes.data?.find((m) => m.mode === mode);
   const defaultBranch = repo.data?.default_branch ?? "main";
   const branchNames = useMemo(() => {
     const names = (branches.data ?? []).map((b) => b.name);
@@ -132,7 +135,7 @@ export default function RepoDetailPage() {
     try {
       const job = await api.scans.create(
         repoId,
-        "safe",
+        mode,
         selectedBranch === defaultBranch ? undefined : selectedBranch,
       );
       setLiveScan(job);
@@ -144,7 +147,7 @@ export default function RepoDetailPage() {
     } finally {
       setStarting(false);
     }
-  }, [repoId, scans, selectedBranch, defaultBranch]);
+  }, [repoId, scans, mode, selectedBranch, defaultBranch]);
 
   const cancelScan = useCallback(async () => {
     if (!liveScan) return;
@@ -223,6 +226,29 @@ export default function RepoDetailPage() {
                   ))}
                 </select>
               </div>
+              <label htmlFor="scan-mode" className="sr-only">
+                Scan mode
+              </label>
+              <select
+                id="scan-mode"
+                value={mode}
+                onChange={(e) => setMode(e.target.value as ScanMode)}
+                title={modeInfo?.description}
+                className="h-10 rounded-lg border border-ink-700 bg-ink-850 px-3 text-sm text-fog-100 focus:border-iris-500 focus:outline-none focus:ring-2 focus:ring-iris-500/25"
+              >
+                {(modes.data ?? []).map((m) => (
+                  <option
+                    key={m.mode}
+                    value={m.mode}
+                    disabled={!m.available}
+                    title={m.reason ?? m.description}
+                  >
+                    {m.label}
+                    {m.available ? "" : " (unavailable)"}
+                  </option>
+                ))}
+                {!modes.data && <option value="standard">Standard</option>}
+              </select>
               <Button loading={starting} onClick={() => void startScan()}>
                 <Icon.Scan width={16} height={16} />
                 Run scan
@@ -346,6 +372,7 @@ function RunningScanCard({ scan }: { scan: ScanJob }) {
   const stages = [
     { key: "clone", label: "Cloning into sandbox" },
     { key: "scan", label: "Running scanners" },
+    ...(scan.mode === "deep" ? [{ key: "ai", label: "AI agent triage" }] : []),
     { key: "normalize", label: "Normalizing and scoring" },
   ];
   const activeIndex = scan.status === "queued" ? 0 : 1;
@@ -365,7 +392,11 @@ function RunningScanCard({ scan }: { scan: ScanJob }) {
         </span>
       </div>
 
-      <ol className="grid gap-px border-t border-ink-800 bg-ink-800 sm:grid-cols-3">
+      <ol
+        className={`grid gap-px border-t border-ink-800 bg-ink-800 ${
+          stages.length === 4 ? "sm:grid-cols-4" : "sm:grid-cols-3"
+        }`}
+      >
         {stages.map((s, i) => (
           <li key={s.key} className="flex items-center gap-2.5 bg-ink-900 px-5 py-3">
             {i < activeIndex ? (

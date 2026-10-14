@@ -176,7 +176,7 @@ export default function ScanDetailPage() {
             <>
               <ScanStatusPill status={s.status} />
               <Chip>{s.branch}</Chip>
-              <Chip>{s.mode} mode</Chip>
+              <Chip className="capitalize">{s.mode} mode</Chip>
               <Chip>
                 <Icon.Clock width={11} height={11} />
                 {duration(s.started_at, s.finished_at)}

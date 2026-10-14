@@ -50,7 +50,22 @@ export const TERMINAL_STATUSES: ReadonlySet<ScanStatus> = new Set([
   "cancelled",
 ]);
 
-export type ScanMode = "safe" | "aggressive";
+/**
+ * `app/core/modes.py`. quick: secrets + deps; standard: every scanner, no AI;
+ * deep: standard + the AI agent. The plan caps a scan, the mode picks what runs.
+ */
+export const SCAN_MODES = ["quick", "standard", "deep"] as const;
+export type ScanMode = (typeof SCAN_MODES)[number];
+
+/** `GET /scans/modes` → `ScanModeOut`. */
+export interface ScanModeInfo {
+  mode: ScanMode;
+  label: string;
+  description: string;
+  available: boolean;
+  /** Why the mode cannot run here; null when it can. */
+  reason: string | null;
+}
 
 /** `app/models/workspace.py :: MemberRole` */
 export type WorkspaceRole = "owner" | "admin" | "member";
