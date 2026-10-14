@@ -25,6 +25,8 @@ import type { UsageRow } from "@/lib/api/types";
 const DISPLAY_NAMES: Record<string, string> = {
   openai: "OpenAI",
   anthropic: "Anthropic",
+  ollama: "Ollama (local)",
+  ai_triage: "AI triage",
   explain_finding: "Explain finding",
   executive_summary: "Executive summary",
   generate_fix_plan: "Generate fix plan",
