@@ -17,6 +17,7 @@ import {
 } from "react";
 import { useRouter } from "next/navigation";
 import { api } from "./api/endpoints";
+import { SESSION_EXPIRED_EVENT } from "./api/client";
 import { tokenStore } from "./api/tokens";
 import { DEMO_MODE } from "./api/config";
 import { ApiError, type User, type Workspace } from "./api/types";
@@ -83,6 +84,21 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     void load();
   }, [load]);
+
+  // A request found the session over (refresh token rejected). Drop the user
+  // so the guard sends them to sign in, instead of showing them signed in
+  // while every action fails.
+  useEffect(() => {
+    const expire = () => {
+      setUser(null);
+      setWorkspaces([]);
+      setWorkspaceId(null);
+      setError(null);
+      setStatus("anonymous");
+    };
+    window.addEventListener(SESSION_EXPIRED_EVENT, expire);
+    return () => window.removeEventListener(SESSION_EXPIRED_EVENT, expire);
+  }, []);
 
   const selectWorkspace = useCallback((id: string) => {
     setWorkspaceId(id);

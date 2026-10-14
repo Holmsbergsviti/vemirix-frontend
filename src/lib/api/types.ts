@@ -433,16 +433,31 @@ export interface HealthResponse {
 export class ApiError extends Error {
   readonly status: number;
   readonly detail: string;
+  /** The backend's machine-readable `error` field, when it sent one. */
+  readonly code: string | null;
 
-  constructor(status: number, detail: string) {
+  constructor(status: number, detail: string, code: string | null = null) {
     super(detail);
     this.name = "ApiError";
     this.status = status;
     this.detail = detail;
+    this.code = code;
   }
 
   /** True when the caller should re-authenticate rather than retry. */
   get isAuthError(): boolean {
     return this.status === 401;
   }
+
+  /**
+   * The Vemirix session is fine but the GitHub grant behind it has lapsed
+   * (expired, revoked, or never made). Fixed by signing in with GitHub again,
+   * not by signing out.
+   */
+  get needsGithub(): boolean {
+    return this.code === GITHUB_REAUTH;
+  }
 }
+
+/** `error` code the backend sends when the GitHub grant needs renewing. */
+export const GITHUB_REAUTH = "github_reauth_required";
