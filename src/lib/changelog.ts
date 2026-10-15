@@ -21,6 +21,11 @@ export const CHANGELOG: ChangelogDay[] = [
     date: "2026-10-15",
     changes: [
       {
+        kind: "fixed",
+        title: "Cancel a running scan after reloading",
+        body: "If you reloaded the repository page while a scan was running, the Cancel button disappeared and you couldn't start a new scan because one was still in progress. The page now picks the running scan back up, so you can watch it or cancel it.",
+      },
+      {
         kind: "improved",
         title: "Nicer confirmation dialogs",
         body: "Confirmations like removing a domain or a member now use a clear in-app dialog that matches the rest of Vemirix, instead of the browser's plain pop-up. Press Enter to confirm or Escape to cancel.",
