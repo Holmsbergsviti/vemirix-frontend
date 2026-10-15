@@ -87,6 +87,35 @@ export default function RepoDetailPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [liveScan?.id, liveScan?.status]);
 
+  /**
+   * Adopt an already-running scan on load. `liveScan` is only set when this
+   * tab starts or cancels a scan, so after a reload -- or a scan started in
+   * another tab -- the page would show the Run controls with no Cancel button,
+   * while the server refuses a new scan because one is already running: a dead
+   * end. The scan list carries the repo's current active scan (at most one),
+   * so fetch its full record and treat it as ours; polling, the Cancel button
+   * and the running card then all work.
+   */
+  useEffect(() => {
+    if (liveScan) return;
+    const active = (scans.data ?? []).find(
+      (s) => !TERMINAL_STATUSES.has(s.status),
+    );
+    if (!active) return;
+    let abandoned = false;
+    void (async () => {
+      try {
+        const full = await api.scans.get(active.id);
+        if (!abandoned) setLiveScan(full);
+      } catch {
+        /* transient — a later list refresh will try again */
+      }
+    })();
+    return () => {
+      abandoned = true;
+    };
+  }, [scans.data, liveScan]);
+
   const history = useMemo(() => {
     const list = [...(scans.data ?? [])];
     if (liveScan && !list.some((s) => s.id === liveScan.id)) {
