@@ -276,6 +276,14 @@ export const demoScanModes: ScanModeInfo[] = [
     available: true,
     reason: null,
   },
+  {
+    mode: "live",
+    label: "Live",
+    description:
+      "Standard, plus active checks against the running site: it sends the site real requests to probe it. Only a domain you have verified, and only when live scans are turned on.",
+    available: false,
+    reason: "Live scans are turned off on this server.",
+  },
 ];
 
 export const demoScans: ScanJob[] = [
