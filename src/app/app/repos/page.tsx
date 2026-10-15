@@ -19,7 +19,8 @@ import { useSession } from "@/lib/session";
 import { useAsync } from "@/lib/use-async";
 import { api } from "@/lib/api/endpoints";
 import { relativeTime } from "@/lib/format";
-import type { GithubRepo } from "@/lib/api/types";
+import { GITHUB_REAUTH, type GithubRepo } from "@/lib/api/types";
+import { rememberReturnTo } from "@/lib/return-to";
 
 export default function ReposPage() {
   const { workspace } = useSession();
@@ -205,6 +206,20 @@ function ConnectDialog({
   const [error, setError] = useState<string | null>(null);
 
   const available = useAsync(() => api.github.repos(), []);
+  const [reconnecting, setReconnecting] = useState(false);
+
+  // Your Vemirix session is fine; only the GitHub grant lapsed. Go through
+  // GitHub again and come back here rather than to the dashboard.
+  async function reconnectGithub() {
+    setReconnecting(true);
+    rememberReturnTo("/app/repos");
+    try {
+      await api.auth.startGithubOAuth();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not reach GitHub");
+      setReconnecting(false);
+    }
+  }
 
   const filtered = useMemo(() => {
     const list = available.data ?? [];
@@ -272,11 +287,22 @@ function ConnectDialog({
                 ))}
               </div>
             ) : available.error ? (
-              <div className="p-5">
+              <div className="space-y-3 p-5">
                 <ErrorNote>
-                  {available.error} — connecting a repository needs a GitHub
-                  grant. Sign in with GitHub to authorize one.
+                  {available.errorCode === GITHUB_REAUTH
+                    ? available.error
+                    : `${available.error} — connecting a repository needs a GitHub grant.`}
                 </ErrorNote>
+                {available.errorCode === GITHUB_REAUTH && (
+                  <Button
+                    size="sm"
+                    loading={reconnecting}
+                    onClick={() => void reconnectGithub()}
+                  >
+                    <Icon.Github width={15} height={15} />
+                    Reconnect GitHub
+                  </Button>
+                )}
               </div>
             ) : filtered.length === 0 ? (
               <div className="p-5">

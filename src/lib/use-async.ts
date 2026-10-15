@@ -9,10 +9,13 @@
  * and shared cache invalidation arrive later, this is the one file to replace.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
+import { ApiError } from "./api/types";
 
 interface AsyncState<T> {
   data: T | null;
   error: string | null;
+  /** The backend's `error` code for the last failure, when it sent one. */
+  errorCode: string | null;
   loading: boolean;
   reload: () => void;
 }
@@ -25,6 +28,7 @@ export function useAsync<T>(
   const { enabled = true } = options;
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [errorCode, setErrorCode] = useState<string | null>(null);
   const [loading, setLoading] = useState(enabled);
   const [nonce, setNonce] = useState(0);
 
@@ -46,10 +50,12 @@ export function useAsync<T>(
         if (cancelled) return;
         setData(result);
         setError(null);
+        setErrorCode(null);
       })
       .catch((e: unknown) => {
         if (cancelled) return;
         setError(e instanceof Error ? e.message : "Something went wrong");
+        setErrorCode(e instanceof ApiError ? e.code : null);
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -63,5 +69,5 @@ export function useAsync<T>(
 
   const reload = useCallback(() => setNonce((n) => n + 1), []);
 
-  return { data, error, loading, reload };
+  return { data, error, errorCode, loading, reload };
 }

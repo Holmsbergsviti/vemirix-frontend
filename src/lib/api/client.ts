@@ -23,6 +23,12 @@ interface RequestOptions {
   raw?: boolean;
 }
 
+/**
+ * Fired on `window` when the session ends underneath the app (the refresh
+ * token was rejected), so the dashboard can stop showing a signed-in user.
+ */
+export const SESSION_EXPIRED_EVENT = "vemirix:session-expired";
+
 /** In-flight refresh, shared so parallel 401s trigger only one round-trip. */
 let refreshInFlight: Promise<TokenPair | null> | null = null;
 
@@ -41,11 +47,14 @@ let refreshInFlight: Promise<TokenPair | null> | null = null;
  */
 async function readError(res: Response): Promise<ApiError> {
   let message = res.statusText || `Request failed (${res.status})`;
+  let code: string | null = null;
   try {
     const body = (await res.json()) as {
+      error?: unknown;
       message?: unknown;
       detail?: unknown;
     };
+    if (typeof body?.error === "string") code = body.error;
     if (typeof body?.message === "string" && body.message) {
       message = body.message;
     } else if (typeof body?.detail === "string" && body.detail) {
@@ -57,7 +66,7 @@ async function readError(res: Response): Promise<ApiError> {
   } catch {
     /* body was not JSON — keep the status text */
   }
-  return new ApiError(res.status, message);
+  return new ApiError(res.status, message, code);
 }
 
 async function refreshTokens(): Promise<TokenPair | null> {
@@ -118,6 +127,11 @@ export async function request<T>(
       res = await send(path, opts);
     } else {
       tokenStore.clear();
+      // Without this the shell kept rendering the user it loaded earlier, so
+      // the app looked signed in while every request failed.
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
+      }
       throw new ApiError(401, "Your session has expired. Please sign in again.");
     }
   }
