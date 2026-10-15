@@ -53,10 +53,11 @@ export const TERMINAL_STATUSES: ReadonlySet<ScanStatus> = new Set([
 /**
  * `app/core/modes.py`. quick: secrets + deps; standard: every scanner, no AI;
  * deep: standard + the AI agent; pr: secrets + deps + static analysis on a
- * branch, keeping only the findings it introduces against a base branch.
- * The plan caps a scan, the mode picks what runs.
+ * branch, keeping only the findings it introduces against a base branch;
+ * live: standard + active probing of the running site (off unless the server
+ * turns it on). The plan caps a scan, the mode picks what runs.
  */
-export const SCAN_MODES = ["quick", "standard", "deep", "pr"] as const;
+export const SCAN_MODES = ["quick", "standard", "deep", "pr", "live"] as const;
 export type ScanMode = (typeof SCAN_MODES)[number];
 
 /** `GET /scans/modes` → `ScanModeOut`. */

@@ -22,6 +22,11 @@ export const CHANGELOG: ChangelogDay[] = [
     changes: [
       {
         kind: "new",
+        title: "Live mode",
+        body: "A new scan mode that actively probes your running site, not just reads it: it checks which HTTP methods the server allows and whether it reflects input back unescaped. It only runs against a domain you have verified, and only when your server has turned live scans on.",
+      },
+      {
+        kind: "new",
         title: "Pull request mode",
         body: "Scan a branch and see only the problems it introduces against its base, not everything already there. A fast check for a pull request. Pick it next to the branch and choose the base to compare against.",
       },

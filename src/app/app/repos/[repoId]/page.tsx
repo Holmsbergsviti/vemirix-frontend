@@ -416,6 +416,7 @@ function RunningScanCard({ scan }: { scan: ScanJob }) {
   const stages = [
     { key: "clone", label: "Cloning into sandbox" },
     { key: "scan", label: "Running scanners" },
+    ...(scan.mode === "live" ? [{ key: "active", label: "Probing the live site" }] : []),
     ...(scan.mode === "deep" ? [{ key: "ai", label: "AI agent triage" }] : []),
     { key: "normalize", label: "Normalizing and scoring" },
   ];
