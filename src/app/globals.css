@@ -159,10 +159,24 @@ body {
 }
 .fade-up { animation: vx-fade-up 0.5s cubic-bezier(0.16, 1, 0.3, 1) both; }
 
+@keyframes vx-confirm-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+  to   { opacity: 1; transform: none; }
+}
+.confirm-pop { animation: vx-confirm-in 0.14s ease-out both; }
+
+@keyframes vx-fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+.fade-in { animation: vx-fade-in 0.14s ease-out both; }
+
 @media (prefers-reduced-motion: reduce) {
   .pulse-ring::after,
   .sweep::after,
-  .fade-up {
+  .fade-up,
+  .confirm-pop,
+  .fade-in {
     animation: none !important;
   }
   html { scroll-behavior: auto; }

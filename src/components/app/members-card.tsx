@@ -19,6 +19,7 @@ import {
   Skeleton,
 } from "@/components/ui/primitives";
 import { Icon } from "@/components/ui/icons";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { api } from "@/lib/api/endpoints";
 import { useSession } from "@/lib/session";
 import { useAsync } from "@/lib/use-async";
@@ -103,6 +104,7 @@ function MemberRow({
   onError: (message: string) => void;
 }) {
   const { workspace, refresh } = useSession();
+  const confirm = useConfirm();
   const [busy, setBusy] = useState(false);
   const isOwner = member.role === "owner";
 
@@ -122,10 +124,22 @@ function MemberRow({
   async function remove() {
     if (!workspace) return;
     const name = member.display_name ?? member.email ?? "this member";
-    const question = isSelf
-      ? `Leave ${workspace.name}? You will lose access to its repositories and scans.`
-      : `Remove ${name} from ${workspace.name}?`;
-    if (!window.confirm(question)) return;
+    const ok = await confirm(
+      isSelf
+        ? {
+            title: `Leave ${workspace.name}?`,
+            message: "You will lose access to its repositories and scans.",
+            confirmLabel: "Leave",
+            tone: "danger",
+          }
+        : {
+            title: `Remove ${name}?`,
+            message: `They will lose access to ${workspace.name}.`,
+            confirmLabel: "Remove",
+            tone: "danger",
+          },
+    );
+    if (!ok) return;
     setBusy(true);
     try {
       await api.workspaces.removeMember(workspace.id, member.user_id);
