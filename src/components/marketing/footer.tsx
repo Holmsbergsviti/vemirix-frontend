@@ -8,6 +8,7 @@ const COLUMNS: { title: string; links: { href: string; label: string }[] }[] = [
       { href: "/how-it-works", label: "How it works" },
       { href: "/pricing", label: "Pricing" },
       { href: "/docs", label: "Documentation" },
+      { href: "/changelog", label: "What's new" },
       { href: "/app", label: "Dashboard" },
     ],
   },

@@ -1,0 +1,125 @@
+// What's new on Vemirix, newest first. To add an entry, put it at the top of
+// the right day (or add a new day at the top). Keep the words user-facing:
+// what changed for the person using Vemirix, not how it was built.
+
+export type ChangeKind = "new" | "improved" | "fixed";
+
+export interface Change {
+  kind: ChangeKind;
+  title: string;
+  body: string;
+}
+
+export interface ChangelogDay {
+  /** ISO date, YYYY-MM-DD. */
+  date: string;
+  changes: Change[];
+}
+
+export const CHANGELOG: ChangelogDay[] = [
+  {
+    date: "2026-10-15",
+    changes: [
+      {
+        kind: "new",
+        title: "Gradle dependencies are checked",
+        body: "Java and Kotlin projects built with Gradle now get their dependencies checked for known vulnerabilities, just like Maven, npm and pip projects.",
+      },
+    ],
+  },
+  {
+    date: "2026-10-14",
+    changes: [
+      {
+        kind: "new",
+        title: "Pick how deep a scan goes",
+        body: "Choose quick, standard or deep when you start a scan. Quick gives you an answer fast; deep digs through more history and code paths.",
+      },
+      {
+        kind: "improved",
+        title: "Far fewer false alarms",
+        body: "We reworked how findings are judged: dev-only packages, safe uses of random numbers, fixed-path XML parsing and similar patterns no longer show up as problems.",
+      },
+      {
+        kind: "new",
+        title: "AI triage agent",
+        body: "An AI agent now reviews each finding and tells you whether it looks real, with its reasoning shown next to the finding. It can run on a free local model through Ollama.",
+      },
+      {
+        kind: "new",
+        title: "Scan any branch and invite teammates by link",
+        body: "Pick which branch to scan, share an invite link to add members to your workspace, and follow clearer steps when verifying a domain.",
+      },
+      {
+        kind: "new",
+        title: "Risk over time",
+        body: "The overview now shows a chart of your workspace's risk day by day, so you can see whether things are getting better.",
+      },
+      {
+        kind: "improved",
+        title: "Clearer scan history",
+        body: "The scan history on each repository shows every severity, how long the scan took, and when it finished.",
+      },
+      {
+        kind: "improved",
+        title: "PDF reports that read like a document",
+        body: "Downloaded reports are laid out for printing, with a summary up front and long file paths that no longer break the page.",
+      },
+    ],
+  },
+  {
+    date: "2026-10-13",
+    changes: [
+      {
+        kind: "new",
+        title: "Tracking input across files",
+        body: "Vemirix now follows user input through function calls and across files, so it catches issues where the input arrives in one place and is misused in another.",
+      },
+      {
+        kind: "new",
+        title: "Secrets hidden in git history",
+        body: "Passwords and keys that were deleted from the code but are still in old commits are now found, with the commit they live in.",
+      },
+      {
+        kind: "new",
+        title: "More languages",
+        body: "Code analysis now covers JavaScript/TypeScript, Go, Java, Ruby, PHP and C#, on top of Python.",
+      },
+    ],
+  },
+  {
+    date: "2026-09-27",
+    changes: [
+      {
+        kind: "new",
+        title: "Scan your live site",
+        body: "Once you verify you own a domain, a scan can also check the running deployment, not just the code.",
+      },
+    ],
+  },
+  {
+    date: "2026-09-23",
+    changes: [
+      {
+        kind: "new",
+        title: "Domain verification",
+        body: "Prove you own a domain before Vemirix touches it over the network. Nothing outside your verified domains is ever contacted.",
+      },
+      {
+        kind: "new",
+        title: "Eight language ecosystems",
+        body: "Secrets and dependency checks now work across eight package ecosystems.",
+      },
+    ],
+  },
+  {
+    date: "2026-09-22",
+    changes: [
+      {
+        kind: "improved",
+        title: "GitHub tokens encrypted at rest",
+        body: "The GitHub access Vemirix stores for you is now encrypted in the database.",
+      },
+    ],
+  },
+];
