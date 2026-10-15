@@ -52,9 +52,11 @@ export const TERMINAL_STATUSES: ReadonlySet<ScanStatus> = new Set([
 
 /**
  * `app/core/modes.py`. quick: secrets + deps; standard: every scanner, no AI;
- * deep: standard + the AI agent. The plan caps a scan, the mode picks what runs.
+ * deep: standard + the AI agent; pr: secrets + deps + static analysis on a
+ * branch, keeping only the findings it introduces against a base branch.
+ * The plan caps a scan, the mode picks what runs.
  */
-export const SCAN_MODES = ["quick", "standard", "deep"] as const;
+export const SCAN_MODES = ["quick", "standard", "deep", "pr"] as const;
 export type ScanMode = (typeof SCAN_MODES)[number];
 
 /** `GET /scans/modes` → `ScanModeOut`. */
@@ -279,6 +281,8 @@ export interface ScanJob {
   info_count: number;
   commit_hash: string | null;
   branch: string | null;
+  /** pr mode: the base branch this scan was diffed against; null otherwise. */
+  base_ref: string | null;
   started_at: string | null;
   finished_at: string | null;
   error_message: string | null;

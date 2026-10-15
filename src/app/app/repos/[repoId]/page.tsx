@@ -49,12 +49,17 @@ export default function RepoDetailPage() {
   const modes = useAsync(() => api.scans.modes(), []);
   const [mode, setMode] = useState<ScanMode>("standard");
   const modeInfo = modes.data?.find((m) => m.mode === mode);
+  // pr mode diffs the chosen branch against a base branch.
+  const [baseRef, setBaseRef] = useState<string>("");
   const defaultBranch = repo.data?.default_branch ?? "main";
   const branchNames = useMemo(() => {
     const names = (branches.data ?? []).map((b) => b.name);
     return names.includes(defaultBranch) ? names : [defaultBranch, ...names];
   }, [branches.data, defaultBranch]);
   const selectedBranch = branch || defaultBranch;
+  const selectedBase = baseRef || defaultBranch;
+  // pr mode needs a branch different from its base; nothing to diff otherwise.
+  const prSameBranch = mode === "pr" && selectedBranch === selectedBase;
 
   /**
    * Poll an in-flight scan every 2.5s until it reaches a terminal status.
@@ -137,6 +142,7 @@ export default function RepoDetailPage() {
         repoId,
         mode,
         selectedBranch === defaultBranch ? undefined : selectedBranch,
+        mode === "pr" ? selectedBase : undefined,
       );
       setLiveScan(job);
       scans.reload();
@@ -147,7 +153,7 @@ export default function RepoDetailPage() {
     } finally {
       setStarting(false);
     }
-  }, [repoId, scans, mode, selectedBranch, defaultBranch]);
+  }, [repoId, scans, mode, selectedBranch, defaultBranch, selectedBase]);
 
   const cancelScan = useCallback(async () => {
     if (!liveScan) return;
@@ -249,7 +255,45 @@ export default function RepoDetailPage() {
                 ))}
                 {!modes.data && <option value="standard">Standard</option>}
               </select>
-              <Button loading={starting} onClick={() => void startScan()}>
+              {mode === "pr" && (
+                <>
+                  <span className="text-sm text-fog-500">vs</span>
+                  <label htmlFor="scan-base" className="sr-only">
+                    Base branch to diff against
+                  </label>
+                  <div className="relative">
+                    <Icon.Code
+                      width={14}
+                      height={14}
+                      className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-fog-500"
+                    />
+                    <select
+                      id="scan-base"
+                      value={selectedBase}
+                      onChange={(e) => setBaseRef(e.target.value)}
+                      title="Only findings new against this base branch are reported"
+                      className="h-10 max-w-[220px] rounded-lg border border-ink-700 bg-ink-850 pl-8 pr-3 text-sm text-fog-100 focus:border-iris-500 focus:outline-none focus:ring-2 focus:ring-iris-500/25"
+                    >
+                      {branchNames.map((name) => (
+                        <option key={name} value={name}>
+                          {name}
+                          {name === defaultBranch ? " (default)" : ""}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </>
+              )}
+              <Button
+                loading={starting}
+                disabled={prSameBranch}
+                title={
+                  prSameBranch
+                    ? "Pick a branch different from the base to compare against"
+                    : undefined
+                }
+                onClick={() => void startScan()}
+              >
                 <Icon.Scan width={16} height={16} />
                 Run scan
               </Button>
