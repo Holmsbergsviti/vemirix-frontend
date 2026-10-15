@@ -22,6 +22,16 @@ export const CHANGELOG: ChangelogDay[] = [
     changes: [
       {
         kind: "new",
+        title: "Pull request mode",
+        body: "Scan a branch and see only the problems it introduces against its base, not everything already there. A fast check for a pull request. Pick it next to the branch and choose the base to compare against.",
+      },
+      {
+        kind: "new",
+        title: "More languages for dependency checks",
+        body: "Swift, Dart/Flutter and Elixir projects now get their dependencies checked for known vulnerabilities.",
+      },
+      {
+        kind: "new",
         title: "Gradle dependencies are checked",
         body: "Java and Kotlin projects built with Gradle now get their dependencies checked for known vulnerabilities, just like Maven, npm and pip projects.",
       },

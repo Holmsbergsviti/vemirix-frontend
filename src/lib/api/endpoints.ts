@@ -698,6 +698,7 @@ export const scans = {
     repoId: string,
     mode: ScanMode = "standard",
     branch?: string,
+    baseRef?: string,
   ): Promise<ScanJob> {
     if (DEMO_MODE) {
       await sleep(450);
@@ -717,6 +718,7 @@ export const scans = {
         info_count: 0,
         commit_hash: Math.random().toString(16).slice(2, 9),
         branch: branch ?? "main",
+        base_ref: mode === "pr" ? (baseRef ?? "main") : null,
         started_at: null,
         finished_at: null,
         error_message: null,
@@ -727,7 +729,13 @@ export const scans = {
     }
     return request<ScanJob>("/scans", {
       method: "POST",
-      body: branch ? { repo_id: repoId, mode, branch } : { repo_id: repoId, mode },
+      body: {
+        repo_id: repoId,
+        mode,
+        ...(branch ? { branch } : {}),
+        // base_ref is only meaningful for pr mode; the backend ignores it otherwise.
+        ...(mode === "pr" && baseRef ? { base_ref: baseRef } : {}),
+      },
     });
   },
 
