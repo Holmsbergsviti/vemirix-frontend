@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { rememberReturnTo } from "@/lib/return-to";
 import { SessionProvider, useSession } from "@/lib/session";
+import { ConfirmProvider } from "@/components/ui/confirm-dialog";
 import { AppShell } from "@/components/app/shell";
 import { LogoMark } from "@/components/ui/logo";
 import { ButtonLink, ErrorNote, Spinner } from "@/components/ui/primitives";
@@ -63,7 +64,11 @@ function Guard({ children }: { children: React.ReactNode }) {
     );
   }
 
-  return <AppShell>{children}</AppShell>;
+  return (
+    <ConfirmProvider>
+      <AppShell>{children}</AppShell>
+    </ConfirmProvider>
+  );
 }
 
 export default function DashboardLayout({

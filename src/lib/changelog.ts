@@ -21,6 +21,11 @@ export const CHANGELOG: ChangelogDay[] = [
     date: "2026-10-15",
     changes: [
       {
+        kind: "improved",
+        title: "Nicer confirmation dialogs",
+        body: "Confirmations like removing a domain or a member now use a clear in-app dialog that matches the rest of Vemirix, instead of the browser's plain pop-up. Press Enter to confirm or Escape to cancel.",
+      },
+      {
         kind: "new",
         title: "Live mode",
         body: "A new scan mode that actively probes your running site, not just reads it: it checks which HTTP methods the server allows and whether it reflects input back unescaped. It only runs against a domain you have verified, and only when your server has turned live scans on.",

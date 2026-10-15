@@ -26,6 +26,7 @@ import {
   Skeleton,
 } from "@/components/ui/primitives";
 import { Icon } from "@/components/ui/icons";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { api } from "@/lib/api/endpoints";
 import { useAsync } from "@/lib/use-async";
 import type {
@@ -202,6 +203,7 @@ function DomainRow({
   workspaceId: string;
   onChanged: () => void;
 }) {
+  const confirm = useConfirm();
   const [open, setOpen] = useState(domain.status !== "verified");
   const [checking, setChecking] = useState(false);
   const [removing, setRemoving] = useState(false);
@@ -222,7 +224,13 @@ function DomainRow({
   }
 
   async function remove() {
-    if (!window.confirm(`Remove ${domain.hostname}? Scans will stop checking the site.`)) return;
+    const ok = await confirm({
+      title: `Remove ${domain.hostname}?`,
+      message: "Scans will stop checking this site.",
+      confirmLabel: "Remove",
+      tone: "danger",
+    });
+    if (!ok) return;
     setRemoving(true);
     try {
       await api.domains.remove(workspaceId, domain.id);
