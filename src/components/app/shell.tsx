@@ -7,7 +7,7 @@ import { Logo } from "@/components/ui/logo";
 import { Icon } from "@/components/ui/icons";
 import { Button, Chip, Spinner } from "@/components/ui/primitives";
 import { useSession } from "@/lib/session";
-import { DEMO_MODE } from "@/lib/api/config";
+import { useDemo, useTabDemo } from "@/lib/demo";
 import { cx } from "@/lib/format";
 
 const NAV = [
@@ -21,6 +21,7 @@ const NAV = [
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const demo = useDemo();
 
   useEffect(() => {
     setMobileOpen(false);
@@ -110,7 +111,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <Logo href="/app" />
         </div>
 
-        {DEMO_MODE && <DemoBanner />}
+        {demo && <DemoBanner />}
 
         <main id="main" className="min-w-0 flex-1">
           {children}
@@ -121,6 +122,28 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 }
 
 function DemoBanner() {
+  const tabDemo = useTabDemo();
+  const { signOut } = useSession();
+
+  if (tabDemo) {
+    return (
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-iris-700/30 bg-[color-mix(in_srgb,var(--color-iris-500)_9%,transparent)] px-5 py-2 text-[12.5px] text-iris-200">
+        <Icon.Sparkles width={14} height={14} />
+        <span className="font-medium">Interactive demo.</span>
+        <span className="min-w-0 flex-1 break-words text-fog-400">
+          Sample data, no account. Run a scan, open a finding, download the
+          report: nothing here touches a real repository.
+        </span>
+        <button
+          onClick={() => void signOut()}
+          className="rounded-md px-2 py-0.5 font-medium text-iris-200 underline-offset-2 hover:underline"
+        >
+          Exit demo
+        </button>
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-iris-700/30 bg-[color-mix(in_srgb,var(--color-iris-500)_9%,transparent)] px-5 py-2 text-[12.5px] text-iris-200">
       <Icon.Sparkles width={14} height={14} />

@@ -89,7 +89,7 @@ export default function LandingPage() {
                 Scan your first repository
                 <Icon.ArrowRight width={17} height={17} />
               </ButtonLink>
-              <ButtonLink href="/app" variant="secondary" size="lg">
+              <ButtonLink href="/demo" variant="secondary" size="lg">
                 Explore the live demo
               </ButtonLink>
             </div>
