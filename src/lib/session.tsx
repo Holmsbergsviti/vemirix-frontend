@@ -19,7 +19,7 @@ import { useRouter } from "next/navigation";
 import { api } from "./api/endpoints";
 import { SESSION_EXPIRED_EVENT } from "./api/client";
 import { tokenStore } from "./api/tokens";
-import { DEMO_MODE } from "./api/config";
+import { isDemo, isTabDemo } from "./demo";
 import { ApiError, type User, type Workspace } from "./api/types";
 
 const WORKSPACE_KEY = "vemirix.workspace_id";
@@ -46,7 +46,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    if (!DEMO_MODE && !tokenStore.getAccess()) {
+    if (!isDemo() && !tokenStore.getAccess()) {
       setStatus("anonymous");
       return;
     }
@@ -102,6 +102,8 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
 
   const selectWorkspace = useCallback((id: string) => {
     setWorkspaceId(id);
+    // The public demo must not overwrite a real user's remembered choice.
+    if (isTabDemo()) return;
     try {
       window.localStorage.setItem(WORKSPACE_KEY, id);
     } catch {
@@ -110,7 +112,14 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const signOut = useCallback(async () => {
+    const leavingDemo = isTabDemo();
     await api.auth.logout();
+    if (leavingDemo) {
+      // A full load, so the guard never sees an anonymous session and bounces
+      // the visitor to the sign-in page instead.
+      window.location.assign("/demo");
+      return;
+    }
     setUser(null);
     setWorkspaces([]);
     setWorkspaceId(null);

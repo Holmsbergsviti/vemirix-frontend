@@ -9,6 +9,7 @@ import { Icon } from "@/components/ui/icons";
 import { cx } from "@/lib/format";
 
 const LINKS = [
+  { href: "/demo", label: "Demo" },
   { href: "/how-it-works", label: "How it works" },
   { href: "/pricing", label: "Pricing" },
   { href: "/security", label: "Security" },

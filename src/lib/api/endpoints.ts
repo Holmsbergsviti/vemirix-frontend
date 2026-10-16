@@ -7,11 +7,12 @@
  * asymmetry, the GitHub owner login that has to be split out of `full_name`,
  * and the two different scan shapes.
  *
- * When DEMO_MODE is on, calls are served from `mock.ts` instead of the network,
+ * When demo mode is on (see `lib/demo.ts`), calls are served from `mock.ts` instead of the network,
  * including a small state machine that walks a demo scan through
  * queued → running → succeeded, so the polling UI is exercised for real.
  */
-import { DEMO_MODE, API_V1 } from "./config";
+import { API_V1 } from "./config";
+import { exitDemo, isDemo, isTabDemo } from "../demo";
 import { fetchReportUrl, request } from "./client";
 import { tokenStore } from "./tokens";
 import * as fixtures from "./mock";
@@ -77,7 +78,7 @@ function advanceDemoScan(id: string): ScanJob | null {
     started_at: new Date(entry.createdAt + 3_000).toISOString(),
     finished_at: new Date(entry.createdAt + 9_000).toISOString(),
     // What app/ai/risk_score.py returns for these counts under SCORE_VERSION 2.
-    risk_score: 98,
+    risk_score: 97,
     score_version: 2,
     findings_count: f.length,
     critical_count: f.filter((x) => x.severity === "critical").length,
@@ -111,6 +112,14 @@ function toSummary(job: ScanJob): ScanJobSummary {
 
 // ── Auth ───────────────────────────────────────────────────────────────────
 
+/**
+ * Signing in for real ends a demo opened from /demo, so the dashboard that
+ * follows shows the visitor's own data instead of the fixtures.
+ */
+function leaveTabDemo(): void {
+  if (isTabDemo()) exitDemo();
+}
+
 function storeAuth(res: AuthResponse): AuthResponse {
   tokenStore.set(res.tokens.access_token, res.tokens.refresh_token);
   return res;
@@ -123,7 +132,8 @@ export const auth = {
     password: string;
     display_name?: string;
   }): Promise<AuthResponse> {
-    if (DEMO_MODE) {
+    leaveTabDemo();
+    if (isDemo()) {
       await sleep(500);
       return storeAuth(
         fixtures.demoAuthResponse({
@@ -144,7 +154,8 @@ export const auth = {
 
   /** `POST /auth/login` → `AuthResponse` (not a bare token pair). */
   async login(email: string, password: string): Promise<AuthResponse> {
-    if (DEMO_MODE) {
+    leaveTabDemo();
+    if (isDemo()) {
       await sleep(600);
       return storeAuth(fixtures.demoAuthResponse({ email }));
     }
@@ -163,7 +174,8 @@ export const auth = {
    * linking straight at the endpoint (which would render JSON in the browser).
    */
   async startGithubOAuth(): Promise<void> {
-    if (DEMO_MODE) {
+    leaveTabDemo();
+    if (isDemo()) {
       await sleep(400);
       window.location.assign("/app");
       return;
@@ -190,6 +202,7 @@ export const auth = {
    * than this browser's own sign-in is rejected before any code is exchanged.
    */
   async exchangeGithubCode(code: string, state: string): Promise<AuthResponse> {
+    leaveTabDemo();
     let expected: string | null = null;
     try {
       expected = window.sessionStorage.getItem(OAUTH_STATE_KEY);
@@ -225,7 +238,13 @@ export const auth = {
    * actually ends the session. Server-side revocation is a tracked v1.x item.
    */
   async logout(): Promise<void> {
-    if (!DEMO_MODE) {
+    if (isTabDemo()) {
+      // The public demo never signed in, and a real session may be parked in
+      // localStorage from another tab: leave it alone.
+      exitDemo();
+      return;
+    }
+    if (!isDemo()) {
       try {
         await request<void>("/auth/logout", { method: "POST" });
       } catch {
@@ -249,7 +268,7 @@ export const auth = {
 
 export const users = {
   async me(): Promise<User> {
-    if (DEMO_MODE) {
+    if (isDemo()) {
       await sleep(200);
       return fixtures.demoUser;
     }
@@ -260,7 +279,7 @@ export const users = {
     display_name?: string;
     avatar_url?: string;
   }): Promise<User> {
-    if (DEMO_MODE) {
+    if (isDemo()) {
       await sleep(300);
       return { ...fixtures.demoUser, ...input };
     }
@@ -272,7 +291,7 @@ export const users = {
 
 export const workspaces = {
   async list(): Promise<Workspace[]> {
-    if (DEMO_MODE) {
+    if (isDemo()) {
       await sleep(220);
       return fixtures.demoWorkspaces;
     }
@@ -280,7 +299,7 @@ export const workspaces = {
   },
 
   async get(id: string): Promise<Workspace> {
-    if (DEMO_MODE) {
+    if (isDemo()) {
       await sleep(160);
       return (
         fixtures.demoWorkspaces.find((w) => w.id === id) ??
@@ -291,7 +310,7 @@ export const workspaces = {
   },
 
   async members(id: string): Promise<WorkspaceMember[]> {
-    if (DEMO_MODE) {
+    if (isDemo()) {
       await sleep(220);
       return [...demoMemberState];
     }
@@ -307,7 +326,7 @@ export const workspaces = {
     userEmail: string,
     role: Exclude<WorkspaceRole, "owner">,
   ): Promise<WorkspaceMember> {
-    if (DEMO_MODE) {
+    if (isDemo()) {
       await sleep(400);
       return {
         user_id: `usr_${Date.now()}`,
@@ -327,7 +346,7 @@ export const workspaces = {
     userId: string,
     role: Exclude<WorkspaceRole, "owner">,
   ): Promise<WorkspaceMember> {
-    if (DEMO_MODE) {
+    if (isDemo()) {
       await sleep(300);
       const m = demoMemberState.find((x) => x.user_id === userId)!;
       m.role = role;
@@ -348,7 +367,7 @@ export const workspaces = {
     email: string,
     role: Exclude<WorkspaceRole, "owner">,
   ): Promise<InviteResult> {
-    if (DEMO_MODE) {
+    if (isDemo()) {
       await sleep(420);
       const address = email.trim().toLowerCase();
       if (address.endsWith("@example.com")) {
@@ -380,7 +399,7 @@ export const workspaces = {
 
   /** `GET /workspaces/{id}/invites` — pending only. Owner or admin. */
   async invites(id: string): Promise<WorkspaceInvite[]> {
-    if (DEMO_MODE) {
+    if (isDemo()) {
       await sleep(200);
       return [...demoInviteState];
     }
@@ -388,7 +407,7 @@ export const workspaces = {
   },
 
   async revokeInvite(id: string, inviteId: string): Promise<void> {
-    if (DEMO_MODE) {
+    if (isDemo()) {
       await sleep(250);
       const i = demoInviteState.findIndex((x) => x.id === inviteId);
       if (i >= 0) demoInviteState.splice(i, 1);
@@ -399,7 +418,7 @@ export const workspaces = {
 
   /** Remove a member (owner or admin), or leave (your own user id). */
   async removeMember(id: string, userId: string): Promise<void> {
-    if (DEMO_MODE) {
+    if (isDemo()) {
       await sleep(250);
       const i = demoMemberState.findIndex((x) => x.user_id === userId);
       if (i >= 0) demoMemberState.splice(i, 1);
@@ -410,7 +429,7 @@ export const workspaces = {
 
   /** `GET /invites/{token}` — what an invitation link is for. */
   async previewInvite(token: string): Promise<InvitePreview> {
-    if (DEMO_MODE) {
+    if (isDemo()) {
       await sleep(300);
       return {
         workspace_id: "ws_acme",
@@ -427,7 +446,7 @@ export const workspaces = {
 
   /** `POST /invites/{token}/accept` → the workspace just joined. */
   async acceptInvite(token: string): Promise<Workspace> {
-    if (DEMO_MODE) {
+    if (isDemo()) {
       await sleep(400);
       return fixtures.demoWorkspaces[fixtures.demoWorkspaces.length - 1];
     }
@@ -437,7 +456,7 @@ export const workspaces = {
   },
 
   async usage(id: string): Promise<UsageSummary> {
-    if (DEMO_MODE) {
+    if (isDemo()) {
       await sleep(280);
       return fixtures.demoUsage;
     }
@@ -446,7 +465,7 @@ export const workspaces = {
 
   /** `GET /workspaces/{id}/trends?days=` → one point per UTC day, oldest first. */
   async trends(id: string, days: number): Promise<TrendPoint[]> {
-    if (DEMO_MODE) {
+    if (isDemo()) {
       await sleep(240);
       return buildTrend(fixtures.demoScans, days);
     }
@@ -459,7 +478,7 @@ export const workspaces = {
 export const github = {
   /** `GET /github/repos?page=&per_page=` — paginated by GitHub. */
   async repos(page = 1, perPage = 50): Promise<GithubRepo[]> {
-    if (DEMO_MODE) {
+    if (isDemo()) {
       await sleep(500);
       return fixtures.demoGithubRepos;
     }
@@ -482,7 +501,7 @@ const demoDomainState = new Map<string, VerifiedDomain>(
 
 export const domains = {
   async list(workspaceId: string): Promise<VerifiedDomain[]> {
-    if (DEMO_MODE) {
+    if (isDemo()) {
       await sleep(240);
       return [...demoDomainState.values()];
     }
@@ -496,7 +515,7 @@ export const domains = {
    * token the user has already published stays valid.
    */
   async add(workspaceId: string, hostname: string): Promise<VerifiedDomain> {
-    if (DEMO_MODE) {
+    if (isDemo()) {
       await sleep(420);
       const host = hostname.trim().toLowerCase().replace(/^https?:\/\//, "").split("/")[0];
       const existing = [...demoDomainState.values()].find((d) => d.hostname === host);
@@ -513,7 +532,7 @@ export const domains = {
 
   /** `POST /workspaces/{id}/domains/{domainId}/verify`. Safe to repeat. */
   async verify(workspaceId: string, domainId: string): Promise<VerifiedDomain> {
-    if (DEMO_MODE) {
+    if (isDemo()) {
       await sleep(900);
       const record = demoDomainState.get(domainId);
       if (!record) throw new Error("Domain not found");
@@ -540,7 +559,7 @@ export const domains = {
 
   /** `DELETE /workspaces/{id}/domains/{domainId}`. */
   async remove(workspaceId: string, domainId: string): Promise<void> {
-    if (DEMO_MODE) {
+    if (isDemo()) {
       await sleep(250);
       demoDomainState.delete(domainId);
       return;
@@ -555,7 +574,7 @@ export const domains = {
 
 export const repos = {
   async list(workspaceId: string): Promise<Repo[]> {
-    if (DEMO_MODE) {
+    if (isDemo()) {
       await sleep(280);
       return fixtures.demoRepos;
     }
@@ -564,7 +583,7 @@ export const repos = {
 
   /** `GET /workspaces/{id}/repos/{repoId}/branches` — live from GitHub, default first. */
   async branches(workspaceId: string, repoId: string): Promise<Branch[]> {
-    if (DEMO_MODE) {
+    if (isDemo()) {
       await sleep(260);
       return fixtures.demoBranches;
     }
@@ -582,7 +601,7 @@ export const repos = {
     repoId: string,
     deployedUrl: string | null,
   ): Promise<Repo> {
-    if (DEMO_MODE) {
+    if (isDemo()) {
       await sleep(400);
       const found = fixtures.demoRepos.find((r) => r.id === repoId);
       if (!found) throw new Error("Repository not found");
@@ -596,7 +615,7 @@ export const repos = {
   },
 
   async get(workspaceId: string, repoId: string): Promise<Repo> {
-    if (DEMO_MODE) {
+    if (isDemo()) {
       await sleep(180);
       const found = fixtures.demoRepos.find((r) => r.id === repoId);
       if (!found) throw new Error("Repository not found");
@@ -612,7 +631,7 @@ export const repos = {
    * owner login and the clone URL come straight from the GitHub payload.
    */
   async attach(workspaceId: string, gh: GithubRepo): Promise<Repo> {
-    if (DEMO_MODE) {
+    if (isDemo()) {
       await sleep(600);
       return {
         id: `repo_${gh.id}`,
@@ -644,7 +663,7 @@ export const repos = {
 
   /** `DELETE /workspaces/{id}/repos/{repo_id}` → 204. */
   async detach(workspaceId: string, repoId: string): Promise<void> {
-    if (DEMO_MODE) {
+    if (isDemo()) {
       await sleep(300);
       return;
     }
@@ -661,7 +680,7 @@ export const repos = {
     workspaceId: string,
     repoId: string,
   ): Promise<ScanJobSummary[]> {
-    if (DEMO_MODE) {
+    if (isDemo()) {
       await sleep(260);
       const live = [...demoScanState.values()]
         .filter((e) => e.job.repo_id === repoId)
@@ -686,7 +705,7 @@ export const repos = {
 export const scans = {
   /** `GET /scans/modes`: each mode, and whether it can run here. */
   async modes(): Promise<ScanModeInfo[]> {
-    if (DEMO_MODE) {
+    if (isDemo()) {
       await sleep(150);
       return fixtures.demoScanModes;
     }
@@ -700,7 +719,7 @@ export const scans = {
     branch?: string,
     baseRef?: string,
   ): Promise<ScanJob> {
-    if (DEMO_MODE) {
+    if (isDemo()) {
       await sleep(450);
       const id = `scan_${Math.random().toString(36).slice(2, 6)}`;
       const job: ScanJob = {
@@ -740,7 +759,7 @@ export const scans = {
   },
 
   async get(scanId: string): Promise<ScanJob> {
-    if (DEMO_MODE) {
+    if (isDemo()) {
       await sleep(200);
       const live = advanceDemoScan(scanId);
       if (live) return live;
@@ -752,7 +771,7 @@ export const scans = {
   },
 
   async cancel(scanId: string): Promise<ScanJob> {
-    if (DEMO_MODE) {
+    if (isDemo()) {
       await sleep(300);
       const entry = demoScanState.get(scanId);
       if (!entry) throw new Error("Scan not found");
@@ -770,7 +789,7 @@ export const scans = {
     scanId: string,
     opts: { includeSuppressed?: boolean } = {},
   ): Promise<Finding[]> {
-    if (DEMO_MODE) {
+    if (isDemo()) {
       await sleep(380);
       return opts.includeSuppressed
         ? fixtures.demoFindings
@@ -781,13 +800,20 @@ export const scans = {
     );
   },
 
-  reportUrl: fetchReportUrl,
+  /** A blob or static URL for the scan's PDF report. */
+  async reportUrl(scanId: string): Promise<string> {
+    if (isDemo()) {
+      await sleep(700);
+      return fixtures.DEMO_REPORT_URL;
+    }
+    return fetchReportUrl(scanId);
+  },
 };
 
 // ── Health ─────────────────────────────────────────────────────────────────
 
 export async function health(): Promise<HealthResponse> {
-  if (DEMO_MODE) return { status: "ok", version: "0.1.0", app: "Vemirix" };
+  if (isDemo()) return { status: "ok", version: "0.1.0", app: "Vemirix" };
   const res = await fetch(`${API_V1.replace(/\/api\/v1$/, "")}/health`);
   return (await res.json()) as HealthResponse;
 }

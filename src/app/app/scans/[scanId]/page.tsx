@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/app/shell";
 import { RiskGauge } from "@/components/app/risk-gauge";
 import { ScanStatusPill, SeverityBar } from "@/components/app/bits";
 import { FindingDrawer } from "@/components/app/finding-drawer";
+import { FindingRow } from "@/components/app/finding-row";
 import {
   Button,
   Card,
@@ -16,24 +17,24 @@ import {
   ErrorNote,
   SearchInput,
   Segmented,
-  SeverityChip,
   Skeleton,
 } from "@/components/ui/primitives";
 import { Icon } from "@/components/ui/icons";
 import { useSession } from "@/lib/session";
 import { useAsync } from "@/lib/use-async";
 import { api } from "@/lib/api/endpoints";
-import { DEMO_MODE } from "@/lib/api/config";
+import { useDemo } from "@/lib/demo";
 import { demoExecutiveSummary } from "@/lib/api/mock";
-import { absoluteTime, cx, duration, relativeTime, shortSha } from "@/lib/format";
-import { CATEGORY_LABELS, SEVERITY_ORDER, confidenceBand } from "@/lib/severity";
-import { TERMINAL_STATUSES, type Category, type Finding, type Severity } from "@/lib/api/types";
+import { absoluteTime, duration, relativeTime, shortSha } from "@/lib/format";
+import { CATEGORY_LABELS, SEVERITY_ORDER } from "@/lib/severity";
+import { TERMINAL_STATUSES, type Category, type Severity } from "@/lib/api/types";
 
 type SeverityFilter = Severity | "all";
 type SortKey = "severity" | "confidence" | "file";
 
 export default function ScanDetailPage() {
   const { scanId } = useParams<{ scanId: string }>();
+  const demo = useDemo();
   const { workspace } = useSession();
 
   const [severity, setSeverity] = useState<SeverityFilter>("all");
@@ -270,7 +271,7 @@ export default function ScanDetailPage() {
                   }
                 />
                 <div className="p-5">
-                  {DEMO_MODE ? (
+                  {demo ? (
                     <div className="space-y-3 break-words text-[14px] leading-relaxed text-fog-300">
                       {demoExecutiveSummary.split("\n\n").map((para, i) => (
                         <p key={i} dangerouslySetInnerHTML={{ __html: mdInline(para) }} />
@@ -420,72 +421,6 @@ export default function ScanDetailPage() {
         />
       )}
     </>
-  );
-}
-
-function FindingRow({
-  finding,
-  active,
-  onOpen,
-}: {
-  finding: Finding;
-  active: boolean;
-  onOpen: () => void;
-}) {
-  const location = finding.file_path
-    ? `${finding.file_path}${finding.line_start ? `:${finding.line_start}` : ""}`
-    : "—";
-
-  return (
-    <li>
-      <button
-        onClick={onOpen}
-        className={cx(
-          "flex w-full items-start gap-3.5 px-5 py-3.5 text-left transition-colors",
-          active ? "bg-ink-850" : "hover:bg-ink-850/60",
-          finding.suppressed && "opacity-60",
-        )}
-      >
-        <SeverityChip severity={finding.severity} className="mt-0.5 shrink-0" />
-
-        <div className="min-w-0 flex-1">
-          <p className="text-[13.5px] font-medium leading-snug text-fog-100">
-            {finding.title}
-          </p>
-          <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11.5px] text-fog-500">
-            <span className="truncate">{location}</span>
-            {finding.cve_id && (
-              <span className="text-[var(--color-sev-low)]">{finding.cve_id}</span>
-            )}
-            {finding.commit_sha && (
-              <span title="Removed from the code, still in git history">
-                history @ {finding.commit_sha.slice(0, 7)}
-              </span>
-            )}
-            {finding.agent_reported && (
-              <span className="text-iris-300" title="No scanner reported this; the AI triage agent found it">
-                found by AI
-              </span>
-            )}
-          </p>
-        </div>
-
-        <div className="hidden shrink-0 items-center gap-5 pt-0.5 sm:flex">
-          {finding.agent_verdict && (
-            <Chip tone="iris" className="capitalize">
-              {finding.agent_verdict.replace(/_/g, " ")}
-            </Chip>
-          )}
-          <span className="w-24 text-right text-[12px] text-fog-500">
-            {CATEGORY_LABELS[finding.category]}
-          </span>
-          <span className="w-16 text-right text-[12px] text-fog-400">
-            {confidenceBand(finding.confidence)}
-          </span>
-          <Icon.ChevronRight width={15} height={15} className="text-ink-600" />
-        </div>
-      </button>
-    </li>
   );
 }
 

@@ -292,7 +292,7 @@ export const demoScans: ScanJob[] = [
     repo_id: "repo_billing",
     status: "succeeded",
     mode: "deep",
-    risk_score: 98,
+    risk_score: 97,
     score_version: 2,
     findings_count: 11,
     critical_count: 1,
@@ -807,10 +807,16 @@ export const demoUsage: UsageSummary = {
   total_tokens: 708_120,
 };
 
+/**
+ * The PDF for `scan_9f2a`, rendered once by the backend's own report template
+ * from these fixtures, so the demo download is the real thing.
+ */
+export const DEMO_REPORT_URL = "/demo/vemirix-sample-report.pdf";
+
 export const demoExecutiveSummary = `This scan of **acme/billing-api** at \`8c41f0a\` surfaced 11 findings, of which two require action today.
 
 A live Stripe secret key is committed in \`app/payments/stripe_client.py\`. Because the value is in git history, deleting the line is not sufficient — the key must be revoked and rotated. Separately, the pinned \`cryptography\` release is affected by a parsing advisory, and the affected code path is reachable from the mTLS handshake, so it is exposed rather than dormant.
 
 Below those, the string-concatenated SQL query in the invoice lookup is the finding most likely to become an incident: the route accepts an unconstrained string, so a crafted customer id returns records across tenants.
 
-Risk score moved from 100 to 98 over the last three weeks. The dependency upgrades merged in week two cleared four findings, but the committed Stripe key still dominates the score and will keep it near the ceiling until it is revoked.`;
+Risk score moved from 100 to 97 over the last three weeks. The dependency upgrades merged in week two cleared four findings, but the committed Stripe key still dominates the score and will keep it near the ceiling until it is revoked.`;

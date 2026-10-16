@@ -18,6 +18,16 @@ export interface ChangelogDay {
 
 export const CHANGELOG: ChangelogDay[] = [
   {
+    date: "2026-10-16",
+    changes: [
+      {
+        kind: "new",
+        title: "Try Vemirix without an account",
+        body: "A new Demo page lets anyone run a sample scan, read the AI agent's verdicts, download a sample PDF report and click through the whole dashboard with sample data. Nothing connects to GitHub, and it ends when you close the tab.",
+      },
+    ],
+  },
+  {
     date: "2026-10-15",
     changes: [
       {

@@ -15,10 +15,12 @@ import {
 import { Icon } from "@/components/ui/icons";
 import { useSession } from "@/lib/session";
 import { api } from "@/lib/api/endpoints";
-import { API_BASE_URL, DEMO_MODE } from "@/lib/api/config";
+import { API_BASE_URL } from "@/lib/api/config";
+import { useDemo } from "@/lib/demo";
 
 export default function SettingsPage() {
   const { user, workspace, refresh } = useSession();
+  const demo = useDemo();
   const [displayName, setDisplayName] = useState("");
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -101,7 +103,7 @@ export default function SettingsPage() {
             <div className="flex items-baseline justify-between gap-4 px-5 py-3.5">
               <dt className="text-[13px] text-fog-400">Mode</dt>
               <dd>
-                {DEMO_MODE ? (
+                {demo ? (
                   <Chip tone="iris">Demo data</Chip>
                 ) : (
                   <Chip tone="pass">Live API</Chip>
