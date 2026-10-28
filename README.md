@@ -120,6 +120,11 @@ and a reduced one in `repos.py` that omits `repo_id`, `mode` and the timestamps.
 Modelling them separately, rather than making fields optional, means a component
 cannot read a duration from an endpoint that never sends one.
 
+**Security headers live in `next.config.ts`.** A CSP limits scripts to this
+origin and network calls to this origin plus `NEXT_PUBLIC_API_BASE_URL`. If you
+add a third-party script, image host or API, add it there or the browser blocks
+it. The API origin is read at build time, like every `NEXT_PUBLIC_*` value.
+
 **Two API-side cleanups are worth making.** `RepoOut` carries no last-scan
 information, so the repository list issues one history request per row — a
 `last_scan` embed would remove that N+1. And the duplicate `ScanJobOut` name
@@ -173,10 +178,10 @@ npm run lint         # eslint (next/core-web-vitals + next/typescript)
 
 ### Netlify
 
-Connect the repo in the Netlify dashboard and deploy — Next.js 15 needs no
-configuration here. Netlify detects the framework and installs its OpenNext
-adapter automatically, so there is no `netlify.toml` and no plugin to add.
-Node is pinned to 22 by `.nvmrc`.
+Connect the repo in the Netlify dashboard and deploy. `netlify.toml` names the
+build command and the Next.js runtime plugin explicitly, so the deploy does not
+depend on dashboard state (its header comment explains the 404s that happen
+without it). Node is pinned to 22 by `.nvmrc` and `netlify.toml`.
 
 Leaving every `NEXT_PUBLIC_*` variable unset deploys a working public demo off
 the fixtures, with no backend attached — a reasonable thing to put in front of
