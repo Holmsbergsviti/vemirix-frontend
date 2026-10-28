@@ -23,6 +23,24 @@ function apiOrigin(): string | null {
   }
 }
 
+/**
+ * Where a PDF report can be fetched from besides the API. With
+ * `STORAGE_BACKEND=s3` the API answers the report request with a 302 to a
+ * presigned object-storage URL, and the browser follows it with fetch, so
+ * that host must be in `connect-src`. AWS S3 and Cloudflare R2 are allowed by
+ * default; set `NEXT_PUBLIC_REPORT_STORAGE_ORIGIN` for anything else (MinIO).
+ */
+function storageOrigins(): string[] {
+  const defaults = ["https://*.amazonaws.com", "https://*.r2.cloudflarestorage.com"];
+  const extra = process.env.NEXT_PUBLIC_REPORT_STORAGE_ORIGIN;
+  if (!extra) return defaults;
+  try {
+    return [...defaults, new URL(extra).origin];
+  } catch {
+    return defaults;
+  }
+}
+
 const isDev = process.env.NODE_ENV !== "production";
 
 function contentSecurityPolicy(): string {
@@ -34,7 +52,12 @@ function contentSecurityPolicy(): string {
     "style-src": ["'self'", "'unsafe-inline'"],
     "img-src": ["'self'", "data:", "blob:", "https://avatars.githubusercontent.com"],
     "font-src": ["'self'", "data:"],
-    "connect-src": ["'self'", ...(api ? [api] : []), ...(isDev ? ["ws:"] : [])],
+    "connect-src": [
+      "'self'",
+      ...(api ? [api] : []),
+      ...storageOrigins(),
+      ...(isDev ? ["ws:"] : []),
+    ],
     "frame-src": ["'self'", "blob:"],
     "object-src": ["'none'"],
     "base-uri": ["'self'"],
