@@ -18,6 +18,21 @@ export interface ChangelogDay {
 
 export const CHANGELOG: ChangelogDay[] = [
   {
+    date: "2026-10-28",
+    changes: [
+      {
+        kind: "improved",
+        title: "Stricter browser security for the dashboard",
+        body: "Vemirix now tells your browser to only run its own code, only talk to the Vemirix API, and never load inside another site's frame. Dashboard pages are kept out of search engines, and each page has its own tab title.",
+      },
+      {
+        kind: "improved",
+        title: "A real error page",
+        body: "If a page fails to load, you now get a clear message with a Try again button instead of a blank screen, and in the dashboard the sidebar stays usable.",
+      },
+    ],
+  },
+  {
     date: "2026-10-16",
     changes: [
       {
