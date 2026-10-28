@@ -2,13 +2,14 @@
   "name": "vemirix-frontend",
   "version": "0.1.0",
   "private": true,
-  "description": "Vemirix web app \u2014 marketing site and security dashboard for the Vemirix API.",
+  "description": "Vemirix web app — marketing site and security dashboard for the Vemirix API.",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
   },
   "dependencies": {
     "next": "15.5.28",
@@ -23,9 +24,11 @@
     "@types/react-dom": "^19.1.0",
     "eslint": "^9",
     "eslint-config-next": "15.5.28",
+    "jsdom": "^26.1.0",
     "postcss": "^8.5.28",
     "tailwindcss": "^4.1.13",
-    "typescript": "^5.7.0"
+    "typescript": "^5.7.0",
+    "vitest": "^5.0.5"
   },
   "overrides": {
     "next": {

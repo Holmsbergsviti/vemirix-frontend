@@ -174,6 +174,7 @@ npm run build        # production build
 npm run start        # serve the production build
 npm run typecheck    # tsc --noEmit
 npm run lint         # eslint (next/core-web-vitals + next/typescript)
+npm test             # vitest: API client, OAuth state check, trend, helpers
 ```
 
 ## Deployment
