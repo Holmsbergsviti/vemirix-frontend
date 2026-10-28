@@ -106,7 +106,7 @@ function Challenge({ domain }: { domain: VerifiedDomain }) {
 
       {method === "dns" && (
         <div className="space-y-3">
-          <div className="grid gap-3 sm:grid-cols-[1fr_88px]">
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-[minmax(0,1fr)_88px]">
             <CopyRow label="Name" value={i.dns_record_name} />
             <div className="space-y-1">
               <p className="text-[11.5px] font-semibold uppercase tracking-wider text-fog-500">

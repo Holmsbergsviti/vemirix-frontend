@@ -158,9 +158,11 @@ redesign:
 - **`/app/agent`** states the tool interface, the guardrails, and reserves the
   layout the run trace will occupy: plan → act → observe, with the budget spent
   at each step.
-- **The executive summary is rendered through `mdInline()`**, which escapes HTML
-  before applying a two-rule markdown subset. Model output that reasons over
-  repository content is attacker-influenced text; it is never trusted as markup.
+- **AI output is rendered as plain text.** The executive summary and fix plan
+  arrive as structured JSON (`ScanJob.executive_summary`, `fix_plan`) and are
+  rendered by `components/app/ai-summary.tsx` without `dangerouslySetInnerHTML`.
+  Model output that reasons over repository content is attacker-influenced
+  text; it is never trusted as markup.
 
 ---
 

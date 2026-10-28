@@ -60,7 +60,7 @@ export function MarketingNav() {
           aria-label={open ? "Close menu" : "Open menu"}
           onClick={() => setOpen((v) => !v)}
         >
-          {open ? <Icon.Close /> : <Icon.Sliders />}
+          {open ? <Icon.Close /> : <Icon.Menu />}
         </Button>
       </div>
 

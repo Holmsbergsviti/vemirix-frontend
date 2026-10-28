@@ -8,6 +8,7 @@ import { RiskGauge } from "@/components/app/risk-gauge";
 import { ScanStatusPill, SeverityBar } from "@/components/app/bits";
 import { CommitHash, ScanHistoryTable } from "@/components/app/scan-history";
 import { DeploymentCard } from "@/components/app/deployment-card";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import {
   Button,
   Card,
@@ -28,7 +29,9 @@ export default function RepoDetailPage() {
   const { repoId } = useParams<{ repoId: string }>();
   const { workspace } = useSession();
   const router = useRouter();
+  const confirm = useConfirm();
   const wsId = workspace?.id;
+  const [detaching, setDetaching] = useState(false);
 
   const [starting, setStarting] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -174,6 +177,11 @@ export default function RepoDetailPage() {
         mode === "pr" ? selectedBase : undefined,
       );
       setLiveScan(job);
+      // The API answers "failed" straight away when it cannot queue the
+      // scan; say why here rather than leaving only a red row in the history.
+      if (job.status === "failed") {
+        setActionError(job.error_message ?? "The scan could not be started.");
+      }
       scans.reload();
     } catch (e) {
       setActionError(
@@ -198,11 +206,21 @@ export default function RepoDetailPage() {
 
   async function detach() {
     if (!wsId) return;
+    const ok = await confirm({
+      title: `Detach ${repo.data?.full_name ?? "this repository"}?`,
+      message:
+        "Vemirix stops scanning it. Past scans and reports are kept, and you can attach it again later.",
+      confirmLabel: "Detach",
+      tone: "danger",
+    });
+    if (!ok) return;
+    setDetaching(true);
     try {
       await api.repos.detach(wsId, repoId);
       router.push("/app/repos");
     } catch (e) {
       setActionError(e instanceof Error ? e.message : "Could not detach");
+      setDetaching(false);
     }
   }
 
@@ -236,7 +254,7 @@ export default function RepoDetailPage() {
               Cancel scan
             </Button>
           ) : (
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <label htmlFor="scan-branch" className="sr-only">
                 Branch to scan
               </label>
@@ -338,7 +356,7 @@ export default function RepoDetailPage() {
 
         {inFlight && <RunningScanCard scan={inFlight} />}
 
-        <div className="grid gap-6 lg:grid-cols-[300px_1fr]">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[300px_minmax(0,1fr)]">
           {/* Current posture */}
           <Card className="flex flex-col items-center p-6">
             {repo.loading || latest.loading ? (
@@ -429,7 +447,12 @@ export default function RepoDetailPage() {
             title="Detach repository"
             subtitle="Vemirix stops scanning this repository. Existing scans and reports are kept."
             action={
-              <Button variant="danger" size="sm" onClick={() => void detach()}>
+              <Button
+                variant="danger"
+                size="sm"
+                loading={detaching}
+                onClick={() => void detach()}
+              >
                 Detach
               </Button>
             }

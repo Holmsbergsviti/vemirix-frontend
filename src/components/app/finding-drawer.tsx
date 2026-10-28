@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/ui/icons";
 import { Button, Chip, SeverityChip } from "@/components/ui/primitives";
 import { EvidenceBlock } from "@/components/app/bits";
@@ -26,9 +26,27 @@ export function FindingDrawer({
   position: { index: number; total: number };
 }) {
   const [copied, setCopied] = useState(false);
+  const panelRef = useRef<HTMLElement>(null);
+
+  // Move focus into the drawer when it opens, and give it back to the row
+  // that opened it on close, so keyboard and screen-reader users keep their
+  // place in the list. The page behind does not scroll while it is open.
+  useEffect(() => {
+    const opener = document.activeElement as HTMLElement | null;
+    panelRef.current?.focus();
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = overflow;
+      opener?.focus?.();
+    };
+  }, []);
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
+      // Leave browser and OS shortcuts (Cmd+K, Ctrl+J) and dialogs above
+      // this one alone.
+      if (e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented) return;
       if (e.key === "Escape") onClose();
       if (e.key === "j" || e.key === "ArrowDown") onNavigate(1);
       if (e.key === "k" || e.key === "ArrowUp") onNavigate(-1);
@@ -65,10 +83,12 @@ export function FindingDrawer({
       />
 
       <aside
+        ref={panelRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-label={finding.title}
-        className="fixed inset-y-0 right-0 z-50 flex w-full max-w-[600px] flex-col border-l border-ink-750 bg-ink-900 shadow-2xl"
+        className="fixed inset-y-0 right-0 z-50 flex w-full max-w-[600px] flex-col border-l border-ink-750 bg-ink-900 shadow-2xl focus:outline-none"
       >
         {/* header */}
         <div className="flex items-start gap-3 border-b border-ink-750 px-5 py-4">
