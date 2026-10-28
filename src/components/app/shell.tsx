@@ -13,7 +13,7 @@ import { cx } from "@/lib/format";
 const NAV = [
   { href: "/app", label: "Overview", icon: Icon.Chart, exact: true },
   { href: "/app/repos", label: "Repositories", icon: Icon.Repo },
-  { href: "/app/agent", label: "Agent", icon: Icon.Sparkles, badge: "Preview" },
+  { href: "/app/agent", label: "Agents", icon: Icon.Sparkles, badge: "New" },
   { href: "/app/usage", label: "AI usage", icon: Icon.Sliders },
   { href: "/app/settings", label: "Settings", icon: Icon.Gear },
 ];

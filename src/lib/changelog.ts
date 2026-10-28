@@ -21,6 +21,11 @@ export const CHANGELOG: ChangelogDay[] = [
     date: "2026-10-28",
     changes: [
       {
+        kind: "new",
+        title: "Connect AI agents like Claude Code and Cursor",
+        body: "The Agents page now lets you create API keys and connect an AI agent to Vemirix in one step. Your agent can start scans, wait for them, read the findings and then fix the code. Keys can be read-only, expire on a date you pick, and can be revoked at any time.",
+      },
+      {
         kind: "improved",
         title: "Stricter browser security for the dashboard",
         body: "Vemirix now tells your browser to only run its own code, only talk to the Vemirix API, and never load inside another site's frame. Dashboard pages are kept out of search engines, and each page has its own tab title.",

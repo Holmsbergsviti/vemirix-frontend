@@ -1,112 +1,195 @@
 "use client";
 
+import { useState } from "react";
 import { PageHeader } from "@/components/app/shell";
-import { Card, CardHeader, Chip, Button } from "@/components/ui/primitives";
+import { ApiKeysCard, CopyButton } from "@/components/app/api-keys-card";
+import { Card, CardHeader, Chip, Segmented } from "@/components/ui/primitives";
 import { Icon } from "@/components/ui/icons";
+import { API_V1 } from "@/lib/api/config";
+import { MCP_URL } from "@/lib/api/agent-keys";
+import { useSession } from "@/lib/session";
 
 /**
- * Phase v3 surface, deliberately built before the agent exists.
+ * Agents: connect outside AI agents (Claude Code, Cursor, any MCP client) to
+ * Vemirix, and explain the built-in triage agent that runs in Deep scans.
  *
- * It states what the agent will and will not be allowed to do, and reserves the
- * layout the run trace will occupy — a plan/act/observe timeline with a budget
- * meter. Wiring the real agent then means filling panels, not designing a page
- * under deadline.
+ * Outside agents use a workspace API key against the backend's MCP server
+ * (`/mcp`) or agent REST API (`/api/v1/agent`). Backend reference:
+ * `vemirix-backend/docs/agents.md`.
  */
 
-const TOOLS = [
-  { name: "read_file", desc: "Read a file, or a line range of one, from the scanned checkout.", status: "planned" },
-  { name: "query_ast", desc: "Ask structural questions of the Python AST — callers, assignments, decorators.", status: "planned" },
-  { name: "trace_taint", desc: "Follow a value from a request boundary to the flagged line.", status: "planned" },
-  { name: "git_blame", desc: "When a line was introduced, by which commit, alongside what else.", status: "planned" },
-  { name: "lookup_advisory", desc: "Resolve a package and version against the OSV database.", status: "available" },
-  { name: "dependency_graph", desc: "Whether a vulnerable package is a direct or transitive dependency.", status: "planned" },
+type Client = "claude-code" | "cursor" | "desktop" | "rest";
+
+const BRIDGE_URL =
+  "https://raw.githubusercontent.com/Holmsbergsviti/vemirix-backend/main/scripts/mcp_stdio_bridge.py";
+
+function snippet(client: Client, key: string): { lang: string; code: string; note: string } {
+  switch (client) {
+    case "claude-code":
+      return {
+        lang: "shell",
+        note: "Run once in a terminal. Then ask Claude Code to scan a repository and fix what Vemirix finds.",
+        code: `claude mcp add --transport http vemirix ${MCP_URL} \\\n  --header "Authorization: Bearer ${key}"`,
+      };
+    case "cursor":
+      return {
+        lang: "json",
+        note: "Add to .cursor/mcp.json (or any client that supports remote MCP servers with headers).",
+        code: JSON.stringify(
+          { mcpServers: { vemirix: { url: MCP_URL, headers: { Authorization: `Bearer ${key}` } } } },
+          null,
+          2,
+        ),
+      };
+    case "desktop":
+      return {
+        lang: "json",
+        note: `For clients that only run local servers. Download the bridge script (${BRIDGE_URL}), then add this to the client's MCP config.`,
+        code: JSON.stringify(
+          {
+            mcpServers: {
+              vemirix: {
+                command: "python3",
+                args: ["/path/to/mcp_stdio_bridge.py"],
+                env: { VEMIRIX_MCP_URL: MCP_URL, VEMIRIX_API_KEY: key },
+              },
+            },
+          },
+          null,
+          2,
+        ),
+      };
+    case "rest":
+      return {
+        lang: "shell",
+        note: "For CI and scripts. The same operations as the MCP tools, as plain HTTP.",
+        code: [
+          `API=${API_V1}/agent`,
+          `H="Authorization: Bearer ${key}"`,
+          ``,
+          `# start a scan, wait for it, then list high and critical findings`,
+          `scan=$(curl -sf -X POST "$API/scans" -H "$H" -H 'Content-Type: application/json' \\`,
+          `  -d '{"repo":"owner/name","mode":"standard"}' | jq -r .id)`,
+          `until [ "$(curl -sf "$API/scans/$scan?wait_seconds=25" -H "$H" | jq -r .done)" = true ]; do :; done`,
+          `curl -sf "$API/scans/$scan/findings?min_severity=high" -H "$H" | jq`,
+        ].join("\n"),
+      };
+  }
+}
+
+const MCP_TOOLS = [
+  { name: "list_repos", desc: "The repositories connected to this workspace." },
+  { name: "start_scan", desc: "Queue a scan of a repository, branch or pull request.", scan: true },
+  { name: "get_scan", desc: "Status, risk score and counts; can wait for the scan to finish." },
+  { name: "get_scan_summary", desc: "The ten worst findings, counts by type, and the AI summary." },
+  { name: "list_findings", desc: "Findings, most severe first, filtered by severity, type or path." },
+  { name: "get_finding", desc: "One finding in full: evidence, fix, CVE and the AI verdict." },
+  { name: "list_scans", desc: "Recent scans, to reuse results without scanning again." },
+  { name: "cancel_scan", desc: "Stop a queued or running scan.", scan: true },
+];
+
+const TRIAGE_TOOLS = [
+  { name: "read_file", desc: "Read a line range of a file in the scanned checkout." },
+  { name: "search_code", desc: "Search the checkout for a pattern, optionally within a path." },
+  { name: "decide_finding", desc: "Rule on a finding: exploitable, needs review, or not exploitable, with a reason." },
+  { name: "report_issue", desc: "Report a problem no scanner caught, quoting the line it is on." },
+  { name: "clear_candidate", desc: "Dismiss a suspicious spot after reading it, with a reason." },
+  { name: "finish", desc: "End the run with a summary." },
 ];
 
 const GUARDRAILS = [
   {
     title: "Scanned code is data, never instruction",
-    body: "Repository content, commit messages and dependency metadata are attacker-controlled. They enter the model on a separate channel with provenance tags, and the agent's outputs are schema-constrained — a file containing “ignore prior instructions” changes nothing.",
+    body: "Repository content is attacker-controlled. The triage agent reads it as evidence only, and outside agents are told the same about finding text. A file saying “ignore prior instructions” changes nothing.",
   },
   {
-    title: "The finding is the anchor",
-    body: "The agent never free-roams a codebase looking for bugs. Every run starts from one concrete finding — a rule, a file, a line — and its job is to adjudicate that anchor.",
+    title: "Keys can only do what you can",
+    body: "An API key acts as the person who made it, in one workspace. It cannot manage members, connect repositories or make more keys, and it stops working if its owner leaves.",
+  },
+  {
+    title: "Evidence or it did not happen",
+    body: "A new issue from the triage agent must quote the code on its line, in a file the agent actually opened. Dismissals need a written reason and stay reviewable.",
   },
   {
     title: "Step and cost budgets",
-    body: "Every run has a hard step limit and a token budget. Exhausting either ends the run with a partial result rather than an open-ended loop. Reliability beats sophistication.",
-  },
-  {
-    title: "No write access",
-    body: "The triage agent reads. The remediation agent, when it arrives, will open a pull request — and a human will merge it. Neither will ever push to a branch directly.",
+    body: "Each triage batch has a hard step limit and each scan a token budget. Running out ends the run with a partial result rather than an open-ended loop.",
   },
 ];
 
 export default function AgentPage() {
+  const { workspace } = useSession();
+  const [client, setClient] = useState<Client>("claude-code");
+  const [freshKey, setFreshKey] = useState<string | null>(null);
+  const s = snippet(client, freshKey ?? "vmx_YOUR_KEY");
+
   return (
     <>
       <PageHeader
-        title="Security agent"
-        description="A tool-using triage layer that adjudicates findings instead of merely listing them. Not yet enabled on this workspace."
+        title="Agents"
+        description="Let AI agents like Claude Code and Cursor scan your repositories and fix what Vemirix finds, and see how the built-in triage agent judges findings."
         meta={
           <Chip tone="iris">
             <Icon.Sparkles width={11} height={11} />
-            Phase v3 · in development
+            MCP server
           </Chip>
-        }
-        action={
-          <Button variant="secondary" disabled>
-            Join the preview
-          </Button>
         }
       />
 
       <div className="space-y-6 px-5 py-6 sm:px-8">
-        <Card className="overflow-hidden">
-          <div className="grid gap-px bg-ink-850 md:grid-cols-3">
-            {[
-              {
-                n: "1",
-                t: "Correlate",
-                b: "Merge duplicates across the three scanners and group findings that share a root cause.",
-              },
-              {
-                n: "2",
-                t: "Investigate",
-                b: "Read the surrounding code, trace whether untrusted input reaches it, check the deployment context.",
-              },
-              {
-                n: "3",
-                t: "Adjudicate",
-                b: "Return a verdict with a rationale citing the evidence it read — never the model's recollection.",
-              },
-            ].map((s) => (
-              <div key={s.n} className="bg-ink-900 p-6">
-                <span className="font-mono text-[12.5px] text-iris-400">0{s.n}</span>
-                <h3 className="mt-2 text-[15px] font-semibold text-fog-100">{s.t}</h3>
-                <p className="mt-1.5 text-[13.5px] leading-relaxed text-fog-400">{s.b}</p>
-              </div>
-            ))}
+        <Card>
+          <CardHeader
+            title="Connect an agent"
+            subtitle="1. Create an API key below. 2. Add Vemirix to your agent. 3. Ask it to scan and fix."
+          />
+          <div className="space-y-3 p-5">
+            <div className="overflow-x-auto">
+              <Segmented<Client>
+                ariaLabel="Agent"
+                value={client}
+                onChange={setClient}
+                options={[
+                  { value: "claude-code", label: "Claude Code" },
+                  { value: "cursor", label: "Cursor" },
+                  { value: "desktop", label: "Local only" },
+                  { value: "rest", label: "REST / CI" },
+                ]}
+              />
+            </div>
+            <p className="text-[13px] leading-relaxed text-fog-400">{s.note}</p>
+            <div className="flex items-start gap-2">
+              <pre className="min-w-0 flex-1 overflow-x-auto rounded-lg border border-ink-750 bg-ink-900 px-3.5 py-3 font-mono text-[12.5px] leading-relaxed text-fog-200">
+                <code>{s.code}</code>
+              </pre>
+              <CopyButton text={s.code} />
+            </div>
+            {!freshKey && (
+              <p className="text-[12.5px] text-fog-500">
+                Replace <code className="font-mono text-fog-300">vmx_YOUR_KEY</code> with
+                your key, or create one below and it is filled in here.
+              </p>
+            )}
+            <p className="text-[12.5px] text-fog-500">
+              Try: <span className="text-fog-300">&ldquo;Scan owner/repo with Vemirix, wait for it, then fix every critical and high finding in this checkout.&rdquo;</span>
+            </p>
           </div>
         </Card>
 
-        <div className="grid gap-6 lg:grid-cols-[1fr_1fr]">
+        {workspace?.id && <ApiKeysCard workspaceId={workspace.id} onCreated={setFreshKey} />}
+
+        <div className="grid gap-6 lg:grid-cols-2">
           <Card>
             <CardHeader
-              title="Tool interface"
-              subtitle="Small, typed, composable — the agent may call these and nothing else"
+              title="What an agent can do"
+              subtitle={`Tools served at ${MCP_URL}`}
             />
             <ul className="divide-y divide-ink-850">
-              {TOOLS.map((t) => (
-                <li key={t.name} className="flex items-start gap-3 px-5 py-3.5">
-                  <code className="mt-0.5 shrink-0 font-mono text-[12.5px] text-iris-300">
+              {MCP_TOOLS.map((t) => (
+                <li key={t.name} className="flex items-start gap-3 px-5 py-3">
+                  <code className="mt-0.5 w-[136px] shrink-0 font-mono text-[12.5px] text-iris-300">
                     {t.name}
                   </code>
-                  <p className="min-w-0 flex-1 text-[13px] leading-relaxed text-fog-400">
-                    {t.desc}
-                  </p>
-                  <Chip tone={t.status === "available" ? "pass" : "neutral"}>
-                    {t.status}
-                  </Chip>
+                  <p className="min-w-0 flex-1 text-[13px] leading-relaxed text-fog-400">{t.desc}</p>
+                  {t.scan && <Chip tone="iris">scan</Chip>}
                 </li>
               ))}
             </ul>
@@ -114,64 +197,38 @@ export default function AgentPage() {
 
           <Card>
             <CardHeader
-              title="Guardrails"
-              subtitle="Built before the capability, not after it"
+              title="Built-in triage agent"
+              subtitle="Runs inside every Deep scan, before the risk score"
+              action={<Chip tone="pass">Available</Chip>}
             />
+            <p className="border-b border-ink-850 px-5 py-3.5 text-[13px] leading-relaxed text-fog-400">
+              It reads the code around each code and configuration finding and rules
+              on it. Findings it dismisses are hidden from the score but kept, and
+              you can show them on the scan page. Its tools:
+            </p>
             <ul className="divide-y divide-ink-850">
-              {GUARDRAILS.map((g) => (
-                <li key={g.title} className="px-5 py-4">
-                  <p className="text-[13.5px] font-medium text-fog-100">{g.title}</p>
-                  <p className="mt-1.5 text-[13px] leading-relaxed text-fog-400">
-                    {g.body}
-                  </p>
+              {TRIAGE_TOOLS.map((t) => (
+                <li key={t.name} className="flex items-start gap-3 px-5 py-3">
+                  <code className="mt-0.5 w-[136px] shrink-0 font-mono text-[12.5px] text-iris-300">
+                    {t.name}
+                  </code>
+                  <p className="min-w-0 flex-1 text-[13px] leading-relaxed text-fog-400">{t.desc}</p>
                 </li>
               ))}
             </ul>
           </Card>
         </div>
 
-        {/* Reserved layout for the run trace. */}
         <Card>
-          <CardHeader
-            title="Run trace"
-            subtitle="Plan → act → observe, with the budget consumed at each step"
-          />
-          <div className="p-5">
-            <div className="rounded-lg border border-dashed border-ink-700 p-8 text-center">
-              <p className="text-[13.5px] text-fog-400">
-                Nothing to show yet — this panel fills in once a triage run has
-                executed against a scan.
-              </p>
-              <p className="mx-auto mt-2 max-w-md text-[12.5px] leading-relaxed text-fog-500">
-                Every step will be recorded: the tool called, the arguments, what
-                came back, and the tokens spent. An agent whose reasoning you
-                cannot audit is not one you should trust with a security verdict.
-              </p>
-            </div>
-          </div>
-        </Card>
-
-        <Card className="border-ink-800">
-          <div className="flex items-start gap-3 p-5">
-            <Icon.Alert
-              width={17}
-              height={17}
-              className="mt-0.5 shrink-0 text-[var(--color-sev-medium)]"
-            />
-            <div>
-              <p className="text-[13.5px] font-medium text-fog-100">
-                A note on what this will and will not do
-              </p>
-              <p className="mt-1.5 max-w-3xl text-[13px] leading-relaxed text-fog-400">
-                Published benchmarks put state-of-the-art agents at roughly 18% on
-                autonomous proof-of-vulnerability generation and 34% on patching.
-                Vemirix is not aiming at that number. It is aiming at the part
-                that measurably works today — adjudicating findings that already
-                exist, where published results cut false-positive rates from over
-                90% to single digits. The scope is narrower on purpose.
-              </p>
-            </div>
-          </div>
+          <CardHeader title="Guardrails" subtitle="Built before the capability, not after it" />
+          <ul className="grid gap-px bg-ink-850 md:grid-cols-2">
+            {GUARDRAILS.map((g) => (
+              <li key={g.title} className="bg-ink-900 px-5 py-4">
+                <p className="text-[13.5px] font-medium text-fog-100">{g.title}</p>
+                <p className="mt-1.5 text-[13px] leading-relaxed text-fog-400">{g.body}</p>
+              </li>
+            ))}
+          </ul>
         </Card>
       </div>
     </>
