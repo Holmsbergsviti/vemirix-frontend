@@ -40,12 +40,12 @@ export default function RegisterPage() {
     setBusy(true);
     setError(null);
     try {
+      // Registering returns a session, so there is no separate sign-in.
       await api.auth.register({
         email,
         password,
         display_name: displayName || undefined,
       });
-      await api.auth.login(email, password);
       router.push(takeReturnTo());
     } catch (err) {
       setError(err instanceof Error ? err.message : "Registration failed");

@@ -761,11 +761,15 @@ export const scans = {
   async get(scanId: string): Promise<ScanJob> {
     if (isDemo()) {
       await sleep(200);
-      const live = advanceDemoScan(scanId);
-      if (live) return live;
-      const found = fixtures.demoScans.find((s) => s.id === scanId);
-      if (!found) throw new Error("Scan not found");
-      return found;
+      const job = advanceDemoScan(scanId) ?? fixtures.demoScans.find((s) => s.id === scanId);
+      if (!job) throw new Error("Scan not found");
+      // Only deep mode runs the AI layer, so only deep scans carry its output.
+      const ai = job.status === "succeeded" && job.mode === "deep";
+      return {
+        ...job,
+        executive_summary: ai ? fixtures.demoExecutiveSummary : null,
+        fix_plan: ai ? fixtures.demoFixPlan : null,
+      };
     }
     return request<ScanJob>(`/scans/${scanId}`);
   },

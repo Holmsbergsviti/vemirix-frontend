@@ -8,6 +8,8 @@
  */
 import type {
   Branch,
+  ExecutiveSummary,
+  FixPlan,
   AuthResponse,
   Finding,
   GithubRepo,
@@ -813,10 +815,52 @@ export const demoUsage: UsageSummary = {
  */
 export const DEMO_REPORT_URL = "/demo/vemirix-sample-report.pdf";
 
-export const demoExecutiveSummary = `This scan of **acme/billing-api** at \`8c41f0a\` surfaced 11 findings, of which two require action today.
+export const demoExecutiveSummary: ExecutiveSummary = {
+  overview:
+    "This scan of acme/billing-api surfaced 11 findings, of which two need action today. A live Stripe secret key is committed and still in git history, and a vulnerable cryptography release sits on a reachable code path. Most of the rest is ordinary hardening.",
+  top_risks: [
+    "Live Stripe secret key committed in app/payments/stripe_client.py, still present in git history.",
+    "cryptography release affected by a parsing advisory, reachable from the mTLS handshake.",
+    "String-concatenated SQL in the invoice lookup: a crafted customer id returns other tenants' records.",
+  ],
+  immediate_actions: [
+    "Revoke and rotate the Stripe key; deleting the line is not enough.",
+    "Upgrade cryptography to the fixed release and redeploy.",
+  ],
+  positive_notes: [
+    "Dependency upgrades merged in week two cleared four findings.",
+  ],
+};
 
-A live Stripe secret key is committed in \`app/payments/stripe_client.py\`. Because the value is in git history, deleting the line is not sufficient — the key must be revoked and rotated. Separately, the pinned \`cryptography\` release is affected by a parsing advisory, and the affected code path is reachable from the mTLS handshake, so it is exposed rather than dormant.
+export const demoFixPlan: FixPlan = {
+  summary:
+    "Rotate the leaked key first, then close the reachable dependency advisory, then fix the SQL injection. The remaining items can go into the next sprint.",
+  steps: [
+    {
+      order: 1,
+      title: "Rotate the Stripe secret key",
+      finding_titles: ["Stripe secret key committed to source"],
+      action:
+        "Revoke the key in the Stripe dashboard, issue a new one, and load it from the environment instead of the source file.",
+      verification: "The old key returns 401 from the Stripe API; a fresh scan reports no secret in the checkout.",
+      priority: "immediate",
+    },
+    {
+      order: 2,
+      title: "Upgrade cryptography",
+      finding_titles: ["cryptography: parsing advisory"],
+      action: "Bump cryptography to the first fixed release in requirements.txt and redeploy.",
+      verification: "The dependency finding is gone from the next scan.",
+      priority: "immediate",
+    },
+    {
+      order: 3,
+      title: "Parameterise the invoice lookup query",
+      finding_titles: ["SQL built by string concatenation"],
+      action: "Pass the customer id as a bound parameter instead of formatting it into the SQL string.",
+      verification: "A request with a quote in the customer id returns 404, not another tenant's data.",
+      priority: "short_term",
+    },
+  ],
+};
 
-Below those, the string-concatenated SQL query in the invoice lookup is the finding most likely to become an incident: the route accepts an unconstrained string, so a crafted customer id returns records across tenants.
-
-Risk score moved from 100 to 97 over the last three weeks. The dependency upgrades merged in week two cleared four findings, but the committed Stripe key still dominates the score and will keep it near the ceiling until it is revoked.`;
