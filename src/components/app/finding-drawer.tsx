@@ -5,7 +5,7 @@ import { Icon } from "@/components/ui/icons";
 import { Button, Chip, SeverityChip } from "@/components/ui/primitives";
 import { EvidenceBlock } from "@/components/app/bits";
 import { CATEGORY_LABELS, confidenceBand } from "@/lib/severity";
-import type { Finding } from "@/lib/api/types";
+import type { DismissKind, Finding } from "@/lib/api/types";
 
 /**
  * Finding detail, as a right-hand drawer rather than a route.
@@ -18,14 +18,21 @@ export function FindingDrawer({
   finding,
   onClose,
   onNavigate,
+  onDismiss,
+  onRestore,
   position,
 }: {
   finding: Finding;
   onClose: () => void;
   onNavigate: (delta: 1 | -1) => void;
+  /** Dismiss the finding; rejects with the error to show. */
+  onDismiss?: (kind: DismissKind, reason: string) => Promise<void>;
+  /** Count a dismissed finding again. */
+  onRestore?: () => Promise<void>;
   position: { index: number; total: number };
 }) {
   const [copied, setCopied] = useState(false);
+  const [dismissing, setDismissing] = useState(false);
   const panelRef = useRef<HTMLElement>(null);
 
   // Move focus into the drawer when it opens, and give it back to the row
@@ -47,6 +54,12 @@ export function FindingDrawer({
       // Leave browser and OS shortcuts (Cmd+K, Ctrl+J) and dialogs above
       // this one alone.
       if (e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented) return;
+      // Typing a reason must not move to another finding.
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === "TEXTAREA" || t.tagName === "INPUT" || t.isContentEditable)) {
+        if (e.key === "Escape") setDismissing(false);
+        return;
+      }
       if (e.key === "Escape") onClose();
       if (e.key === "j" || e.key === "ArrowDown") onNavigate(1);
       if (e.key === "k" || e.key === "ArrowUp") onNavigate(-1);
@@ -210,6 +223,14 @@ export function FindingDrawer({
             </Section>
           )}
 
+          {finding.suppressed && finding.suppressed_reason && !finding.agent_verdict && (
+            <Section title="Left out of the score">
+              <p className="text-[14px] leading-relaxed text-fog-300">
+                {finding.suppressed_reason}
+              </p>
+            </Section>
+          )}
+
           {/* The triage agent's verdict, when it looked at this finding. */}
           {finding.agent_verdict && (
             <Section
@@ -265,17 +286,31 @@ export function FindingDrawer({
         </div>
 
         {/* footer */}
-        <div className="flex items-center justify-between gap-3 border-t border-ink-750 px-5 py-3.5">
-          <span className="text-[12px] text-fog-500">
-            {position.index + 1} of {position.total} ·{" "}
-            <kbd className="rounded border border-ink-700 px-1 font-mono text-[10.5px]">j</kbd>{" "}
-            <kbd className="rounded border border-ink-700 px-1 font-mono text-[10.5px]">k</kbd>{" "}
-            to move
-          </span>
-          <Button variant="secondary" size="sm" disabled title="Coming with finding lifecycle">
-            Suppress
-          </Button>
-        </div>
+        {dismissing && onDismiss ? (
+          <DismissForm
+            onCancel={() => setDismissing(false)}
+            onSubmit={async (kind, reason) => {
+              await onDismiss(kind, reason);
+              setDismissing(false);
+            }}
+          />
+        ) : (
+          <div className="flex items-center justify-between gap-3 border-t border-ink-750 px-5 py-3.5">
+            <span className="text-[12px] text-fog-500">
+              {position.index + 1} of {position.total} ·{" "}
+              <kbd className="rounded border border-ink-700 px-1 font-mono text-[10.5px]">j</kbd>{" "}
+              <kbd className="rounded border border-ink-700 px-1 font-mono text-[10.5px]">k</kbd>{" "}
+              to move
+            </span>
+            {finding.suppressed
+              ? onRestore && <RestoreButton onRestore={onRestore} />
+              : onDismiss && (
+                  <Button variant="secondary" size="sm" onClick={() => setDismissing(true)}>
+                    Dismiss
+                  </Button>
+                )}
+          </div>
+        )}
       </aside>
     </>
   );
@@ -319,5 +354,121 @@ function Detail({
         {value}
       </dd>
     </div>
+  );
+}
+
+function RestoreButton({ onRestore }: { onRestore: () => Promise<void> }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  return (
+    <div className="flex items-center gap-3">
+      {error && <span className="text-[12px] text-[var(--color-sev-critical)]">{error}</span>}
+      <Button
+        variant="secondary"
+        size="sm"
+        loading={busy}
+        title="Put it back in the score, here and in future scans"
+        onClick={async () => {
+          setBusy(true);
+          setError(null);
+          try {
+            await onRestore();
+          } catch (e) {
+            setError(e instanceof Error ? e.message : "Could not restore it");
+          } finally {
+            setBusy(false);
+          }
+        }}
+      >
+        Count it again
+      </Button>
+    </div>
+  );
+}
+
+const KINDS: { value: DismissKind; label: string; hint: string }[] = [
+  { value: "false_positive", label: "False positive", hint: "The scanner is wrong about this." },
+  { value: "accepted_risk", label: "Accepted risk", hint: "It is real, and we accept it." },
+];
+
+/** Why the finding is being dismissed, asked inline in the drawer footer. */
+function DismissForm({
+  onCancel,
+  onSubmit,
+}: {
+  onCancel: () => void;
+  onSubmit: (kind: DismissKind, reason: string) => Promise<void>;
+}) {
+  const [kind, setKind] = useState<DismissKind>("false_positive");
+  const [reason, setReason] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  return (
+    <form
+      className="space-y-3 border-t border-ink-750 px-5 py-4"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        setBusy(true);
+        setError(null);
+        try {
+          await onSubmit(kind, reason);
+        } catch (err) {
+          setError(err instanceof Error ? err.message : "Could not dismiss it");
+          setBusy(false);
+        }
+      }}
+    >
+      <fieldset className="grid grid-cols-2 gap-2">
+        <legend className="mb-2 text-[12px] font-semibold uppercase tracking-wider text-fog-500">
+          Dismiss this finding
+        </legend>
+        {KINDS.map((k) => (
+          <label
+            key={k.value}
+            className={`cursor-pointer rounded-lg border px-3 py-2 transition-colors ${
+              kind === k.value
+                ? "border-iris-500 bg-iris-500/10"
+                : "border-ink-750 hover:border-ink-700"
+            }`}
+          >
+            <input
+              type="radio"
+              name="dismiss-kind"
+              value={k.value}
+              checked={kind === k.value}
+              onChange={() => setKind(k.value)}
+              className="sr-only"
+            />
+            <span className="block text-[13px] font-medium text-fog-100">{k.label}</span>
+            <span className="block text-[11.5px] text-fog-500">{k.hint}</span>
+          </label>
+        ))}
+      </fieldset>
+      <label className="block">
+        <span className="sr-only">Reason</span>
+        <textarea
+          value={reason}
+          onChange={(e) => setReason(e.target.value)}
+          maxLength={2000}
+          rows={2}
+          placeholder="Why? (optional, shown to your team)"
+          className="w-full resize-none rounded-lg border border-ink-750 bg-ink-850 px-3 py-2 text-[13px] text-fog-100 placeholder:text-fog-600 focus:border-iris-500 focus:outline-none"
+        />
+      </label>
+      <p className="text-[11.5px] leading-relaxed text-fog-500">
+        It leaves the score now, and later scans of this repository dismiss the
+        same finding in the same file too.
+      </p>
+      {error && <p className="text-[12.5px] text-[var(--color-sev-critical)]">{error}</p>}
+      <div className="flex justify-end gap-2">
+        <Button type="button" variant="ghost" size="sm" onClick={onCancel}>
+          Cancel
+        </Button>
+        <Button type="submit" size="sm" loading={busy}>
+          Dismiss
+        </Button>
+      </div>
+    </form>
   );
 }

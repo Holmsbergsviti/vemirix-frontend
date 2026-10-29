@@ -298,6 +298,33 @@ export interface ScanJob {
   fix_plan?: FixPlan | null;
 }
 
+/**
+ * Why a person dismissed a finding: `false_positive` (the scanner is wrong)
+ * or `accepted_risk` (it is right, and the team accepts it).
+ */
+export type DismissKind = "false_positive" | "accepted_risk";
+
+/** `scans.py :: FindingChangeOut` — the finding as changed, and the rescored scan. */
+export interface FindingChange {
+  finding: Finding;
+  scan: ScanJob;
+}
+
+/**
+ * `repos.py :: DismissalOut`. A repository-wide rule: later scans dismiss
+ * findings with the same category, title and file before scoring.
+ */
+export interface Dismissal {
+  id: string;
+  category: Category;
+  title: string;
+  file_path: string | null;
+  kind: DismissKind;
+  reason: string | null;
+  created_by: string | null;
+  created_at: string;
+}
+
 /** `app/ai/providers/schemas.py :: ExecSummaryOutput`. */
 export interface ExecutiveSummary {
   overview: string;

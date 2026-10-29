@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { DomainsCard } from "@/components/app/domains-card";
 import { MembersCard } from "@/components/app/members-card";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { PageHeader } from "@/components/app/shell";
 import {
   Button,
@@ -19,7 +20,32 @@ import { API_BASE_URL } from "@/lib/api/config";
 import { useDemo } from "@/lib/demo";
 
 export default function SettingsPage() {
-  const { user, workspace, refresh } = useSession();
+  const { user, workspace, refresh, signOut } = useSession();
+  const confirm = useConfirm();
+  const [signingOutAll, setSigningOutAll] = useState(false);
+
+  async function signOutEverywhere() {
+    const ok = await confirm({
+      title: "Sign out everywhere?",
+      message:
+        "Every browser and device signed in to this account is signed out, including this one.",
+      confirmLabel: "Sign out everywhere",
+      tone: "danger",
+    });
+    if (!ok) return;
+    setSigningOutAll(true);
+    setError(null);
+    try {
+      await signOut({ everywhere: true });
+    } catch (e) {
+      setError(
+        e instanceof Error
+          ? `Other devices were not signed out: ${e.message}`
+          : "Other devices were not signed out.",
+      );
+      setSigningOutAll(false);
+    }
+  }
   const demo = useDemo();
   const [displayName, setDisplayName] = useState("");
   const [saving, setSaving] = useState(false);
@@ -87,6 +113,23 @@ export default function SettingsPage() {
         {workspace?.id && <MembersCard workspaceId={workspace.id} />}
 
         {workspace?.id && <DomainsCard workspaceId={workspace.id} />}
+
+        <Card>
+          <CardHeader
+            title="Sessions"
+            subtitle="Lost a laptop, or signed in on a shared computer? End every session at once."
+            action={
+              <Button
+                variant="danger"
+                size="sm"
+                loading={signingOutAll}
+                onClick={() => void signOutEverywhere()}
+              >
+                Sign out everywhere
+              </Button>
+            }
+          />
+        </Card>
 
         <Card>
           <CardHeader

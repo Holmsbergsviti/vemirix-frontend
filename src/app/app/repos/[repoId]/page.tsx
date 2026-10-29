@@ -8,6 +8,7 @@ import { RiskGauge } from "@/components/app/risk-gauge";
 import { ScanStatusPill, SeverityBar } from "@/components/app/bits";
 import { CommitHash, ScanHistoryTable } from "@/components/app/scan-history";
 import { DeploymentCard } from "@/components/app/deployment-card";
+import { DismissalsCard } from "@/components/app/dismissals-card";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import {
   Button,
@@ -440,6 +441,8 @@ export default function RepoDetailPage() {
             )}
           </Card>
         </div>
+
+        {wsId && <DismissalsCard workspaceId={wsId} repoId={repoId} />}
 
         {/* Danger zone */}
         <Card className="border-ink-800">

@@ -44,3 +44,25 @@ describe("GitHub callback", () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 });
+
+describe("sign out everywhere", () => {
+  it("clears local tokens once the API has revoked every session", async () => {
+    localStorage.setItem("vemirix.access_token", "a");
+    vi.mocked(fetch).mockResolvedValueOnce(new Response(null, { status: 204 }));
+    await auth.logoutAll();
+    expect(vi.mocked(fetch).mock.calls[0][0]).toBe("https://api.test/api/v1/auth/logout-all");
+    expect(localStorage.getItem("vemirix.access_token")).toBeNull();
+  });
+
+  it("keeps this tab signed in when the API refused, so the failure is visible", async () => {
+    localStorage.setItem("vemirix.access_token", "a");
+    vi.mocked(fetch).mockResolvedValueOnce(
+      new Response(JSON.stringify({ message: "down" }), {
+        status: 503,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+    await expect(auth.logoutAll()).rejects.toMatchObject({ status: 503 });
+    expect(localStorage.getItem("vemirix.access_token")).toBe("a");
+  });
+});

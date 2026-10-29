@@ -22,6 +22,9 @@ import {
   githubRepoOwner,
   type AuthResponse,
   type Branch,
+  type Dismissal,
+  type DismissKind,
+  type FindingChange,
   type Finding,
   type GithubAuthorizeResponse,
   type GithubRepo,
@@ -107,6 +110,36 @@ function toSummary(job: ScanJob): ScanJobSummary {
     branch: job.branch,
     created_at: job.created_at,
     finished_at: job.finished_at,
+  };
+}
+
+// ── Demo-mode dismissals ───────────────────────────────────────────────────
+
+/** Findings as the demo visitor has changed them, so Dismiss can be tried. */
+const demoFindingState: Finding[] = fixtures.demoFindings.map((f) => ({ ...f }));
+const demoDismissals: Dismissal[] = [];
+
+const DISMISS_LABEL: Record<DismissKind, string> = {
+  false_positive: "a false positive",
+  accepted_risk: "an accepted risk",
+};
+
+/** The demo scan with its counts recomputed from what still counts. */
+function demoRescored(scanId: string): ScanJob {
+  const base =
+    demoScanState.get(scanId)?.job ??
+    fixtures.demoScans.find((s) => s.id === scanId) ??
+    fixtures.demoScans[0];
+  const counted = demoFindingState.filter((f) => !f.suppressed);
+  const n = (sev: Finding["severity"]) => counted.filter((f) => f.severity === sev).length;
+  return {
+    ...base,
+    findings_count: counted.length,
+    critical_count: n("critical"),
+    high_count: n("high"),
+    medium_count: n("medium"),
+    low_count: n("low"),
+    info_count: n("info"),
   };
 }
 
@@ -240,9 +273,8 @@ export const auth = {
   /**
    * `POST /auth/logout` → 204.
    *
-   * The backend is currently stateless here: it does not invalidate the refresh
-   * token (see the TODO in `auth.py`), so clearing local storage is what
-   * actually ends the session. Server-side revocation is a tracked v1.x item.
+   * The backend revokes the session server-side. A failure (already expired,
+   * offline) is ignored: clearing local storage still signs this tab out.
    */
   async logout(): Promise<void> {
     if (isTabDemo()) {
@@ -258,6 +290,20 @@ export const auth = {
         /* logging out locally matters more than the round-trip */
       }
     }
+    tokenStore.clear();
+  },
+
+  /**
+   * `POST /auth/logout-all` → 204: revoke every session of this account, on
+   * every device. Throws, and keeps this tab signed in, if the API refused:
+   * the person must learn that the other devices were not signed out.
+   */
+  async logoutAll(): Promise<void> {
+    if (isDemo()) {
+      await auth.logout();
+      return;
+    }
+    await request<void>("/auth/logout-all", { method: "POST" });
     tokenStore.clear();
   },
 
@@ -668,6 +714,28 @@ export const repos = {
     });
   },
 
+  /** `GET /workspaces/{id}/repos/{repoId}/dismissals`, newest first. */
+  async dismissals(workspaceId: string, repoId: string): Promise<Dismissal[]> {
+    if (isDemo()) {
+      await sleep(200);
+      return repoId === "repo_billing" ? [...demoDismissals] : [];
+    }
+    return request<Dismissal[]>(`/workspaces/${workspaceId}/repos/${repoId}/dismissals`);
+  },
+
+  /** Stop applying a dismissal to future scans. Past scans are unchanged. */
+  async removeDismissal(workspaceId: string, repoId: string, id: string): Promise<void> {
+    if (isDemo()) {
+      await sleep(250);
+      const i = demoDismissals.findIndex((d) => d.id === id);
+      if (i >= 0) demoDismissals.splice(i, 1);
+      return;
+    }
+    await request<void>(`/workspaces/${workspaceId}/repos/${repoId}/dismissals/${id}`, {
+      method: "DELETE",
+    });
+  },
+
   /** `DELETE /workspaces/{id}/repos/{repo_id}` → 204. */
   async detach(workspaceId: string, repoId: string): Promise<void> {
     if (isDemo()) {
@@ -803,12 +871,64 @@ export const scans = {
     if (isDemo()) {
       await sleep(380);
       return opts.includeSuppressed
-        ? fixtures.demoFindings
-        : fixtures.demoFindings.filter((f) => !f.suppressed);
+        ? demoFindingState.map((f) => ({ ...f }))
+        : demoFindingState.filter((f) => !f.suppressed).map((f) => ({ ...f }));
     }
     return request<Finding[]>(
       `/scans/${scanId}/findings${opts.includeSuppressed ? "?include_suppressed=true" : ""}`,
     );
+  },
+
+  /**
+   * `POST /scans/{id}/findings/{fid}/dismiss`. The finding leaves the score,
+   * and later scans of the repository dismiss the same finding too.
+   */
+  async dismiss(
+    scanId: string,
+    findingId: string,
+    kind: DismissKind,
+    reason?: string,
+  ): Promise<FindingChange> {
+    if (isDemo()) {
+      await sleep(350);
+      const f = demoFindingState.find((x) => x.id === findingId);
+      if (!f) throw new Error("Finding not found");
+      const note = reason?.trim();
+      f.suppressed = true;
+      f.suppressed_reason = `Dismissed as ${DISMISS_LABEL[kind]} by Demo User${note ? `: ${note}` : ""}`;
+      demoDismissals.unshift({
+        id: `dis_${Date.now()}`,
+        category: f.category,
+        title: f.title,
+        file_path: f.file_path,
+        kind,
+        reason: note || null,
+        created_by: fixtures.demoUser.id,
+        created_at: new Date().toISOString(),
+      });
+      return { finding: { ...f }, scan: demoRescored(scanId) };
+    }
+    return request<FindingChange>(`/scans/${scanId}/findings/${findingId}/dismiss`, {
+      method: "POST",
+      body: { kind, ...(reason?.trim() ? { reason: reason.trim() } : {}) },
+    });
+  },
+
+  /** `DELETE /scans/{id}/findings/{fid}/dismiss`: count it again. */
+  async undismiss(scanId: string, findingId: string): Promise<FindingChange> {
+    if (isDemo()) {
+      await sleep(300);
+      const f = demoFindingState.find((x) => x.id === findingId);
+      if (!f) throw new Error("Finding not found");
+      f.suppressed = false;
+      f.suppressed_reason = null;
+      const i = demoDismissals.findIndex((d) => d.title === f.title && d.file_path === f.file_path);
+      if (i >= 0) demoDismissals.splice(i, 1);
+      return { finding: { ...f }, scan: demoRescored(scanId) };
+    }
+    return request<FindingChange>(`/scans/${scanId}/findings/${findingId}/dismiss`, {
+      method: "DELETE",
+    });
   },
 
   /** A blob or static URL for the scan's PDF report. */
