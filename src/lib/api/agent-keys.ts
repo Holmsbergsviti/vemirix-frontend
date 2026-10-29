@@ -22,6 +22,8 @@ export interface ApiKey {
   created_at: string;
   expires_at: string | null;
   last_used_at: string | null;
+  /** True for a connection an MCP client made by signing in (a connector), not a pasted key. */
+  oauth_client?: boolean;
 }
 
 /** Only returned by `create`: carries the full key, shown once. */
@@ -52,6 +54,17 @@ const demoKeys: ApiKey[] = [
     created_at: new Date(Date.now() - 12 * DAY).toISOString(),
     expires_at: new Date(Date.now() + 78 * DAY).toISOString(),
     last_used_at: new Date(Date.now() - 2 * 3_600_000).toISOString(),
+  },
+  {
+    id: "demo-key-2",
+    name: "Claude",
+    prefix: "vmo_oauth",
+    scopes: ["read", "scan"],
+    user_id: "demo-user",
+    created_at: new Date(Date.now() - 3 * DAY).toISOString(),
+    expires_at: null,
+    last_used_at: new Date(Date.now() - 20 * 60_000).toISOString(),
+    oauth_client: true,
   },
 ];
 
@@ -107,5 +120,63 @@ export const apiKeys = {
       return;
     }
     await request<void>(`/workspaces/${workspaceId}/api-keys/${keyId}`, { method: "DELETE" });
+  },
+};
+
+// ── Connect an app (MCP OAuth consent) ─────────────────────────────────────
+
+/** What an app asking to connect wants. `POST /connect/preview`. */
+export interface ConnectPreview {
+  client_id: string;
+  client_name: string;
+  client_uri: string | null;
+  redirect_uri: string;
+  /** Where the browser is sent after the person decides. */
+  redirect_host: string;
+  scopes: ApiKeyScope[];
+}
+
+export interface ConnectDecision {
+  approve: boolean;
+  workspace_id?: string;
+  scopes?: ApiKeyScope[];
+}
+
+/**
+ * The redirect the backend answers with goes back to the app that asked.
+ * Never follow a script or data URL, whatever the server says.
+ */
+export function safeRedirect(url: string): string | null {
+  try {
+    const protocol = new URL(url).protocol.toLowerCase();
+    return ["javascript:", "data:", "vbscript:", "file:", "blob:"].includes(protocol) ? null : url;
+  } catch {
+    return null;
+  }
+}
+
+export const connect = {
+  async preview(requestToken: string): Promise<ConnectPreview> {
+    if (isDemo()) {
+      return {
+        client_id: "vmc_demo",
+        client_name: "Claude",
+        client_uri: "https://claude.ai",
+        redirect_uri: "https://claude.ai/api/mcp/auth_callback",
+        redirect_host: "claude.ai",
+        scopes: ["read", "scan", "triage"],
+      };
+    }
+    return request<ConnectPreview>("/connect/preview", { method: "POST", body: { request: requestToken } });
+  },
+
+  /** Returns where to send the browser: back to the app, with a code or an error. */
+  async decide(requestToken: string, decision: ConnectDecision): Promise<string> {
+    if (isDemo()) return "/app/agent";
+    const out = await request<{ redirect_to: string }>("/connect/decision", {
+      method: "POST",
+      body: { request: requestToken, ...decision },
+    });
+    return out.redirect_to;
   },
 };

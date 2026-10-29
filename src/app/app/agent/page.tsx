@@ -14,17 +14,25 @@ import { useSession } from "@/lib/session";
  * Vemirix, and explain the built-in triage agent that runs in Deep scans.
  *
  * Outside agents use a workspace API key against the backend's MCP server
- * (`/mcp`) or agent REST API (`/api/v1/agent`). Backend reference:
+ * (`/mcp`) or agent REST API (`/api/v1/agent`). Connector UIs (claude.ai,
+ * Claude Desktop) sign in instead, through the consent page at /app/connect.
+ * Backend reference:
  * `vemirix-backend/docs/agents.md`.
  */
 
-type Client = "claude-code" | "cursor" | "desktop" | "rest";
+type Client = "connector" | "claude-code" | "cursor" | "desktop" | "rest";
 
 const BRIDGE_URL =
   "https://raw.githubusercontent.com/Holmsbergsviti/vemirix-backend/main/scripts/mcp_stdio_bridge.py";
 
 function snippet(client: Client, key: string): { lang: string; code: string; note: string } {
   switch (client) {
+    case "connector":
+      return {
+        lang: "text",
+        note: "No key needed. In claude.ai or Claude Desktop open Settings, then Connectors, then Add custom connector, and paste this URL. You sign in to Vemirix and pick a workspace and what it may do. The connection then shows up in the list below.",
+        code: MCP_URL,
+      };
     case "claude-code":
       return {
         lang: "shell",
@@ -124,7 +132,7 @@ const GUARDRAILS = [
 
 export default function AgentPage() {
   const { workspace } = useSession();
-  const [client, setClient] = useState<Client>("claude-code");
+  const [client, setClient] = useState<Client>("connector");
   const [freshKey, setFreshKey] = useState<string | null>(null);
   const s = snippet(client, freshKey ?? "vmx_YOUR_KEY");
 
@@ -145,7 +153,7 @@ export default function AgentPage() {
         <Card>
           <CardHeader
             title="Connect an agent"
-            subtitle="1. Create an API key below. 2. Add Vemirix to your agent. 3. Ask it to scan and fix."
+            subtitle="Claude app: paste the address and sign in. Other agents: create an API key below, add Vemirix, then ask it to scan and fix."
           />
           <div className="space-y-3 p-5">
             <div className="overflow-x-auto">
@@ -154,6 +162,7 @@ export default function AgentPage() {
                 value={client}
                 onChange={setClient}
                 options={[
+                  { value: "connector", label: "Claude app" },
                   { value: "claude-code", label: "Claude Code" },
                   { value: "cursor", label: "Cursor" },
                   { value: "desktop", label: "Local only" },
@@ -168,7 +177,7 @@ export default function AgentPage() {
               </pre>
               <CopyButton text={s.code} />
             </div>
-            {!freshKey && (
+            {!freshKey && client !== "connector" && (
               <p className="text-[12.5px] text-fog-500">
                 Replace <code className="font-mono text-fog-300">vmx_YOUR_KEY</code> with
                 your key, or create one below and it is filled in here.
