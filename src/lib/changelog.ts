@@ -22,6 +22,11 @@ export const CHANGELOG: ChangelogDay[] = [
     changes: [
       {
         kind: "new",
+        title: "Connect AI agents like Claude Code and Cursor",
+        body: "The Agents page now lets you create API keys and connect an AI agent to Vemirix in one step. Your agent can start scans, wait for them, read the findings and then fix the code. Keys can be read-only, expire on a date you pick, and can be revoked at any time.",
+      },
+      {
+        kind: "new",
         title: "AI summary and fix plan on the scan page",
         body: "Deep scans now show the AI's plain-language summary (top risks, what to fix before the next deploy, what is done well) and an ordered fix plan with how to check each fix, right on the scan page. Before, they only appeared in the PDF.",
       },
