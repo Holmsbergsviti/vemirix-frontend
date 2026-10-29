@@ -22,6 +22,11 @@ export const CHANGELOG: ChangelogDay[] = [
     changes: [
       {
         kind: "new",
+        title: "Let an AI agent dismiss findings",
+        body: "API keys can now be allowed to dismiss and restore findings. Tick Can dismiss and restore findings when you create a key, and an agent like Claude Code can mark a finding it checked in the code as a false positive or an accepted risk. It must say why, and each dismissal names the key that made it, so you can review and undo it from the repository page.",
+      },
+      {
+        kind: "new",
         title: "Sign out everywhere",
         body: "Settings has a new Sign out everywhere button that ends your Vemirix session on every browser and device at once. Signing out now also ends the session on the server, not just in your browser.",
       },

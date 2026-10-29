@@ -10,7 +10,7 @@ import { API_BASE_URL } from "./config";
 import { request } from "./client";
 import { isDemo } from "../demo";
 
-export type ApiKeyScope = "read" | "scan";
+export type ApiKeyScope = "read" | "scan" | "triage";
 
 export interface ApiKey {
   id: string;
