@@ -22,6 +22,21 @@ export const CHANGELOG: ChangelogDay[] = [
     changes: [
       {
         kind: "new",
+        title: "Add Vemirix to Claude as a connector",
+        body: "In claude.ai or Claude Desktop, add a custom connector with your Vemirix MCP address. You sign in to Vemirix, pick a workspace and what Claude may do, and that is it: no API key to copy. The connection is listed on the Agents page, where you can disconnect it at any time.",
+      },
+      {
+        kind: "improved",
+        title: "Finds more leaked passwords and risky Python code",
+        body: "Scans now catch database passwords inside connection addresses, passwords written straight into Compose and other config files, framework secret keys like Django's SECRET_KEY, and npm tokens. In Python code they now also catch requests to addresses a customer chose, file paths built from customer input, and sign-in tokens whose signature is never checked.",
+      },
+      {
+        kind: "improved",
+        title: "Fair use limit for API keys",
+        body: "Each API key can make up to 120 requests a minute. An agent that goes over is told how long to wait, and other keys are not affected.",
+      },
+      {
+        kind: "new",
         title: "Let an AI agent dismiss findings",
         body: "API keys can now be allowed to dismiss and restore findings. Tick Can dismiss and restore findings when you create a key, and an agent like Claude Code can mark a finding it checked in the code as a false positive or an accepted risk. It must say why, and each dismissal names the key that made it, so you can review and undo it from the repository page.",
       },

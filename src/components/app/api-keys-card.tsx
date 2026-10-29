@@ -107,10 +107,19 @@ function KeyRow({
         <p className="truncate text-[13.5px] text-fog-100">
           {k.name}
           {!mine && <span className="text-fog-500"> (another member&apos;s)</span>}
+          {k.oauth_client && (
+            <Chip tone="pass" className="ml-2 align-middle">
+              connector
+            </Chip>
+          )}
         </p>
         <p className="truncate text-[12px] text-fog-500">
-          <code className="font-mono">{k.prefix}…</code>
-          {" · "}
+          {!k.oauth_client && (
+            <>
+              <code className="font-mono">{k.prefix}…</code>
+              {" · "}
+            </>
+          )}
           {k.last_used_at ? `used ${relativeTime(k.last_used_at)}` : "never used"}
           {" · "}
           {k.expires_at
@@ -128,7 +137,7 @@ function KeyRow({
         ))}
       </div>
       <Button variant="secondary" size="sm" onClick={() => onRevoke(k)}>
-        Revoke
+        {k.oauth_client ? "Disconnect" : "Revoke"}
       </Button>
     </li>
   );
@@ -178,9 +187,11 @@ export function ApiKeysCard({
 
   async function revoke(k: ApiKey) {
     const ok = await confirm({
-      title: `Revoke "${k.name}"?`,
-      message: "Anything using this key stops working immediately. This cannot be undone.",
-      confirmLabel: "Revoke",
+      title: k.oauth_client ? `Disconnect "${k.name}"?` : `Revoke "${k.name}"?`,
+      message: k.oauth_client
+        ? "The app loses access immediately. To use it again, connect it again from the app and sign in."
+        : "Anything using this key stops working immediately. This cannot be undone.",
+      confirmLabel: k.oauth_client ? "Disconnect" : "Revoke",
       tone: "danger",
     });
     if (!ok) return;
