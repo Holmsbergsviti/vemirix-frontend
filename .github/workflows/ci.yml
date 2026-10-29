@@ -29,6 +29,9 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
+      - name: Unit tests
+        run: npm test
+
       # No NEXT_PUBLIC_* variables are set, so this builds the demo-mode site,
       # the same thing a Netlify deploy with no environment produces.
       - name: Build

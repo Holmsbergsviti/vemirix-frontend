@@ -204,12 +204,19 @@ export const auth = {
   async exchangeGithubCode(code: string, state: string): Promise<AuthResponse> {
     leaveTabDemo();
     let expected: string | null = null;
+    let storageReadable = true;
     try {
       expected = window.sessionStorage.getItem(OAUTH_STATE_KEY);
     } catch {
-      /* unreadable storage — fall through to the server-side check alone */
+      // Unreadable storage: only the server-side check is left.
+      storageReadable = false;
     }
-    if (expected && expected !== state) {
+    // A missing state is refused too. That is the login-CSRF case: a link
+    // carrying someone else's valid code and state, opened in a browser that
+    // never started a sign-in, would otherwise sign the victim into the
+    // sender's account. The backend's state is signed but not tied to this
+    // browser, so this comparison is the defence.
+    if (storageReadable && expected !== state) {
       throw new ApiError(
         400,
         "This sign-in did not start in this browser. Please sign in again.",
@@ -761,11 +768,15 @@ export const scans = {
   async get(scanId: string): Promise<ScanJob> {
     if (isDemo()) {
       await sleep(200);
-      const live = advanceDemoScan(scanId);
-      if (live) return live;
-      const found = fixtures.demoScans.find((s) => s.id === scanId);
-      if (!found) throw new Error("Scan not found");
-      return found;
+      const job = advanceDemoScan(scanId) ?? fixtures.demoScans.find((s) => s.id === scanId);
+      if (!job) throw new Error("Scan not found");
+      // Only deep mode runs the AI layer, so only deep scans carry its output.
+      const ai = job.status === "succeeded" && job.mode === "deep";
+      return {
+        ...job,
+        executive_summary: ai ? fixtures.demoExecutiveSummary : null,
+        fix_plan: ai ? fixtures.demoFixPlan : null,
+      };
     }
     return request<ScanJob>(`/scans/${scanId}`);
   },

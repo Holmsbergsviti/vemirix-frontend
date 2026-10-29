@@ -150,6 +150,11 @@ export const Icon = {
       <path d="m9 7-5 5 5 5M15 7l5 5-5 5" />
     </Svg>
   ),
+  Menu: (p: IconProps) => (
+    <Svg {...p}>
+      <path d="M4 7h16M4 12h16M4 17h16" />
+    </Svg>
+  ),
   Sliders: (p: IconProps) => (
     <Svg {...p}>
       <path d="M4 7h10M18 7h2M4 17h4M12 17h8" />

@@ -8,6 +8,7 @@ import { RiskGauge } from "@/components/app/risk-gauge";
 import { ScanStatusPill, SeverityBar } from "@/components/app/bits";
 import { FindingDrawer } from "@/components/app/finding-drawer";
 import { FindingRow } from "@/components/app/finding-row";
+import { ExecutiveSummaryCard, FixPlanCard } from "@/components/app/ai-summary";
 import {
   Button,
   Card,
@@ -23,8 +24,6 @@ import { Icon } from "@/components/ui/icons";
 import { useSession } from "@/lib/session";
 import { useAsync } from "@/lib/use-async";
 import { api } from "@/lib/api/endpoints";
-import { useDemo } from "@/lib/demo";
-import { demoExecutiveSummary } from "@/lib/api/mock";
 import { absoluteTime, duration, relativeTime, shortSha } from "@/lib/format";
 import { CATEGORY_LABELS, SEVERITY_ORDER } from "@/lib/severity";
 import { TERMINAL_STATUSES, type Category, type Severity } from "@/lib/api/types";
@@ -34,7 +33,6 @@ type SortKey = "severity" | "confidence" | "file";
 
 export default function ScanDetailPage() {
   const { scanId } = useParams<{ scanId: string }>();
-  const demo = useDemo();
   const { workspace } = useSession();
 
   const [severity, setSeverity] = useState<SeverityFilter>("all");
@@ -45,8 +43,19 @@ export default function ScanDetailPage() {
   const [openIndex, setOpenIndex] = useState<number | null>(null);
   const [downloading, setDownloading] = useState(false);
   const [downloadError, setDownloadError] = useState<string | null>(null);
+  const [cancelling, setCancelling] = useState(false);
 
   const scan = useAsync(() => api.scans.get(scanId), [scanId]);
+  const inFlight = !!scan.data && !TERMINAL_STATUSES.has(scan.data.status);
+
+  // Opened while the scan is still running: follow it here, so the findings
+  // appear without a reload instead of sending the reader elsewhere.
+  const reloadScan = scan.reload;
+  useEffect(() => {
+    if (!inFlight) return;
+    const timer = setInterval(reloadScan, 2_500);
+    return () => clearInterval(timer);
+  }, [inFlight, reloadScan]);
   // Fetched with the suppressed ones, so what AI triage ruled out is one
   // click away rather than silently gone. Everything else counts only the rest.
   const allFindings = useAsync(
@@ -135,12 +144,32 @@ export default function ScanDetailPage() {
     [visible.length],
   );
 
+  async function cancelScan() {
+    setCancelling(true);
+    try {
+      await api.scans.cancel(scanId);
+      scan.reload();
+    } catch (e) {
+      setDownloadError(e instanceof Error ? e.message : "Could not cancel the scan");
+    } finally {
+      setCancelling(false);
+    }
+  }
+
   async function downloadReport() {
     setDownloading(true);
     setDownloadError(null);
     try {
       const url = await api.scans.reportUrl(scanId);
-      window.open(url, "_blank", "noopener");
+      // A download link rather than window.open: a pop-up opened after an
+      // await is no longer tied to the click, and browsers block it.
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `vemirix-report-${shortSha(scan.data?.commit_hash) ?? scanId.slice(0, 8)}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      if (url.startsWith("blob:")) setTimeout(() => URL.revokeObjectURL(url), 60_000);
     } catch (e) {
       setDownloadError(
         e instanceof Error
@@ -189,6 +218,15 @@ export default function ScanDetailPage() {
           )
         }
         action={
+          inFlight ? (
+            <Button
+              variant="secondary"
+              loading={cancelling}
+              onClick={() => void cancelScan()}
+            >
+              Cancel scan
+            </Button>
+          ) : (
           s?.status === "succeeded" && (
             <Button
               variant="secondary"
@@ -198,7 +236,7 @@ export default function ScanDetailPage() {
               <Icon.Download width={16} height={16} />
               PDF report
             </Button>
-          )
+          ))
         }
       />
 
@@ -225,12 +263,13 @@ export default function ScanDetailPage() {
             <div className="flex items-center gap-3 p-5">
               <ScanStatusPill status={s.status} />
               <p className="text-[13.5px] text-fog-400">
-                Findings appear here once the scan succeeds.{" "}
+                Findings appear here when the scan finishes. This page
+                updates on its own.{" "}
                 <Link
                   href={`/app/repos/${s.repo_id}`}
                   className="text-iris-300 hover:text-iris-200"
                 >
-                  Watch progress
+                  Back to the repository
                 </Link>
               </p>
             </div>
@@ -251,7 +290,7 @@ export default function ScanDetailPage() {
         {s?.status === "succeeded" && (
           <>
             {/* Summary row */}
-            <div className="grid gap-6 lg:grid-cols-[300px_1fr]">
+            <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[300px_minmax(0,1fr)]">
               <Card className="flex flex-col items-center p-6">
                 <RiskGauge score={s.risk_score} />
                 <div className="mt-5 w-full border-t border-ink-800 pt-5">
@@ -259,34 +298,10 @@ export default function ScanDetailPage() {
                 </div>
               </Card>
 
-              <Card>
-                <CardHeader
-                  title="Executive summary"
-                  subtitle="Generated by the reasoning layer, grounded in the findings below"
-                  action={
-                    <Chip tone="iris">
-                      <Icon.Sparkles width={11} height={11} />
-                      AI
-                    </Chip>
-                  }
-                />
-                <div className="p-5">
-                  {demo ? (
-                    <div className="space-y-3 break-words text-[14px] leading-relaxed text-fog-300">
-                      {demoExecutiveSummary.split("\n\n").map((para, i) => (
-                        <p key={i} dangerouslySetInnerHTML={{ __html: mdInline(para) }} />
-                      ))}
-                    </div>
-                  ) : (
-                    <p className="text-[13.5px] leading-relaxed text-fog-400">
-                      No summary is stored for this scan. The reasoning layer runs
-                      only when a provider key is configured on the backend —
-                      everything else on this page works without it.
-                    </p>
-                  )}
-                </div>
-              </Card>
+              <ExecutiveSummaryCard summary={s.executive_summary} mode={s.mode} />
             </div>
+
+            {s.fix_plan && <FixPlanCard plan={s.fix_plan} />}
 
             {/* Findings */}
             <Card>
@@ -422,20 +437,4 @@ export default function ScanDetailPage() {
       )}
     </>
   );
-}
-
-/**
- * The executive summary arrives as light markdown from the backend.
- * Only bold, code and emphasis are supported, and the input is escaped first —
- * this text originates from a model reasoning over repository content, which is
- * attacker-influenced, so it is never trusted as markup.
- */
-function mdInline(src: string): string {
-  const escaped = src
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;");
-  return escaped
-    .replace(/`([^`]+)`/g, '<code class="font-mono text-[13px] text-fog-100">$1</code>')
-    .replace(/\*\*([^*]+)\*\*/g, '<strong class="font-medium text-fog-100">$1</strong>');
 }

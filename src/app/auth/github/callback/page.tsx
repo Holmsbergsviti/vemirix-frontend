@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { takeReturnTo } from "@/lib/return-to";
 import { useRouter, useSearchParams } from "next/navigation";
 import { LogoMark } from "@/components/ui/logo";
@@ -11,8 +11,15 @@ function CallbackInner() {
   const router = useRouter();
   const params = useSearchParams();
   const [error, setError] = useState<string | null>(null);
+  // A GitHub code can be exchanged once. React runs effects twice in
+  // development, and the second exchange failed and showed an error even
+  // though the first had signed the person in.
+  const started = useRef(false);
 
   useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+
     const code = params.get("code");
     const state = params.get("state");
     const oauthError = params.get("error_description") ?? params.get("error");

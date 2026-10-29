@@ -26,6 +26,31 @@ export const CHANGELOG: ChangelogDay[] = [
         body: "The Agents page now lets you create API keys and connect an AI agent to Vemirix in one step. Your agent can start scans, wait for them, read the findings and then fix the code. Keys can be read-only, expire on a date you pick, and can be revoked at any time.",
       },
       {
+        kind: "new",
+        title: "AI summary and fix plan on the scan page",
+        body: "Deep scans now show the AI's plain-language summary (top risks, what to fix before the next deploy, what is done well) and an ordered fix plan with how to check each fix, right on the scan page. Before, they only appeared in the PDF.",
+      },
+      {
+        kind: "improved",
+        title: "Scan pages follow a running scan",
+        body: "Open a scan while it is still running and the page now updates by itself and shows the findings when it finishes. You can cancel it from there too.",
+      },
+      {
+        kind: "fixed",
+        title: "PDF download works after a long break",
+        body: "Downloading a report from a tab left open for more than half an hour failed with a sign-in error. It now renews your session first, and the file downloads with a proper name instead of opening a pop-up that browsers could block.",
+      },
+      {
+        kind: "improved",
+        title: "Connecting repositories",
+        body: "The repository picker now marks the ones already connected, closes with Escape, and can load more than the first 50 repositories from GitHub. Detaching a repository asks first.",
+      },
+      {
+        kind: "fixed",
+        title: "Phone layout fixes",
+        body: "The repository page, domain verification and the docs page no longer scroll sideways on a phone, and the scan controls wrap onto a second line.",
+      },
+      {
         kind: "improved",
         title: "Stricter browser security for the dashboard",
         body: "Vemirix now tells your browser to only run its own code, only talk to the Vemirix API, and never load inside another site's frame. Dashboard pages are kept out of search engines, and each page has its own tab title.",

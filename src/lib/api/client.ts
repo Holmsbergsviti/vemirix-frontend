@@ -19,8 +19,6 @@ interface RequestOptions {
   /** Skip the Authorization header (login, register, refresh, health). */
   anonymous?: boolean;
   signal?: AbortSignal;
-  /** Do not follow redirects — used by the PDF report endpoint. */
-  raw?: boolean;
 }
 
 /**
@@ -111,30 +109,34 @@ async function send(path: string, opts: RequestOptions): Promise<Response> {
     headers,
     body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
     signal: opts.signal,
-    redirect: opts.raw ? "manual" : "follow",
   });
+}
+
+/**
+ * Send a request, refreshing the access token once on a 401 and replaying it.
+ * Throws when the session cannot be renewed; returns any other response as is.
+ */
+async function sendAuthorized(path: string, opts: RequestOptions): Promise<Response> {
+  const res = await send(path, opts);
+  if (res.status !== 401 || opts.anonymous) return res;
+
+  const refreshed = await refreshTokens();
+  if (refreshed) return send(path, opts);
+
+  tokenStore.clear();
+  // Without this the shell kept rendering the user it loaded earlier, so
+  // the app looked signed in while every request failed.
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
+  }
+  throw new ApiError(401, "Your session has expired. Please sign in again.");
 }
 
 export async function request<T>(
   path: string,
   opts: RequestOptions = {},
 ): Promise<T> {
-  let res = await send(path, opts);
-
-  if (res.status === 401 && !opts.anonymous) {
-    const refreshed = await refreshTokens();
-    if (refreshed) {
-      res = await send(path, opts);
-    } else {
-      tokenStore.clear();
-      // Without this the shell kept rendering the user it loaded earlier, so
-      // the app looked signed in while every request failed.
-      if (typeof window !== "undefined") {
-        window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
-      }
-      throw new ApiError(401, "Your session has expired. Please sign in again.");
-    }
-  }
+  const res = await sendAuthorized(path, opts);
 
   if (!res.ok) throw await readError(res);
 
@@ -154,10 +156,9 @@ export async function request<T>(
  * the bearer token and handing back an object URL the browser can open.
  */
 export async function fetchReportUrl(scanId: string): Promise<string> {
-  const token = tokenStore.getAccess();
-  const res = await fetch(`${API_V1}/scans/${scanId}/report`, {
-    headers: token ? { Authorization: `Bearer ${token}` } : undefined,
-  });
+  // Through the same refresh path as every other call: the access token
+  // lives 30 minutes, and a report is often downloaded from a tab left open.
+  const res = await sendAuthorized(`/scans/${scanId}/report`, {});
   if (!res.ok) throw await readError(res);
 
   const blob = await res.blob();

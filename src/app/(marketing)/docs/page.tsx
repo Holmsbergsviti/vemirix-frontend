@@ -116,7 +116,7 @@ export default function DocsPage() {
           <p className="text-[12px] font-semibold uppercase tracking-wider text-fog-500">
             Base URL
           </p>
-          <code className="mt-1 block font-mono text-[13.5px] text-fog-100">
+          <code className="mt-1 block break-all font-mono text-[13.5px] text-fog-100">
             https://your-api.example.com/api/v1
           </code>
         </div>
@@ -124,7 +124,7 @@ export default function DocsPage() {
           <p className="text-[12px] font-semibold uppercase tracking-wider text-fog-500">
             Authentication
           </p>
-          <code className="mt-1 block font-mono text-[13.5px] text-fog-100">
+          <code className="mt-1 block break-all font-mono text-[13.5px] text-fog-100">
             Authorization: Bearer &lt;access_token&gt;
           </code>
         </div>
@@ -147,13 +147,13 @@ export default function DocsPage() {
                     key={e.method + e.path}
                     className="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-baseline sm:gap-4"
                   >
-                    <div className="flex shrink-0 items-baseline gap-3">
+                    <div className="flex min-w-0 items-baseline gap-3">
                       <span
                         className={`w-[52px] font-mono text-[11.5px] font-semibold ${METHOD_TONE[e.method]}`}
                       >
                         {e.method}
                       </span>
-                      <code className="font-mono text-[13px] text-fog-100">
+                      <code className="min-w-0 break-all font-mono text-[13px] text-fog-100">
                         {e.path}
                       </code>
                     </div>
@@ -233,10 +233,12 @@ curl -s "$API/scans/$SCAN/findings" -H "Authorization: Bearer $TOKEN" | jq`}
 
       <p className="mt-12 flex items-start gap-2.5 rounded-[var(--radius-card)] border border-ink-750 bg-ink-900 p-4 text-[13.5px] leading-relaxed text-fog-400">
         <Icon.File width={16} height={16} className="mt-0.5 shrink-0 text-iris-400" />
-        Interactive OpenAPI docs are served by the backend at{" "}
-        <code className="font-mono text-fog-200">/docs</code> when{" "}
-        <code className="font-mono text-fog-200">APP_ENV=development</code>. They
-        are disabled in production by design.
+        <span className="min-w-0 break-words">
+          Interactive OpenAPI docs are served by the backend at{" "}
+          <code className="font-mono text-fog-200">/docs</code> when{" "}
+          <code className="font-mono text-fog-200">APP_ENV=development</code>. They
+          are disabled in production by design.
+        </span>
       </p>
     </div>
   );

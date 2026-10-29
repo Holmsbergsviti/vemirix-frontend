@@ -288,6 +288,39 @@ export interface ScanJob {
   finished_at: string | null;
   error_message: string | null;
   created_at: string;
+  /**
+   * The AI layer's summary of the scan; `null` when no AI ran (quick and
+   * standard modes, or no provider) or the stored value could not be parsed.
+   * Optional because older API versions do not send it.
+   */
+  executive_summary?: ExecutiveSummary | null;
+  /** The AI layer's ordered remediation plan; same rules as the summary. */
+  fix_plan?: FixPlan | null;
+}
+
+/** `app/ai/providers/schemas.py :: ExecSummaryOutput`. */
+export interface ExecutiveSummary {
+  overview: string;
+  top_risks: string[];
+  immediate_actions: string[];
+  positive_notes: string[];
+}
+
+export type FixPriority = "immediate" | "short_term" | "long_term";
+
+export interface FixPlanStep {
+  order: number;
+  title: string;
+  finding_titles: string[];
+  action: string;
+  verification: string;
+  priority: FixPriority;
+}
+
+/** `app/ai/providers/schemas.py :: FixPlanOutput`. */
+export interface FixPlan {
+  summary: string;
+  steps: FixPlanStep[];
 }
 
 /**

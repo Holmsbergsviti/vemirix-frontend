@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Logo } from "@/components/ui/logo";
 import { Icon } from "@/components/ui/icons";
@@ -106,7 +106,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             aria-label="Open navigation"
             onClick={() => setMobileOpen(true)}
           >
-            <Icon.Sliders />
+            <Icon.Menu />
           </Button>
           <Logo href="/app" />
         </div>
@@ -161,6 +161,8 @@ function DemoBanner() {
 
 function WorkspaceSwitcher() {
   const { workspaces, workspace, selectWorkspace } = useSession();
+  const pathname = usePathname();
+  const router = useRouter();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -216,8 +218,14 @@ function WorkspaceSwitcher() {
                 role="option"
                 aria-selected={w.id === workspace.id}
                 onClick={() => {
+                  const changed = w.id !== workspace.id;
                   selectWorkspace(w.id);
                   setOpen(false);
+                  // A repository or scan page belongs to the workspace just
+                  // left; staying on it would only show "not found".
+                  if (changed && /^\/app\/(repos|scans)\/[^/]+/.test(pathname)) {
+                    router.push("/app");
+                  }
                 }}
                 className="flex w-full items-center gap-2 px-3 py-2 text-left text-[13px] text-fog-200 transition-colors hover:bg-ink-750"
               >
@@ -306,7 +314,7 @@ export function PageHeader({
           )}
           {meta && <div className="mt-3 flex flex-wrap items-center gap-2">{meta}</div>}
         </div>
-        {action && <div className="shrink-0">{action}</div>}
+        {action && <div className="min-w-0 max-w-full">{action}</div>}
       </div>
     </div>
   );

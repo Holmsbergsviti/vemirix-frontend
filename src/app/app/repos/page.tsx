@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { PageHeader } from "@/components/app/shell";
 import { RiskBar } from "@/components/app/risk-gauge";
@@ -19,7 +19,7 @@ import { useSession } from "@/lib/session";
 import { useAsync } from "@/lib/use-async";
 import { api } from "@/lib/api/endpoints";
 import { relativeTime } from "@/lib/format";
-import { GITHUB_REAUTH, type GithubRepo } from "@/lib/api/types";
+import { ApiError, GITHUB_REAUTH, type GithubRepo } from "@/lib/api/types";
 import { rememberReturnTo } from "@/lib/return-to";
 
 export default function ReposPage() {
@@ -142,6 +142,7 @@ export default function ReposPage() {
       {connectOpen && wsId && (
         <ConnectDialog
           workspaceId={wsId}
+          attached={new Set((repos.data ?? []).map((r) => r.github_repo_id))}
           onClose={() => setConnectOpen(false)}
           onAttached={() => {
             setConnectOpen(false);
@@ -191,12 +192,18 @@ function RepoRisk({
 
 // ── Connect dialog ─────────────────────────────────────────────────────────
 
+/** GitHub's page size for the repository list. */
+const GITHUB_PAGE = 50;
+
 function ConnectDialog({
   workspaceId,
+  attached,
   onClose,
   onAttached,
 }: {
   workspaceId: string;
+  /** GitHub ids of repositories already in this workspace. */
+  attached: Set<number>;
   onClose: () => void;
   onAttached: () => void;
 }) {
@@ -204,9 +211,43 @@ function ConnectDialog({
   const [query, setQuery] = useState("");
   const [attaching, setAttaching] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [errorCode, setErrorCode] = useState<string | null>(null);
 
-  const available = useAsync(() => api.github.repos(), []);
+  const available = useAsync(() => api.github.repos(1, GITHUB_PAGE), []);
   const [reconnecting, setReconnecting] = useState(false);
+
+  // Further pages of the GitHub list. Only the first page used to be read,
+  // so anyone with more than 50 repositories could not find the rest.
+  const [more, setMore] = useState<GithubRepo[]>([]);
+  const [page, setPage] = useState(1);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [lastFetched, setLastFetched] = useState(0);
+  // A full page means GitHub may have another one.
+  const lastPageFull =
+    (page === 1 ? (available.data?.length ?? 0) : lastFetched) === GITHUB_PAGE;
+
+  async function loadMore() {
+    setLoadingMore(true);
+    setError(null);
+    try {
+      const next = await api.github.repos(page + 1, GITHUB_PAGE);
+      setMore((m) => [...m, ...next]);
+      setPage((p) => p + 1);
+      setLastFetched(next.length);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not load more repositories");
+    } finally {
+      setLoadingMore(false);
+    }
+  }
+
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape") onClose();
+    }
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [onClose]);
 
   // Your Vemirix session is fine; only the GitHub grant lapsed. Go through
   // GitHub again and come back here rather than to the dashboard.
@@ -222,7 +263,12 @@ function ConnectDialog({
   }
 
   const filtered = useMemo(() => {
-    const list = available.data ?? [];
+    const seen = new Set<number>();
+    const list = [...(available.data ?? []), ...more].filter((r) => {
+      if (seen.has(r.id)) return false;
+      seen.add(r.id);
+      return true;
+    });
     if (!query.trim()) return list;
     const q = query.toLowerCase();
     return list.filter(
@@ -230,17 +276,19 @@ function ConnectDialog({
         r.full_name.toLowerCase().includes(q) ||
         (r.description ?? "").toLowerCase().includes(q),
     );
-  }, [available.data, query]);
+  }, [available.data, more, query]);
 
   async function attach(gh: GithubRepo) {
     setAttaching(gh.id);
     setError(null);
+    setErrorCode(null);
     try {
       const repo = await api.repos.attach(workspaceId, gh);
       onAttached();
       router.push(`/app/repos/${repo.id}`);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not attach that repository");
+      setErrorCode(e instanceof ApiError ? e.code : null);
       setAttaching(null);
     }
   }
@@ -328,23 +376,52 @@ function ConnectDialog({
                         </p>
                       )}
                     </div>
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      loading={attaching === r.id}
-                      onClick={() => void attach(r)}
-                    >
-                      Attach
-                    </Button>
+                    {attached.has(r.id) ? (
+                      <Chip>
+                        <Icon.Check width={11} height={11} />
+                        Attached
+                      </Chip>
+                    ) : (
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        loading={attaching === r.id}
+                        onClick={() => void attach(r)}
+                      >
+                        Attach
+                      </Button>
+                    )}
                   </li>
                 ))}
               </ul>
             )}
+            {!available.loading && !available.error && lastPageFull && (
+              <div className="border-t border-ink-850 p-4 text-center">
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  loading={loadingMore}
+                  onClick={() => void loadMore()}
+                >
+                  Load more from GitHub
+                </Button>
+              </div>
+            )}
           </div>
 
           {error && (
-            <div className="border-t border-ink-750 p-4">
+            <div className="space-y-3 border-t border-ink-750 p-4">
               <ErrorNote>{error}</ErrorNote>
+              {errorCode === GITHUB_REAUTH && (
+                <Button
+                  size="sm"
+                  loading={reconnecting}
+                  onClick={() => void reconnectGithub()}
+                >
+                  <Icon.Github width={15} height={15} />
+                  Reconnect GitHub
+                </Button>
+              )}
             </div>
           )}
         </div>
