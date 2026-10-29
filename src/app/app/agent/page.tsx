@@ -79,13 +79,19 @@ function snippet(client: Client, key: string): { lang: string; code: string; not
 
 const MCP_TOOLS = [
   { name: "list_repos", desc: "The repositories connected to this workspace." },
-  { name: "start_scan", desc: "Queue a scan of a repository, branch or pull request.", scan: true },
+  { name: "start_scan", desc: "Queue a scan of a repository, branch or pull request.", scope: "scan" },
   { name: "get_scan", desc: "Status, risk score and counts; can wait for the scan to finish." },
   { name: "get_scan_summary", desc: "The ten worst findings, counts by type, and the AI summary." },
   { name: "list_findings", desc: "Findings, most severe first, filtered by severity, type or path." },
   { name: "get_finding", desc: "One finding in full: evidence, fix, CVE and the AI verdict." },
   { name: "list_scans", desc: "Recent scans, to reuse results without scanning again." },
-  { name: "cancel_scan", desc: "Stop a queued or running scan.", scan: true },
+  { name: "cancel_scan", desc: "Stop a queued or running scan.", scope: "scan" },
+  {
+    name: "dismiss_finding",
+    desc: "Mark a finding a false positive or accepted risk, with a reason your team can review.",
+    scope: "triage",
+  },
+  { name: "restore_finding", desc: "Count a dismissed finding again.", scope: "triage" },
 ];
 
 const TRIAGE_TOOLS = [
@@ -189,7 +195,7 @@ export default function AgentPage() {
                     {t.name}
                   </code>
                   <p className="min-w-0 flex-1 text-[13px] leading-relaxed text-fog-400">{t.desc}</p>
-                  {t.scan && <Chip tone="iris">scan</Chip>}
+                  {t.scope && <Chip tone="iris">{t.scope}</Chip>}
                 </li>
               ))}
             </ul>

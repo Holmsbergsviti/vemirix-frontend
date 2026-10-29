@@ -122,7 +122,7 @@ function KeyRow({
       </div>
       <div className="flex gap-1">
         {k.scopes.map((s) => (
-          <Chip key={s} tone={s === "scan" ? "iris" : "neutral"}>
+          <Chip key={s} tone={s === "read" ? "neutral" : "iris"}>
             {s}
           </Chip>
         ))}
@@ -148,6 +148,7 @@ export function ApiKeysCard({
 
   const [name, setName] = useState("");
   const [canScan, setCanScan] = useState(true);
+  const [canTriage, setCanTriage] = useState(false);
   const [expiry, setExpiry] = useState("90");
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -159,7 +160,9 @@ export function ApiKeysCard({
     setCreating(true);
     setError(null);
     try {
-      const scopes: ApiKeyScope[] = canScan ? ["read", "scan"] : ["read"];
+      const scopes: ApiKeyScope[] = ["read"];
+      if (canScan) scopes.push("scan");
+      if (canTriage) scopes.push("triage");
       const days = EXPIRY_OPTIONS.find((o) => o.value === expiry)?.days ?? 90;
       const result = await apiKeys.create(workspaceId, { name: value, scopes, expires_in_days: days });
       setName("");
@@ -249,6 +252,20 @@ export function ApiKeysCard({
             Can start and cancel scans
             <span className="block text-[12.5px] text-fog-500">
               Off: the key can only read repositories, scans and findings.
+            </span>
+          </span>
+        </label>
+        <label className="flex cursor-pointer items-start gap-2.5 text-[13px] text-fog-300">
+          <input
+            type="checkbox"
+            checked={canTriage}
+            onChange={(e) => setCanTriage(e.target.checked)}
+            className="mt-0.5 size-4 accent-[var(--color-iris-500)]"
+          />
+          <span>
+            Can dismiss and restore findings
+            <span className="block text-[12.5px] text-fog-500">
+              The agent must give a reason, and its dismissals show its key&apos;s name so you can review and undo them.
             </span>
           </span>
         </label>
