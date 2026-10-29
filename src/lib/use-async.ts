@@ -18,6 +18,8 @@ interface AsyncState<T> {
   errorCode: string | null;
   loading: boolean;
   reload: () => void;
+  /** Replace the data in place, e.g. with what a mutation returned. */
+  mutate: (update: (prev: T | null) => T | null) => void;
 }
 
 export function useAsync<T>(
@@ -68,6 +70,7 @@ export function useAsync<T>(
   }, [...deps, enabled, nonce]);
 
   const reload = useCallback(() => setNonce((n) => n + 1), []);
+  const mutate = useCallback((update: (prev: T | null) => T | null) => setData(update), []);
 
-  return { data, error, errorCode, loading, reload };
+  return { data, error, errorCode, loading, reload, mutate };
 }

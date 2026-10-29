@@ -18,6 +18,21 @@ export interface ChangelogDay {
 
 export const CHANGELOG: ChangelogDay[] = [
   {
+    date: "2026-10-29",
+    changes: [
+      {
+        kind: "new",
+        title: "Sign out everywhere",
+        body: "Settings has a new Sign out everywhere button that ends your Vemirix session on every browser and device at once. Signing out now also ends the session on the server, not just in your browser.",
+      },
+      {
+        kind: "new",
+        title: "Dismiss a finding",
+        body: "Open a finding and press Dismiss to mark it a false positive or an accepted risk, with an optional reason for your team. It leaves the score straight away, and later scans of that repository leave it out too. Changed your mind? Count it again from the finding, or stop dismissing it from the repository page.",
+      },
+    ],
+  },
+  {
     date: "2026-10-28",
     changes: [
       {

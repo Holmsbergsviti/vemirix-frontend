@@ -31,7 +31,8 @@ interface SessionValue {
   selectWorkspace: (id: string) => void;
   status: "loading" | "authenticated" | "anonymous";
   error: string | null;
-  signOut: () => Promise<void>;
+  /** Sign out; `everywhere` also ends every other device's session. */
+  signOut: (options?: { everywhere?: boolean }) => Promise<void>;
   refresh: () => Promise<void>;
 }
 
@@ -111,9 +112,10 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  const signOut = useCallback(async () => {
+  const signOut = useCallback(async (options: { everywhere?: boolean } = {}) => {
     const leavingDemo = isTabDemo();
-    await api.auth.logout();
+    if (options.everywhere && !leavingDemo) await api.auth.logoutAll();
+    else await api.auth.logout();
     if (leavingDemo) {
       // A full load, so the guard never sees an anonymous session and bounces
       // the visitor to the sign-in page instead.

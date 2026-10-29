@@ -26,7 +26,13 @@ import { useAsync } from "@/lib/use-async";
 import { api } from "@/lib/api/endpoints";
 import { absoluteTime, duration, relativeTime, shortSha } from "@/lib/format";
 import { CATEGORY_LABELS, SEVERITY_ORDER } from "@/lib/severity";
-import { TERMINAL_STATUSES, type Category, type Severity } from "@/lib/api/types";
+import {
+  TERMINAL_STATUSES,
+  type Category,
+  type DismissKind,
+  type FindingChange,
+  type Severity,
+} from "@/lib/api/types";
 
 type SeverityFilter = Severity | "all";
 type SortKey = "severity" | "confidence" | "file";
@@ -40,7 +46,8 @@ export default function ScanDetailPage() {
   const [sort, setSort] = useState<SortKey>("severity");
   const [query, setQuery] = useState("");
   const [showRuledOut, setShowRuledOut] = useState(false);
-  const [openIndex, setOpenIndex] = useState<number | null>(null);
+  // By id, not position: a dismissal re-sorts the list under the open drawer.
+  const [openId, setOpenId] = useState<string | null>(null);
   const [downloading, setDownloading] = useState(false);
   const [downloadError, setDownloadError] = useState<string | null>(null);
   const [cancelling, setCancelling] = useState(false);
@@ -127,22 +134,45 @@ export default function ScanDetailPage() {
     return list;
   }, [findings.data, ruledOut, showRuledOut, severity, category, query, sort]);
 
-  // Closing a filter must not leave the drawer pointing at a row that is gone.
-  useEffect(() => {
-    setOpenIndex(null);
-  }, [severity, category, query, sort, showRuledOut]);
+  // A filter that hides the open finding closes the drawer: it is derived.
+  const openIndex = openId === null ? -1 : visible.findIndex((f) => f.id === openId);
 
   const navigate = useCallback(
     (delta: 1 | -1) => {
-      setOpenIndex((i) => {
-        if (i === null) return null;
-        const next = i + delta;
-        if (next < 0 || next >= visible.length) return i;
-        return next;
+      setOpenId((id) => {
+        const i = visible.findIndex((f) => f.id === id);
+        if (i < 0) return id;
+        return visible[i + delta]?.id ?? id;
       });
     },
-    [visible.length],
+    [visible],
   );
+
+  /** Put a changed finding and the rescored scan in place, without a refetch. */
+  const applyChange = useCallback(
+    (change: FindingChange) => {
+      allFindings.mutate((list) =>
+        list ? list.map((f) => (f.id === change.finding.id ? change.finding : f)) : list,
+      );
+      scan.mutate((prev) => ({ ...prev, ...change.scan }));
+    },
+    [allFindings, scan],
+  );
+
+  const dismissOpen = useCallback(
+    async (kind: DismissKind, reason: string) => {
+      if (!openId) return;
+      applyChange(await api.scans.dismiss(scanId, openId, kind, reason));
+      // Keep it on screen, now under "left out", so it can be undone.
+      setShowRuledOut(true);
+    },
+    [openId, scanId, applyChange],
+  );
+
+  const restoreOpen = useCallback(async () => {
+    if (!openId) return;
+    applyChange(await api.scans.undismiss(scanId, openId));
+  }, [openId, scanId, applyChange]);
 
   async function cancelScan() {
     setCancelling(true);
@@ -367,7 +397,7 @@ export default function ScanDetailPage() {
                   <Icon.Sparkles width={13} height={13} className="text-iris-400" />
                   <span>
                     {ruledOut.length} {ruledOut.length === 1 ? "finding was" : "findings were"} left
-                    out of the score after a second look.
+                    out of the score: dismissed by your team or ruled out by AI triage.
                   </span>
                   <button
                     onClick={() => setShowRuledOut((v) => !v)}
@@ -407,12 +437,12 @@ export default function ScanDetailPage() {
                 </div>
               ) : (
                 <ul className="divide-y divide-ink-850">
-                  {visible.map((f, i) => (
+                  {visible.map((f) => (
                     <FindingRow
                       key={f.id}
                       finding={f}
-                      active={openIndex === i}
-                      onOpen={() => setOpenIndex(i)}
+                      active={openId === f.id}
+                      onOpen={() => setOpenId(f.id)}
                     />
                   ))}
                 </ul>
@@ -427,12 +457,14 @@ export default function ScanDetailPage() {
         )}
       </div>
 
-      {openIndex !== null && visible[openIndex] && (
+      {openIndex >= 0 && (
         <FindingDrawer
           finding={visible[openIndex]}
           position={{ index: openIndex, total: visible.length }}
-          onClose={() => setOpenIndex(null)}
+          onClose={() => setOpenId(null)}
           onNavigate={navigate}
+          onDismiss={dismissOpen}
+          onRestore={restoreOpen}
         />
       )}
     </>
