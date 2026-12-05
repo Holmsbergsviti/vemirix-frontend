@@ -1,215 +1,141 @@
-# Vemirix — Web
+# Vemirix
 
-The web surface for [Vemirix](https://github.com/Holmsbergsviti/vemirix-backend):
-a marketing site and the product dashboard, in one Next.js app.
+**Security findings your team will actually act on.**
 
-> **Status:** v1. Marketing pages, auth, workspaces, repository linking, scan
-> runs with live polling, findings triage, AI usage and settings — all typed
-> against the backend's `/api/v1` contract, with a demo mode that runs the whole
-> thing without a backend.
+Vemirix scans your GitHub repositories for leaked secrets, vulnerable
+dependencies and exploitable code, then hands you one risk score, a short list
+of what matters, and an AI agent's reasoning for each item. No agent to
+install, no wall of alerts to wade through.
+
+![Vemirix dashboard: workspace risk score, open critical findings and risk over time](docs/assets/dashboard-overview.png)
+
+<p align="center">
+  <a href="https://github.com/Holmsbergsviti/vemirix-backend/blob/main/docs/assets/vemirix-sample-report.pdf"><b>See a sample PDF report</b></a>
+  ·
+  <a href="#try-it-in-a-minute"><b>Try the demo locally</b></a>
+  ·
+  <a href="#for-ai-agents"><b>Connect your AI agent</b></a>
+</p>
 
 ---
 
-## Quickstart
+## The problem
+
+Most security scanners optimise for volume. They flag everything, label most
+of it "high", and leave developers to work out which three of four hundred
+alerts are real. The dashboard gets muted, and the one finding that mattered
+goes with it.
+
+Vemirix is built the other way round: **precision first**. Every finding is
+deduplicated, ranked by how exploitable it is in *your* code, and carries the
+evidence for its own severity.
+
+## What you get
+
+**One number for "how exposed are we?"**
+A deterministic 0–100 risk score per repository, weighted by severity and
+confidence, with diminishing returns so twenty minor issues never outrank one
+live credential. Track it across the whole workspace with a *Risk over time*
+chart that shows whether critical and high findings are going down.
+
+**An AI agent that does the first pass of triage.**
+In deep mode, Vemirix's triage agent reads the code around each static-analysis
+finding and rules it *exploitable*, *needs review* or *not exploitable*, with a
+written reason. It also hunts for flaws that rules can't judge. Its answers are
+checked before they count: it must quote a real line of your code, it can't
+dismiss anything without showing why, and a dismissed finding stays visible so
+you can overrule it.
+
+**A fix plan, not just a list.**
+Each finding explains why it matters in this codebase and what to do about it.
+Deep scans add an executive summary and an ordered fix plan with verification
+steps. Export everything as a clean, branded **PDF report** for your team,
+auditors or customers.
+
+**Coverage where breaches actually start.**
+
+| | |
+|---|---|
+| **Secrets** | API keys, tokens and passwords, found by provider patterns and entropy. Values are masked before they are stored or shown to any AI model. |
+| **Git history** | Credentials that were "deleted" but still sit in an old commit, readable by every clone and fork. |
+| **Dependencies** | Known vulnerabilities from the OSV database across PyPI, npm, Go, RubyGems, Maven, Packagist, crates.io and NuGet, with the upgrade that fixes each one. |
+| **Code (SAST)** | Python, JavaScript/TypeScript, Go, Java, Ruby, PHP and C#: SQL and command injection, SSRF, path traversal, XSS, unsafe deserialization, weak crypto and more, followed across files from the request handler to the line that misuses it. |
+| **Your live site** | Once you prove you own the domain, a passive check of what your deployment really serves: security headers, cookies, TLS and files that should not be public. |
+
+**A scan for every moment.**
+
+| Mode | When to use it |
+|---|---|
+| **Quick** | Seconds. Secrets and vulnerable dependencies before a demo or release. |
+| **Standard** | Every scanner, including git history and your deployed site. No AI cost. |
+| **Deep** | Standard plus the AI triage agent, explanations and a fix plan. |
+| **Pull request** | Only the problems a branch *introduces* against its base. A fast gate for code review. |
+
+**Built for teams.**
+Workspaces with owners, admins and members, invite links, any-branch scans,
+scan history, finding dismissal with a reason (false positive or accepted
+risk), and AI usage metering so spend never surprises you.
+
+## For AI agents
+
+Vemirix plugs straight into the tools your developers already use. Add it to
+**claude.ai or Claude Desktop** as a custom connector: sign in, pick a
+workspace and what the agent may do, done. No key to copy.
+
+Claude Code, Cursor and any other MCP client can connect with a scoped,
+revocable workspace API key:
+
+```bash
+claude mcp add --transport http vemirix https://<api-host>/mcp --header "Authorization: Bearer vmx_..."
+```
+
+Your agent can then run a scan, read the findings and fix the code in the same
+session. CI jobs use the same key over a small REST API. Details:
+[docs/agents.md](https://github.com/Holmsbergsviti/vemirix-backend/blob/main/docs/agents.md).
+
+## Safe by design
+
+- **Read-only and defensive.** Vemirix reads the repositories you grant and
+  never runs exploits against them. Repos are cloned into a temporary directory
+  that is deleted when the scan ends.
+- **Secrets stay secret.** Credential values are masked before storage and
+  before any AI model sees them.
+- **Live-site checks need proof of ownership.** Nothing touches a domain until
+  your workspace has verified it.
+- **AI output is treated as untrusted.** It is rendered as plain text, and the
+  triage agent's claims are verified against your actual code.
+- **Quality is measured, not promised.** Every scanner change is gated by a
+  labelled benchmark in CI, so a release can't quietly get noisier or miss more.
+
+## Try it in a minute
+
+You don't need a backend to see the product. The web app ships with a full
+demo mode:
 
 ```bash
 npm install
 npm run dev          # http://localhost:3000
 ```
 
-That is the whole setup. With no `.env` file the app runs in **demo mode** —
-every screen is served from fixtures in `src/lib/api/mock.ts`, including a scan
-that walks pending → running → completed so the polling UI is exercised for
-real. A banner across the dashboard says so, and nothing touches the network.
+Every screen runs from built-in sample data, including a scan that goes from
+queued to finished live. Click **Explore the live demo** on the landing page.
 
-### Pointing it at a real backend
+---
+
+## For developers
+
+This repo is the Vemirix web app: the marketing site and the product dashboard
+(Next.js 15, React 19, Tailwind 4). The API, scanners and AI agent live in
+[`vemirix-backend`](https://github.com/Holmsbergsviti/vemirix-backend).
+
+| Read | For |
+|---|---|
+| [docs/development.md](docs/development.md) | Setup, connecting a real backend, how the UI maps to the API, layout, design notes, deployment |
+| [AGENTS.md](AGENTS.md) | Rules for AI coding agents working in this repo |
 
 ```bash
-cp .env.example .env.local
+npm run lint && npm run typecheck && npm test && npm run build   # what CI runs
 ```
-
-```ini
-NEXT_PUBLIC_API_BASE_URL=http://localhost:8000   # no /api/v1 suffix
-NEXT_PUBLIC_DEMO_MODE=false                      # must be exactly "false"
-NEXT_PUBLIC_SITE_URL=http://localhost:3000
-```
-
-The backend already allows `http://localhost:3000` in `CORS_ORIGINS`, so nothing
-needs changing on that side for local development. For a deployed frontend, add
-its origin to `CORS_ORIGINS` and set `FRONTEND_URL` in the backend's environment.
-
----
-
-## How this maps to the API
-
-Every call the UI makes corresponds to an endpoint in the backend. The types
-here were derived from the Pydantic `*Out` models in
-`vemirix-backend/app/api/v1/` — **not** from the prose docs, which had drifted.
-Where the two disagreed the code won, and `docs/api.md` was corrected in the
-same pass. The differences are worth knowing if you have older code around:
-
-| Old doc said | Actually |
-|---|---|
-| statuses `pending` → `completed` | `queued` → `running` → `succeeded` \| `failed` \| `cancelled` |
-| `/auth/login` returns a token pair | returns `{ user, tokens, is_new }` |
-| `/auth/github/authorize` redirects | returns `{ url, state }` as JSON — the client navigates |
-| repo field `private` | `is_private` on the response, `private` in the attach body |
-| GitHub repos have `owner.login` | no owner object; split it out of `full_name` |
-| usage has `by_provider` + cost | flat `by_task` list; no cost field exists |
-| scan history = the full scan | a reduced shape without `repo_id`, `mode` or durations |
-
-The mapping lives in three files and nowhere else:
-
-| File | Responsibility |
-|---|---|
-| `src/lib/api/types.ts` | Wire types, mirroring the SQLAlchemy models and the documented response shapes. **Change this first when the backend changes** — everything else is typed off it, so `tsc` will point at each screen that needs updating. |
-| `src/lib/api/client.ts` | Fetch wrapper: `/api/v1` prefix, bearer token, one silent refresh on a 401, `{ detail }` → typed `ApiError`. |
-| `src/lib/api/endpoints.ts` | One function per endpoint. Also the demo-mode switch — each function either calls the network or answers from fixtures. |
-
-Auth uses the JWT pair the backend issues. The access token is held in
-`localStorage` and refreshed silently; `src/lib/api/tokens.ts` documents that
-trade-off and what would be needed to move to httpOnly cookies.
-
----
-
-## Layout
-
-```
-src/
-├── app/
-│   ├── (marketing)/          landing · how-it-works · pricing · security · docs
-│   ├── login, register       email/password + GitHub OAuth entry
-│   ├── auth/github/callback  OAuth code exchange
-│   └── app/                  the dashboard (client-rendered, auth-guarded)
-│       ├── page.tsx              workspace overview
-│       ├── repos/                list · attach from GitHub · detail + scan history
-│       ├── scans/[scanId]/       risk score · summary · findings triage
-│       ├── agent/                Phase v3 surface (see below)
-│       ├── usage/                AI token spend
-│       └── settings/             profile · members · connection
-├── components/
-│   ├── ui/                   button, card, chips, fields, icons, logo
-│   ├── marketing/            nav, footer, hero preview, auth shell
-│   └── app/                  shell, risk gauge, severity bar, finding drawer
-└── lib/
-    ├── api/                  types · client · endpoints · fixtures · tokens
-    ├── session.tsx           user + workspaces context
-    ├── severity.ts           the single source of truth for severity colour
-    └── use-async.ts          minimal data-loading hook
-```
-
-Marketing pages are static. The `/app` subtree is client-rendered, because the
-backend authenticates with a bearer token in the browser — there is no server
-session to read and nothing useful to prerender behind the guard.
-
----
-
-## Design notes
-
-**Severity colour means one thing.** It is defined once in `src/lib/severity.ts`
-and never chosen inline. Every severity also carries a filled dot and a text
-label, so the signal survives greyscale and colour-vision deficiency — severity
-is exactly the thing a user must not misread.
-
-**`riskLabel()` mirrors `app/ai/risk_score.py::_label` exactly.** If the
-backend's bands change, change them here in the same commit.
-
-**`ScanJob` and `ScanJobSummary` are separate types.** The backend has two
-different `ScanJobOut` classes under the same name — the full one in `scans.py`
-and a reduced one in `repos.py` that omits `repo_id`, `mode` and the timestamps.
-Modelling them separately, rather than making fields optional, means a component
-cannot read a duration from an endpoint that never sends one.
-
-**Security headers live in `next.config.ts`.** A CSP limits scripts to this
-origin and network calls to this origin plus `NEXT_PUBLIC_API_BASE_URL`. If you
-add a third-party script, image host or API, add it there or the browser blocks
-it. The API origin is read at build time, like every `NEXT_PUBLIC_*` value.
-
-**Two API-side cleanups are worth making.** `RepoOut` carries no last-scan
-information, so the repository list issues one history request per row — a
-`last_scan` embed would remove that N+1. And the duplicate `ScanJobOut` name
-above invites exactly the bug this codebase just fixed. Both are logged in the
-backend's `ROADMAP.md`.
-
-**The findings drawer, not a route.** Triage is a scanning task — move down a
-list, decide, move on. A drawer preserves the list and your position in it;
-`j`/`k` move between findings, `Esc` closes.
-
-**No data-fetching library.** `useAsync` is ~40 lines. Adding React Query before
-there is a caching problem to solve is weight without payoff — and when that
-problem arrives, it is one file to replace.
-
-**No icon package, no font download.** ~25 hand-drawn 24×24 icons and a system
-font stack, so the build has no network dependency and the stroke weight is
-uniform.
-
----
-
-## Built for the agent, before the agent
-
-Phase v3 of the roadmap turns the AI layer into a tool-using triage agent. Three
-things here are already shaped for it, so wiring it up is additive rather than a
-redesign:
-
-- **`Finding.agent_verdict` / `agent_rationale` / `agent_confidence`** are
-  optional fields in `types.ts`. The findings table renders a verdict chip when
-  they are present and stays silent when they are not — no backend change breaks
-  the current UI.
-- **`/app/agent`** states the tool interface, the guardrails, and reserves the
-  layout the run trace will occupy: plan → act → observe, with the budget spent
-  at each step.
-- **AI output is rendered as plain text.** The executive summary and fix plan
-  arrive as structured JSON (`ScanJob.executive_summary`, `fix_plan`) and are
-  rendered by `components/app/ai-summary.tsx` without `dangerouslySetInnerHTML`.
-  Model output that reasons over repository content is attacker-influenced
-  text; it is never trusted as markup.
-
----
-
-## Commands
-
-```bash
-npm run dev          # dev server
-npm run build        # production build
-npm run start        # serve the production build
-npm run typecheck    # tsc --noEmit
-npm run lint         # eslint (next/core-web-vitals + next/typescript)
-npm test             # vitest: API client, OAuth state check, trend, helpers
-```
-
-## Deployment
-
-### Netlify
-
-Connect the repo in the Netlify dashboard and deploy. `netlify.toml` names the
-build command and the Next.js runtime plugin explicitly, so the deploy does not
-depend on dashboard state (its header comment explains the 404s that happen
-without it). Node is pinned to 22 by `.nvmrc` and `netlify.toml`.
-
-Leaving every `NEXT_PUBLIC_*` variable unset deploys a working public demo off
-the fixtures, with no backend attached — a reasonable thing to put in front of
-people before the API is public. Two variables are still worth setting:
-
-| Variable | Value | Why |
-|---|---|---|
-| `NEXT_PUBLIC_SITE_URL` | your Netlify URL | `metadataBase` for Open Graph tags. Left unset it defaults to `localhost:3000`, so shared links preview against nothing. |
-| `NODE_VERSION` | `22` | Belt and braces alongside `.nvmrc`. |
-
-**The trap:** `NEXT_PUBLIC_*` variables are inlined into the bundle at **build
-time**, not read at runtime. Changing one in the Netlify UI does nothing until
-you trigger a fresh deploy — "Clear cache and deploy site". If a value looks
-stale, that is almost always why.
-
-### Going live against the API
-
-1. Set `NEXT_PUBLIC_API_BASE_URL` to the API's origin — no `/api/v1` suffix.
-2. Set `NEXT_PUBLIC_DEMO_MODE` to exactly `false`.
-3. Redeploy (see the trap above).
-4. On the backend, add the Netlify origin to `CORS_ORIGINS` and set
-   `FRONTEND_URL`. Without step 4 every request fails in the browser with a
-   CORS error while working perfectly from curl — the usual half-hour.
-
-Any Node host works too: `npm run build && npm run start`.
 
 ## License
 
