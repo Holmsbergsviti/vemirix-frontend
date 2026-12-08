@@ -18,6 +18,16 @@ export interface ChangelogDay {
 
 export const CHANGELOG: ChangelogDay[] = [
   {
+    date: "2026-12-08",
+    changes: [
+      {
+        kind: "improved",
+        title: "Catches more injection and access bugs in Python web apps",
+        body: "Scans now find SQL queries that customer input is pasted into piece by piece, pages that show any record to any signed-in user who changes the number in the address, and requests to customer-chosen addresses made through a helper function. Passwords stored with MD5 or SHA-1 are now called out as weak password hashing, and a file served by its numeric ID is no longer reported as path traversal.",
+      },
+    ],
+  },
+  {
     date: "2026-10-29",
     changes: [
       {
