@@ -74,21 +74,51 @@ export const CATEGORY_LABELS: Record<Category, string> = {
   other: "Other",
 };
 
-/** Mirrors `app/ai/risk_score.py :: _label` exactly. */
-export function riskLabel(score: number): RiskLabel {
-  if (score >= 80) return "Critical";
-  if (score >= 60) return "High";
-  if (score >= 40) return "Moderate";
-  if (score >= 20) return "Low";
+/** Open-finding counts as the scan endpoints send them. */
+export interface SeverityCounts {
+  critical_count?: number | null;
+  high_count?: number | null;
+  medium_count?: number | null;
+  low_count?: number | null;
+}
+
+const BAND_ORDER: RiskLabel[] = ["Minimal", "Low", "Moderate", "High", "Critical"];
+
+/** The most a band may say given the worst severity present. */
+function bandCap(counts: SeverityCounts): RiskLabel {
+  if (counts.critical_count) return "Critical";
+  if (counts.high_count) return "High";
+  if (counts.medium_count) return "Moderate";
+  if (counts.low_count) return "Low";
   return "Minimal";
 }
 
-export function riskColor(score: number): string {
-  if (score >= 80) return "var(--color-sev-critical)";
-  if (score >= 60) return "var(--color-sev-high)";
-  if (score >= 40) return "var(--color-sev-medium)";
-  if (score >= 20) return "var(--color-sev-low)";
-  return "var(--color-sev-pass)";
+/**
+ * Mirrors `app/ai/risk_score.py :: band_for_score` exactly: the score's band,
+ * capped at the worst severity when counts are known, so six highs scoring 91
+ * read "High", not "Critical" over "0 critical". Only the label is capped.
+ */
+export function riskLabel(score: number, counts?: SeverityCounts | null): RiskLabel {
+  let band: RiskLabel = "Minimal";
+  if (score >= 80) band = "Critical";
+  else if (score >= 60) band = "High";
+  else if (score >= 40) band = "Moderate";
+  else if (score >= 20) band = "Low";
+  if (!counts) return band;
+  const cap = bandCap(counts);
+  return BAND_ORDER.indexOf(band) <= BAND_ORDER.indexOf(cap) ? band : cap;
+}
+
+const BAND_COLOR: Record<RiskLabel, string> = {
+  Critical: "var(--color-sev-critical)",
+  High: "var(--color-sev-high)",
+  Moderate: "var(--color-sev-medium)",
+  Low: "var(--color-sev-low)",
+  Minimal: "var(--color-sev-pass)",
+};
+
+export function riskColor(score: number, counts?: SeverityCounts | null): string {
+  return BAND_COLOR[riskLabel(score, counts)];
 }
 
 /**

@@ -363,7 +363,7 @@ export default function RepoDetailPage() {
             {repo.loading || latest.loading ? (
               <Skeleton className="size-[148px] rounded-full" />
             ) : (
-              <RiskGauge score={latest.data?.risk_score ?? null} />
+              <RiskGauge score={latest.data?.risk_score ?? null} counts={latest.data} />
             )}
 
             <p className="mt-5 text-center text-[12.5px] leading-relaxed text-fog-400">

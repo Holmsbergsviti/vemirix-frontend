@@ -217,7 +217,7 @@ export default function OverviewPage() {
                               scanned {relativeTime(latest?.created_at)}
                             </p>
                           </div>
-                          <RiskBar score={latest?.risk_score ?? null} />
+                          <RiskBar score={latest?.risk_score ?? null} counts={latest} />
                           <Icon.ChevronRight
                             width={15}
                             height={15}

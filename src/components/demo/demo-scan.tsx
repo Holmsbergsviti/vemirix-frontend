@@ -182,6 +182,12 @@ export function DemoScan() {
   );
 
   const remaining = open.filter((f) => !fixed.has(f.id));
+  const remainingCounts = {
+    critical_count: remaining.filter((f) => f.severity === "critical").length,
+    high_count: remaining.filter((f) => f.severity === "high").length,
+    medium_count: remaining.filter((f) => f.severity === "medium").length,
+    low_count: remaining.filter((f) => f.severity === "low").length,
+  };
   const score = riskScore(remaining);
   const startScore = riskScore(open);
   const counts = useMemo(() => {
@@ -287,9 +293,9 @@ export function DemoScan() {
           <div className="grid lg:grid-cols-[300px_1fr]">
             <div className="space-y-5 border-b border-ink-850 p-5 lg:border-b-0 lg:border-r">
               <div className="flex flex-col items-center">
-                <RiskGauge score={score} />
+                <RiskGauge score={score} counts={remainingCounts} />
                 <p className="mt-3 text-center text-[12.5px] text-fog-500">
-                  {riskLabel(score)} risk · {remaining.length} open
+                  {riskLabel(score, remainingCounts)} risk · {remaining.length} open
                   {fixed.size > 0 && (
                     <>
                       {" "}

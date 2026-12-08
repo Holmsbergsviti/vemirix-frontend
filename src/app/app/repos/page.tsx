@@ -182,7 +182,7 @@ function RepoRisk({
 
   return (
     <div className="flex items-center gap-2">
-      <RiskBar score={latest.risk_score} />
+      <RiskBar score={latest.risk_score} counts={latest} />
       <span className="text-[11px] text-fog-500">
         {relativeTime(latest.created_at)}
       </span>

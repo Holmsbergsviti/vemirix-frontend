@@ -75,7 +75,7 @@ export function ScanHistoryTable({
                   <ScanStatusPill status={s.status} />
                 </td>
                 <td className="px-3 py-3">
-                  <RiskBar score={s.risk_score} />
+                  <RiskBar score={s.risk_score} counts={s} />
                 </td>
                 <td className="px-3 py-3">
                   {s.status === "succeeded" ? (
