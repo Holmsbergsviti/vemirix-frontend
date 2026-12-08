@@ -9,6 +9,18 @@ describe("riskLabel mirrors app/ai/risk_score.py::_label", () => {
   ])("%i is %s", (score, label) => expect(riskLabel(score)).toBe(label));
 });
 
+describe("riskLabel caps the band at the worst severity", () => {
+  it("six highs scoring 91 are High, not Critical", () => {
+    expect(riskLabel(91, { critical_count: 0, high_count: 6, low_count: 1 })).toBe("High");
+  });
+  it("keeps Critical when a critical is open", () => {
+    expect(riskLabel(91, { critical_count: 1, high_count: 6 })).toBe("Critical");
+  });
+  it("never raises a band", () => {
+    expect(riskLabel(10, { critical_count: 1 })).toBe("Minimal");
+  });
+});
+
 describe("confidenceBand", () => {
   it("maps the three API values to bands", () => {
     expect([0.95, 0.75, 0.55].map(confidenceBand)).toEqual(["High", "Medium", "Low"]);

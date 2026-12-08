@@ -322,7 +322,7 @@ export default function ScanDetailPage() {
             {/* Summary row */}
             <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[300px_minmax(0,1fr)]">
               <Card className="flex flex-col items-center p-6">
-                <RiskGauge score={s.risk_score} />
+                <RiskGauge score={s.risk_score} counts={s} />
                 <div className="mt-5 w-full border-t border-ink-800 pt-5">
                   <SeverityBar counts={counts} />
                 </div>

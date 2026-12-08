@@ -21,6 +21,11 @@ export const CHANGELOG: ChangelogDay[] = [
     date: "2026-12-08",
     changes: [
       {
+        kind: "fixed",
+        title: "Risk band matches the worst finding",
+        body: "A scan with several high findings and nothing critical could score above 80 and be labelled Critical risk next to 0 critical findings. The label now never names a worse level than the worst open finding, so it reads High. The score itself is unchanged.",
+      },
+      {
         kind: "improved",
         title: "Catches more injection and access bugs in Python web apps",
         body: "Scans now find SQL queries that customer input is pasted into piece by piece, pages that show any record to any signed-in user who changes the number in the address, and requests to customer-chosen addresses made through a helper function. Passwords stored with MD5 or SHA-1 are now called out as weak password hashing, and a file served by its numeric ID is no longer reported as path traversal.",
