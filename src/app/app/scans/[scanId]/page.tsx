@@ -195,6 +195,15 @@ export default function ScanDetailPage() {
     }
   }
 
+  // On the Map tab, bring the map up under the header so it gets the window.
+  useEffect(() => {
+    if (tab !== "map") return;
+    const bar = document.getElementById("page-tabs");
+    if (!bar) return;
+    const top = bar.getBoundingClientRect().top + window.scrollY - (window.innerWidth >= 1024 ? 48 : 56);
+    window.scrollTo({ top: Math.max(0, top) });
+  }, [tab, succeeded]);
+
   const s = scan.data;
   const onMap = open.filter((f) => f.arch_node_id && isComponent(f.arch_node_id)).length;
 

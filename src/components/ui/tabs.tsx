@@ -32,7 +32,7 @@ export function PageTabs<T extends string>({
   right?: React.ReactNode;
 }) {
   return (
-    <div className="sticky top-14 z-10 flex items-center gap-3 border-b border-ink-850 bg-ink-950/95 px-5 backdrop-blur sm:px-8 lg:top-12">
+    <div id="page-tabs" className="sticky top-14 z-10 flex items-center gap-3 border-b border-ink-850 bg-ink-950/95 px-5 backdrop-blur sm:px-8 lg:top-12">
       <div role="tablist" aria-label={ariaLabel} className="thin-scroll -mb-px flex min-w-0 flex-1 gap-1 overflow-x-auto">
         {tabs.map((t) => {
           const active = t.value === value;
