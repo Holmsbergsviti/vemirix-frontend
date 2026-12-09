@@ -24,6 +24,7 @@ type Item = {
 const PAGES: Item[] = [
   { id: "p-overview", group: "Go to", label: "Overview", href: "/app" },
   { id: "p-repos", group: "Go to", label: "Repositories", href: "/app/repos" },
+  { id: "p-findings", group: "Go to", label: "Findings: everything open", href: "/app/findings" },
   { id: "p-agents", group: "Go to", label: "Agents and API keys", href: "/app/agent" },
   { id: "p-usage", group: "Go to", label: "AI usage", href: "/app/usage" },
   { id: "p-settings", group: "Go to", label: "Settings", href: "/app/settings" },

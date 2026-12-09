@@ -8,6 +8,7 @@ import { Icon } from "@/components/ui/icons";
 export const GO_TO: { key: string; label: string; href: string }[] = [
   { key: "o", label: "Overview", href: "/app" },
   { key: "r", label: "Repositories", href: "/app/repos" },
+  { key: "f", label: "Findings", href: "/app/findings" },
   { key: "a", label: "Agents and API keys", href: "/app/agent" },
   { key: "u", label: "AI usage", href: "/app/usage" },
   { key: "s", label: "Settings", href: "/app/settings" },

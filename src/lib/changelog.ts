@@ -22,6 +22,11 @@ export const CHANGELOG: ChangelogDay[] = [
     changes: [
       {
         kind: "new",
+        title: "One list of everything open",
+        body: "A new Findings page gathers every open finding from every repository's latest scan in one list, worst first. Filter by severity, type or repository, search by title, path or CVE, open any finding in its scan, or download the list as CSV. Press g then f to get there.",
+      },
+      {
+        kind: "new",
         title: "See what changed since the last scan",
         body: "A scan's Overview now starts with what is new and what is fixed since the previous scan of the same branch, and how much the risk moved. Pick any earlier scan to compare with instead. Each repository in the list now shows a small line of how its risk moved over its last scans, and the list can be downloaded as a CSV.",
       },
