@@ -8,6 +8,7 @@ import {
   nudgeRepo,
   PINNED,
   REST,
+  reposToCsv,
   sortRepos,
 } from "./repo-layout";
 
@@ -104,5 +105,13 @@ describe("repo layout", () => {
     const s = buildSections(repos, { sort: "custom", grouped: true });
     expect(nudgeRepo(s, "d", -1)).toEqual(["b", "d", "c", "a", "e"]);
     expect(nudgeRepo(s, "c", -1)).toBeNull();
+  });
+
+  it("exports the list as CSV", () => {
+    const csv = reposToCsv(repos);
+    const lines = csv.trim().split("\r\n");
+    expect(lines[0].startsWith("repository,group,pinned")).toBe(true);
+    expect(lines).toHaveLength(repos.length + 1);
+    expect(lines.find((l) => l.startsWith("acme/d,"))).toContain(",90,1,0,0,0,");
   });
 });

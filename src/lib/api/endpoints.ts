@@ -33,6 +33,7 @@ import {
   type GithubRepo,
   type HealthResponse,
   type Repo,
+  type ScanComparison,
   type RepoLatestScan,
   type RepoLayoutPatch,
   type ScanJob,
@@ -994,6 +995,46 @@ export const scans = {
    * The scan's findings. With `includeSuppressed`, also the ones left out of
    * the score: ruled not exploitable by AI triage, or suppressed by a person.
    */
+  /**
+   * `GET /scans/{id}/compare[?against=]` — new, fixed and unchanged findings
+   * against the previous finished scan of the branch, or a chosen one.
+   */
+  async compare(scanId: string, against?: string): Promise<ScanComparison> {
+    if (isDemo()) {
+      await sleep(300);
+      const scan = fixtures.demoScans.find((x) => x.id === scanId) ?? demoScanState.get(scanId)?.job;
+      if (!scan) throw new Error("Scan not found");
+      const older = fixtures.demoScans
+        .filter((x) => x.repo_id === scan.repo_id && x.status === "succeeded" && x.created_at < scan.created_at)
+        .sort((a, b) => b.created_at.localeCompare(a.created_at));
+      const baseline = against
+        ? (fixtures.demoScans.find((x) => x.id === against) ?? null)
+        : (older[0] ?? null);
+      const open = fixtures.demoFindings.filter((f) => !f.suppressed);
+      if (!baseline) {
+        return { scan, baseline: null, new: open, fixed: [], unchanged: 0, score_delta: null };
+      }
+      // Demo data has one finding set for every scan: pretend the two most
+      // severe are fresh, and that two old ones were fixed since.
+      const fresh = open.slice(0, 2);
+      const fixed = open.slice(-2).map((f, i) => ({ ...f, id: `${f.id}_old${i}`, title: `${f.title} (earlier)` }));
+      return {
+        scan,
+        baseline,
+        new: fresh,
+        fixed,
+        unchanged: Math.max(0, open.length - fresh.length),
+        score_delta:
+          scan.risk_score !== null && baseline.risk_score !== null
+            ? scan.risk_score - baseline.risk_score
+            : null,
+      };
+    }
+    return request<ScanComparison>(
+      `/scans/${scanId}/compare${against ? `?against=${encodeURIComponent(against)}` : ""}`,
+    );
+  },
+
   async findings(
     scanId: string,
     opts: { includeSuppressed?: boolean } = {},

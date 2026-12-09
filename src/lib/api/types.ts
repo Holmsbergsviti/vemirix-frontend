@@ -197,6 +197,22 @@ export interface Repo {
   scanning: boolean;
 }
 
+/**
+ * `scans.py :: ScanComparisonOut` — what changed since an earlier scan of the
+ * same repository. Findings are matched by fingerprint; dismissed ones count in
+ * neither list.
+ */
+export interface ScanComparison {
+  scan: ScanJob;
+  /** Null when nothing earlier exists, so every finding is new. */
+  baseline: ScanJob | null;
+  new: Finding[];
+  fixed: Finding[];
+  unchanged: number;
+  /** This scan's score minus the baseline's; null without either score. */
+  score_delta: number | null;
+}
+
 /** `repos.py :: LatestScanOut`. */
 export interface RepoLatestScan {
   id: string;

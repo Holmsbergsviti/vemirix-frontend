@@ -6,6 +6,7 @@
  * (repo-layout.test.ts).
  */
 import type { Repo } from "./api/types";
+import { csvCell } from "./finding-export";
 
 export type RepoSort = "custom" | "risk" | "name" | "scanned" | "findings";
 
@@ -223,4 +224,21 @@ export function applyMove(repos: Repo[], dragId: string, result: MoveResult): Re
     position: index.get(r.id) ?? null,
     ...(r.id === dragId && result.patch ? result.patch : {}),
   }));
+}
+
+/** The repository list as a spreadsheet: for a status report or an audit. */
+export function reposToCsv(repos: Repo[]): string {
+  const head = [
+    "repository", "group", "pinned", "visibility", "default_branch", "risk_score",
+    "critical", "high", "medium", "low", "last_scanned", "deployed_url",
+  ].join(",");
+  const rows = repos.map((r) => {
+    const s = r.latest_scan;
+    return [
+      r.full_name, r.group, r.pinned ? "yes" : "no", r.is_private ? "private" : "public",
+      r.default_branch, s?.risk_score, s?.critical_count, s?.high_count, s?.medium_count,
+      s?.low_count, s?.created_at, r.deployed_url,
+    ].map(csvCell).join(",");
+  });
+  return [head, ...rows].join("\r\n") + "\r\n";
 }

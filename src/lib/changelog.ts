@@ -22,6 +22,11 @@ export const CHANGELOG: ChangelogDay[] = [
     changes: [
       {
         kind: "new",
+        title: "See what changed since the last scan",
+        body: "A scan's Overview now starts with what is new and what is fixed since the previous scan of the same branch, and how much the risk moved. Pick any earlier scan to compare with instead. The repository list can also be downloaded as a CSV.",
+      },
+      {
+        kind: "new",
         title: "Pin, group and drag your repositories into order",
         body: "Pin the repositories you care about most to the top, file the rest under groups like Payments or Platform, and drag rows into your own order. Sort by risk, name, most findings or most recently scanned, filter to the ones that need attention or were never scanned, and select several to scan, pin or move together. Your layout is shared with your team, and pinned repositories come first in the sidebar too.",
       },

@@ -40,8 +40,10 @@ import {
   type RepoFilter,
   type RepoSection,
   type RepoSort,
+  reposToCsv,
   SORT_LABELS,
 } from "@/lib/repo-layout";
+import { downloadText } from "@/lib/finding-export";
 import { announceReposChanged, useStoredState } from "@/lib/use-stored-state";
 
 const SORTS = Object.keys(SORT_LABELS) as RepoSort[];
@@ -241,6 +243,16 @@ export default function ReposPage() {
             ]}
           />
           <div className="ml-auto flex items-center gap-2">
+            {list.length > 0 && (
+              <button
+                onClick={() => downloadText("vemirix-repositories.csv", reposToCsv(visible), "text/csv;charset=utf-8")}
+                title="Download the repositories shown as CSV"
+                className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[12.5px] text-fog-400 hover:text-fog-200"
+              >
+                <Icon.Download width={13} height={13} />
+                CSV
+              </button>
+            )}
             <label className="flex items-center gap-1.5 text-[12.5px] text-fog-400">
               <input
                 type="checkbox"

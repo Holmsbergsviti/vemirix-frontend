@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/app/shell";
 import { RiskGauge } from "@/components/app/risk-gauge";
 import { ScanStatusPill, SeverityBar } from "@/components/app/bits";
 import { ArchitectureMap } from "@/components/app/architecture-map";
+import { ScanChangesCard } from "@/components/app/scan-changes";
 import { ExecutiveSummaryCard, FixPlanCard } from "@/components/app/ai-summary";
 import {
   FindingsWorkbench,
@@ -30,6 +31,7 @@ import {
   type Category,
   type DismissKind,
   type Finding,
+  type ScanJobSummary,
   type FindingChange,
   type Severity,
 } from "@/lib/api/types";
@@ -344,6 +346,8 @@ export default function ScanDetailPage() {
           onGroup={showGrouped}
           onFinding={showFinding}
           onMapTab={() => setTab("map")}
+          scanId={scanId}
+          others={siblings.data ?? []}
         />
       )}
 
@@ -401,7 +405,11 @@ function Overview({
   onGroup,
   onFinding,
   onMapTab,
+  scanId,
+  others,
 }: {
+  scanId: string;
+  others: ScanJobSummary[];
   score: number | null;
   scanCounts: Parameters<typeof RiskGauge>[0]["counts"];
   counts: Partial<Record<Severity, number>>;
@@ -531,6 +539,7 @@ function Overview({
 
       {/* ── right: what to do ───────────────────────────── */}
       <div className="min-w-0 space-y-6">
+        <ScanChangesCard scanId={scanId} others={others} onFinding={onFinding} />
         <Card>
           <CardHeader
             title={urgent.length ? "Fix these first" : "Worth a look"}
