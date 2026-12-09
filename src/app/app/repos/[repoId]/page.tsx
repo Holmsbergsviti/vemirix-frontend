@@ -20,11 +20,18 @@ import {
   Skeleton,
 } from "@/components/ui/primitives";
 import { Icon } from "@/components/ui/icons";
+import { PageTabs } from "@/components/ui/tabs";
+import { SevDot } from "@/components/app/findings-workbench";
+import { useQueryState } from "@/lib/use-query-state";
+import { SEVERITY_ORDER } from "@/lib/severity";
 import { useSession } from "@/lib/session";
 import { useAsync } from "@/lib/use-async";
 import { api } from "@/lib/api/endpoints";
 import { absoluteTime, relativeTime, shortSha } from "@/lib/format";
 import { TERMINAL_STATUSES, type ScanJob, type ScanMode } from "@/lib/api/types";
+
+type RepoTab = "latest" | "history" | "settings";
+const REPO_TABS: readonly RepoTab[] = ["latest", "history", "settings"];
 
 export default function RepoDetailPage() {
   const { repoId } = useParams<{ repoId: string }>();
@@ -33,6 +40,7 @@ export default function RepoDetailPage() {
   const confirm = useConfirm();
   const wsId = workspace?.id;
   const [detaching, setDetaching] = useState(false);
+  const [tab, setTab] = useQueryState<RepoTab>("tab", "latest", REPO_TABS);
 
   const [starting, setStarting] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -343,6 +351,17 @@ export default function RepoDetailPage() {
         }
       />
 
+      <PageTabs<RepoTab>
+        ariaLabel="Repository views"
+        value={tab}
+        onChange={setTab}
+        tabs={[
+          { value: "latest", label: "Latest scan" },
+          { value: "history", label: "History", count: history.length },
+          { value: "settings", label: "Settings" },
+        ]}
+      />
+
       <div className="space-y-6 px-5 py-6 sm:px-8">
         {(repo.error || actionError) && (
           <ErrorNote>{repo.error ?? actionError}</ErrorNote>
@@ -350,61 +369,55 @@ export default function RepoDetailPage() {
 
         {inFlight && <RunningScanCard scan={inFlight} />}
 
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[300px_minmax(0,1fr)]">
-          {/* Current posture */}
-          <Card className="flex flex-col items-center p-6">
-            {repo.loading || latest.loading ? (
-              <Skeleton className="size-[148px] rounded-full" />
-            ) : (
-              <RiskGauge score={latest.data?.risk_score ?? null} counts={latest.data} />
-            )}
-
-            <p className="mt-5 text-center text-[12.5px] leading-relaxed text-fog-400">
-              {latest.data ? (
-                <>
-                  From scan{" "}
-                  <Link
-                    href={`/app/scans/${latest.data.id}`}
-                    title={latest.data.commit_hash ?? undefined}
-                    className="font-mono text-iris-300 hover:text-iris-200"
-                  >
-                    {shortSha(latest.data.commit_hash) ?? "view"}
-                  </Link>{" "}
-                  · {relativeTime(latest.data.finished_at)}
-                </>
+        {tab === "latest" && (
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[300px_minmax(0,1fr)]">
+            {/* Current posture */}
+            <Card className="flex flex-col items-center p-6">
+              {repo.loading || latest.loading ? (
+                <Skeleton className="size-[148px] rounded-full" />
               ) : (
-                "Run a scan to get a score."
+                <RiskGauge score={latest.data?.risk_score ?? null} counts={latest.data} />
               )}
-            </p>
 
-            {latest.data && (
-              <div className="mt-5 w-full border-t border-ink-800 pt-5">
-                <SeverityBar
-                  counts={{
-                    critical: latest.data.critical_count,
-                    high: latest.data.high_count,
-                    medium: latest.data.medium_count,
-                    low: latest.data.low_count,
-                    info: latest.data.info_count,
-                  }}
-                />
-              </div>
-            )}
-          </Card>
+              <p className="mt-5 text-center text-[12.5px] leading-relaxed text-fog-400">
+                {latest.data ? (
+                  <>
+                    From scan{" "}
+                    <Link
+                      href={`/app/scans/${latest.data.id}`}
+                      title={latest.data.commit_hash ?? undefined}
+                      className="font-mono text-iris-300 hover:text-iris-200"
+                    >
+                      {shortSha(latest.data.commit_hash) ?? "view"}
+                    </Link>{" "}
+                    · {relativeTime(latest.data.finished_at)}
+                  </>
+                ) : (
+                  "Run a scan to get a score."
+                )}
+              </p>
 
-          {repo.data && wsId && (
-            <DeploymentCard
-              repo={repo.data}
-              workspaceId={wsId}
-              onChanged={repo.reload}
-            />
-          )}
+              {latest.data && (
+                <div className="mt-5 w-full border-t border-ink-800 pt-5">
+                  <SeverityBar
+                    counts={{
+                      critical: latest.data.critical_count,
+                      high: latest.data.high_count,
+                      medium: latest.data.medium_count,
+                      low: latest.data.low_count,
+                      info: latest.data.info_count,
+                    }}
+                  />
+                </div>
+              )}
+            </Card>
 
-          {/* Scan history: full width, it is the widest thing on the page */}
-          <Card className="lg:col-span-2">
-            <CardHeader
-              title="Scan history"
-            />
+            <LatestFindings scanId={latestSucceededId} onRun={() => void startScan()} starting={starting} />
+          </div>
+        )}
+
+        {tab === "history" && (
+          <Card>
             {scans.loading ? (
               <div className="space-y-2 p-5">
                 {Array.from({ length: 4 }).map((_, i) => (
@@ -418,11 +431,7 @@ export default function RepoDetailPage() {
                   title="No scans yet"
                   body="Run one to get your first score."
                   action={
-                    <Button
-                      size="sm"
-                      loading={starting}
-                      onClick={() => void startScan()}
-                    >
+                    <Button size="sm" loading={starting} onClick={() => void startScan()}>
                       Run scan
                     </Button>
                   }
@@ -432,29 +441,142 @@ export default function RepoDetailPage() {
               <ScanHistoryTable scans={history} currentId={latestSucceededId} />
             )}
           </Card>
-        </div>
+        )}
 
-        {wsId && <DismissalsCard workspaceId={wsId} repoId={repoId} />}
+        {tab === "settings" && (
+          <>
+            {repo.data && wsId && (
+              <DeploymentCard repo={repo.data} workspaceId={wsId} onChanged={repo.reload} />
+            )}
 
-        {/* Danger zone */}
-        <Card className="border-ink-800">
-          <CardHeader
-            title="Detach repository"
-            subtitle="Stops scanning. Past scans are kept."
+            {wsId && <DismissalsCard workspaceId={wsId} repoId={repoId} />}
+
+            {/* Danger zone */}
+            <Card className="border-ink-800">
+              <CardHeader
+                title="Detach repository"
+                subtitle="Stops scanning. Past scans are kept."
+                action={
+                  <Button variant="danger" size="sm" loading={detaching} onClick={() => void detach()}>
+                    Detach
+                  </Button>
+                }
+              />
+            </Card>
+          </>
+        )}
+      </div>
+    </>
+  );
+}
+
+/**
+ * The latest scan's worst findings, so the repository page answers "what do
+ * I fix here" without opening the scan. Each one opens in the scan's
+ * Findings tab.
+ */
+function LatestFindings({
+  scanId,
+  onRun,
+  starting,
+}: {
+  scanId: string | null;
+  onRun: () => void;
+  starting: boolean;
+}) {
+  const findings = useAsync(() => api.scans.findings(scanId!), [scanId], { enabled: !!scanId });
+  const sorted = useMemo(
+    () =>
+      [...(findings.data ?? [])]
+        .filter((f) => !f.suppressed)
+        .sort((a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity] || b.confidence - a.confidence),
+    [findings.data],
+  );
+  const top = sorted.slice(0, 8);
+
+  if (!scanId) {
+    return (
+      <Card>
+        <div className="p-5">
+          <EmptyState
+            icon={<Icon.Scan />}
+            title="No finished scan yet"
+            body="Run one to see what to fix here."
             action={
-              <Button
-                variant="danger"
-                size="sm"
-                loading={detaching}
-                onClick={() => void detach()}
-              >
-                Detach
+              <Button size="sm" loading={starting} onClick={onRun}>
+                Run scan
               </Button>
             }
           />
-        </Card>
-      </div>
-    </>
+        </div>
+      </Card>
+    );
+  }
+
+  return (
+    <Card>
+      <CardHeader
+        title="What to fix here"
+        subtitle={sorted.length ? `${sorted.length} open finding${sorted.length === 1 ? "" : "s"} in the latest scan, worst first.` : undefined}
+        action={
+          <Link
+            href={`/app/scans/${scanId}`}
+            className="text-[13px] font-medium text-iris-300 hover:text-iris-200"
+          >
+            Open scan
+          </Link>
+        }
+      />
+      {findings.loading && !findings.data ? (
+        <div className="space-y-2 p-5">
+          {Array.from({ length: 5 }).map((_, i) => (
+            <Skeleton key={i} className="h-10" />
+          ))}
+        </div>
+      ) : findings.error ? (
+        <div className="p-5">
+          <ErrorNote>{findings.error}</ErrorNote>
+        </div>
+      ) : top.length === 0 ? (
+        <p className="flex items-center gap-2 px-5 pb-5 text-[13px] text-[var(--color-sev-pass)]">
+          <Icon.ShieldCheck width={15} height={15} />
+          No open findings in the latest scan.
+        </p>
+      ) : (
+        <ul className="border-t border-ink-850">
+          {top.map((f) => (
+            <li key={f.id}>
+              <Link
+                href={`/app/scans/${scanId}?tab=findings&f=${encodeURIComponent(f.id)}`}
+                className="flex items-start gap-3 border-b border-ink-850/70 px-5 py-2.5 transition-colors hover:bg-ink-850/70"
+              >
+                <SevDot severity={f.severity} className="mt-1.5" />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[13px] leading-snug text-fog-100">{f.title}</span>
+                  {f.file_path && (
+                    <span className="mt-0.5 block truncate font-mono text-[11.5px] text-fog-500">
+                      {f.file_path}
+                      {f.line_start ? `:${f.line_start}` : ""}
+                    </span>
+                  )}
+                </span>
+                <Icon.ChevronRight width={14} height={14} className="mt-1 shrink-0 text-ink-600" />
+              </Link>
+            </li>
+          ))}
+          {sorted.length > top.length && (
+            <li>
+              <Link
+                href={`/app/scans/${scanId}?tab=findings`}
+                className="block px-5 py-3 text-[13px] font-medium text-iris-300 hover:text-iris-200"
+              >
+                See all {sorted.length}
+              </Link>
+            </li>
+          )}
+        </ul>
+      )}
+    </Card>
   );
 }
 

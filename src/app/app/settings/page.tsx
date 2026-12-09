@@ -14,13 +14,19 @@ import {
   Field,
 } from "@/components/ui/primitives";
 import { Icon } from "@/components/ui/icons";
+import { PageTabs } from "@/components/ui/tabs";
+import { useQueryState } from "@/lib/use-query-state";
 import { useSession } from "@/lib/session";
 import { api } from "@/lib/api/endpoints";
 import { API_BASE_URL } from "@/lib/api/config";
 import { useDemo } from "@/lib/demo";
 
+type SettingsTab = "account" | "team" | "domains" | "connection";
+const SETTINGS_TABS: readonly SettingsTab[] = ["account", "team", "domains", "connection"];
+
 export default function SettingsPage() {
   const { user, workspace, refresh, signOut } = useSession();
+  const [tab, setTab] = useQueryState<SettingsTab>("tab", "account", SETTINGS_TABS);
   const confirm = useConfirm();
   const [signingOutAll, setSigningOutAll] = useState(false);
 
@@ -73,13 +79,25 @@ export default function SettingsPage() {
 
   return (
     <>
-      <PageHeader
-        title="Settings"
+      <PageHeader title="Settings" />
+
+      <PageTabs<SettingsTab>
+        ariaLabel="Settings sections"
+        value={tab}
+        onChange={setTab}
+        tabs={[
+          { value: "account", label: "Account" },
+          { value: "team", label: "Team" },
+          { value: "domains", label: "Domains" },
+          { value: "connection", label: "Connection" },
+        ]}
       />
 
       <div className="max-w-3xl space-y-6 px-5 py-6 sm:px-8">
         {error && <ErrorNote>{error}</ErrorNote>}
 
+        {tab === "account" && (
+        <>
         <Card>
           <CardHeader title="Profile" />
           <div className="space-y-4 p-5">
@@ -109,10 +127,6 @@ export default function SettingsPage() {
           </div>
         </Card>
 
-        {workspace?.id && <MembersCard workspaceId={workspace.id} />}
-
-        {workspace?.id && <DomainsCard workspaceId={workspace.id} />}
-
         <Card>
           <CardHeader
             title="Sessions"
@@ -130,6 +144,28 @@ export default function SettingsPage() {
           />
         </Card>
 
+        <Card className="border-ink-800">
+          <div className="flex items-start gap-3 p-5">
+            <Icon.Lock width={17} height={17} className="mt-0.5 shrink-0 text-fog-400" />
+            <div>
+              <p className="text-[13.5px] font-medium text-fog-100">
+                Session tokens
+              </p>
+              <p className="mt-1.5 text-[13px] leading-relaxed text-fog-400">
+                Kept in this browser, renewed every 30 minutes while you work,
+                cleared when you sign out.
+              </p>
+            </div>
+          </div>
+        </Card>
+        </>
+        )}
+
+        {tab === "team" && workspace?.id && <MembersCard workspaceId={workspace.id} />}
+
+        {tab === "domains" && workspace?.id && <DomainsCard workspaceId={workspace.id} />}
+
+        {tab === "connection" && (
         <Card>
           <CardHeader title="Connection" />
           <dl className="divide-y divide-ink-850">
@@ -157,21 +193,7 @@ export default function SettingsPage() {
             </div>
           </dl>
         </Card>
-
-        <Card className="border-ink-800">
-          <div className="flex items-start gap-3 p-5">
-            <Icon.Lock width={17} height={17} className="mt-0.5 shrink-0 text-fog-400" />
-            <div>
-              <p className="text-[13.5px] font-medium text-fog-100">
-                Session tokens
-              </p>
-              <p className="mt-1.5 text-[13px] leading-relaxed text-fog-400">
-                Kept in this browser, renewed every 30 minutes while you work,
-                cleared when you sign out.
-              </p>
-            </div>
-          </div>
-        </Card>
+        )}
       </div>
     </>
   );

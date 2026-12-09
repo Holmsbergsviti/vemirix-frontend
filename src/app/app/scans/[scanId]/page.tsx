@@ -6,49 +6,54 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { PageHeader } from "@/components/app/shell";
 import { RiskGauge } from "@/components/app/risk-gauge";
 import { ScanStatusPill, SeverityBar } from "@/components/app/bits";
-import { FindingDrawer } from "@/components/app/finding-drawer";
-import { FindingRow } from "@/components/app/finding-row";
 import { ArchitectureMap } from "@/components/app/architecture-map";
 import { ExecutiveSummaryCard, FixPlanCard } from "@/components/app/ai-summary";
 import {
-  Button,
-  Card,
-  CardHeader,
-  Chip,
-  EmptyState,
-  ErrorNote,
-  SearchInput,
-  Segmented,
-  Skeleton,
-} from "@/components/ui/primitives";
+  FindingsWorkbench,
+  GROUP_BY,
+  SevDot,
+  type GroupBy,
+  type SeverityFilter,
+} from "@/components/app/findings-workbench";
+import { Button, Card, CardHeader, Chip, ErrorNote } from "@/components/ui/primitives";
+import { PageTabs } from "@/components/ui/tabs";
 import { Icon } from "@/components/ui/icons";
 import { useSession } from "@/lib/session";
 import { useAsync } from "@/lib/use-async";
+import { useQueryState } from "@/lib/use-query-state";
 import { api } from "@/lib/api/endpoints";
-import { absoluteTime, duration, shortSha } from "@/lib/format";
+import { absoluteTime, cx, duration, shortSha } from "@/lib/format";
 import { CATEGORY_LABELS, SEVERITY_ORDER } from "@/lib/severity";
+import { isComponent } from "@/lib/architecture";
 import {
   TERMINAL_STATUSES,
   type Category,
   type DismissKind,
+  type Finding,
   type FindingChange,
   type Severity,
 } from "@/lib/api/types";
 
-type SeverityFilter = Severity | "all";
-type SortKey = "severity" | "confidence" | "file";
+type Tab = "overview" | "findings" | "map";
+const TABS: readonly Tab[] = ["overview", "findings", "map"];
 
+/**
+ * One scan, as three views instead of one long page:
+ * - Overview: the score, what to fix first, the summary and the fix plan;
+ *   every count and title on it opens the findings behind it.
+ * - Findings: the list beside the open finding (findings-workbench.tsx).
+ * - Map: the architecture map, with the selected box's findings beside it.
+ * The tab, the open finding and the grouping live in the URL, so a link or a
+ * reload lands on the same view.
+ */
 export default function ScanDetailPage() {
   const { scanId } = useParams<{ scanId: string }>();
   const { workspace } = useSession();
 
+  const [tab, setTab] = useQueryState<Tab>("tab", "overview", TABS);
+  const [openId, setOpenId] = useQueryState<string>("f", "");
+  const [groupBy, setGroupBy] = useQueryState<GroupBy>("group", "severity", GROUP_BY);
   const [severity, setSeverity] = useState<SeverityFilter>("all");
-  const [category, setCategory] = useState<Category | "all">("all");
-  const [sort, setSort] = useState<SortKey>("severity");
-  const [query, setQuery] = useState("");
-  const [showRuledOut, setShowRuledOut] = useState(false);
-  // By id, not position: a dismissal re-sorts the list under the open drawer.
-  const [openId, setOpenId] = useState<string | null>(null);
   const [downloading, setDownloading] = useState(false);
   const [downloadError, setDownloadError] = useState<string | null>(null);
   const [cancelling, setCancelling] = useState(false);
@@ -66,24 +71,29 @@ export default function ScanDetailPage() {
     const timer = setInterval(reloadScan, 2_500);
     return () => clearInterval(timer);
   }, [inFlight, reloadScan]);
+
+  const succeeded = scan.data?.status === "succeeded";
   // Fetched with the suppressed ones, so what AI triage ruled out is one
   // click away rather than silently gone. Everything else counts only the rest.
   const allFindings = useAsync(
     () => api.scans.findings(scanId, { includeSuppressed: true }),
     [scanId, scan.data?.status],
-    { enabled: scan.data?.status === "succeeded" },
+    { enabled: succeeded },
   );
-  const findings = useMemo(
-    () => ({
-      ...allFindings,
-      data: allFindings.data?.filter((f) => !f.suppressed),
-    }),
-    [allFindings],
-  );
-  const ruledOut = useMemo(
-    () => (allFindings.data ?? []).filter((f) => f.suppressed),
-    [allFindings.data],
-  );
+  const arch = useAsync(() => api.scans.architecture(scanId), [scanId], { enabled: succeeded });
+
+  const open = useMemo(() => (allFindings.data ?? []).filter((f) => !f.suppressed), [allFindings.data]);
+  const ruledOut = useMemo(() => (allFindings.data ?? []).filter((f) => f.suppressed), [allFindings.data]);
+
+  const componentNames = useMemo(() => {
+    const names: Record<string, string> = {};
+    const model = arch.data?.model;
+    if (!model) return names;
+    for (const s of model.services ?? []) names[s.id] = s.name ?? s.id;
+    for (const n of model.nodes ?? [])
+      if (n.category === "component") names[n.id] = (n.label as string | undefined) ?? n.id;
+    return names;
+  }, [arch.data]);
 
   const repo = useAsync(
     () => api.repos.get(workspace!.id, scan.data!.repo_id),
@@ -98,9 +108,7 @@ export default function ScanDetailPage() {
     { enabled: !!workspace?.id && !!scan.data?.repo_id },
   );
   const neighbours = useMemo(() => {
-    const list = [...(siblings.data ?? [])].sort((a, b) =>
-      b.created_at.localeCompare(a.created_at),
-    );
+    const list = [...(siblings.data ?? [])].sort((a, b) => b.created_at.localeCompare(a.created_at));
     const i = list.findIndex((x) => x.id === scanId);
     return {
       newer: i > 0 ? list[i - 1] : null,
@@ -110,63 +118,9 @@ export default function ScanDetailPage() {
 
   const counts = useMemo(() => {
     const c: Partial<Record<Severity, number>> = {};
-    for (const f of findings.data ?? []) {
-      c[f.severity] = (c[f.severity] ?? 0) + 1;
-    }
+    for (const f of open) c[f.severity] = (c[f.severity] ?? 0) + 1;
     return c;
-  }, [findings.data]);
-
-  const categoryCounts = useMemo(() => {
-    const c = new Map<Category, number>();
-    for (const f of findings.data ?? []) c.set(f.category, (c.get(f.category) ?? 0) + 1);
-    return c;
-  }, [findings.data]);
-
-  const visible = useMemo(() => {
-    let list = [...(findings.data ?? []), ...(showRuledOut ? ruledOut : [])];
-
-    if (severity !== "all") list = list.filter((f) => f.severity === severity);
-    if (category !== "all") list = list.filter((f) => f.category === category);
-
-    if (query.trim()) {
-      const q = query.toLowerCase();
-      list = list.filter(
-        (f) =>
-          f.title.toLowerCase().includes(q) ||
-          (f.file_path ?? "").toLowerCase().includes(q) ||
-          (f.cve_id ?? "").toLowerCase().includes(q),
-      );
-    }
-
-    list.sort((a, b) => {
-      if (sort === "confidence") return b.confidence - a.confidence;
-      if (sort === "file")
-        return (a.file_path ?? "").localeCompare(b.file_path ?? "");
-      return (
-        SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity] ||
-        b.confidence - a.confidence
-      );
-    });
-
-    // Ruled-out findings sit below everything that counts, whatever the sort.
-    list.sort((a, b) => Number(!!a.suppressed) - Number(!!b.suppressed));
-
-    return list;
-  }, [findings.data, ruledOut, showRuledOut, severity, category, query, sort]);
-
-  // A filter that hides the open finding closes the drawer: it is derived.
-  const openIndex = openId === null ? -1 : visible.findIndex((f) => f.id === openId);
-
-  const navigate = useCallback(
-    (delta: 1 | -1) => {
-      setOpenId((id) => {
-        const i = visible.findIndex((f) => f.id === id);
-        if (i < 0) return id;
-        return visible[i + delta]?.id ?? id;
-      });
-    },
-    [visible],
-  );
+  }, [open]);
 
   /** Put a changed finding and the rescored scan in place, without a refetch. */
   const applyChange = useCallback(
@@ -179,20 +133,32 @@ export default function ScanDetailPage() {
     [allFindings, scan],
   );
 
-  const dismissOpen = useCallback(
-    async (kind: DismissKind, reason: string) => {
-      if (!openId) return;
-      applyChange(await api.scans.dismiss(scanId, openId, kind, reason));
-      // Keep it on screen, now under "left out", so it can be undone.
-      setShowRuledOut(true);
+  // Every "open this finding" on the page goes through here.
+  const showFinding = useCallback(
+    (id: string) => {
+      setOpenId(id);
+      setTab("findings");
+      window.scrollTo({ top: 0 });
     },
-    [openId, scanId, applyChange],
+    [setOpenId, setTab],
   );
-
-  const restoreOpen = useCallback(async () => {
-    if (!openId) return;
-    applyChange(await api.scans.undismiss(scanId, openId));
-  }, [openId, scanId, applyChange]);
+  const showSeverity = (s: SeverityFilter) => {
+    setSeverity(s);
+    setGroupBy("severity");
+    setOpenId(null);
+    setTab("findings");
+  };
+  const showGrouped = (g: GroupBy) => {
+    setSeverity("all");
+    setGroupBy(g);
+    setTab("findings");
+  };
+  const showOnMap = (f: Finding) => {
+    if (!f.arch_node_id) return;
+    const node = f.arch_node_id;
+    setMapFocus((m) => ({ node, n: (m?.n ?? 0) + 1 }));
+    setTab("map");
+  };
 
   async function cancelScan() {
     setCancelling(true);
@@ -222,9 +188,7 @@ export default function ScanDetailPage() {
       if (url.startsWith("blob:")) setTimeout(() => URL.revokeObjectURL(url), 60_000);
     } catch (e) {
       setDownloadError(
-        e instanceof Error
-          ? e.message
-          : "Report download failed. Try again, or re-run the scan.",
+        e instanceof Error ? e.message : "Report download failed. Try again, or re-run the scan.",
       );
     } finally {
       setDownloading(false);
@@ -232,15 +196,14 @@ export default function ScanDetailPage() {
   }
 
   const s = scan.data;
+  const onMap = open.filter((f) => f.arch_node_id && isComponent(f.arch_node_id)).length;
 
   return (
     <>
       <PageHeader
         breadcrumb={[
           { href: "/app/repos", label: "Repositories" },
-          ...(repo.data
-            ? [{ href: `/app/repos/${repo.data.id}`, label: repo.data.full_name }]
-            : []),
+          ...(repo.data ? [{ href: `/app/repos/${repo.data.id}`, label: repo.data.full_name }] : []),
         ]}
         title={
           <span className="flex flex-wrap items-baseline gap-3">
@@ -260,251 +223,386 @@ export default function ScanDetailPage() {
                 <Icon.Clock width={11} height={11} />
                 {duration(s.started_at, s.finished_at)}
               </Chip>
-              <span className="text-[12.5px] text-fog-500">
-                {absoluteTime(s.created_at)}
-              </span>
+              <span className="text-[12.5px] text-fog-500">{absoluteTime(s.created_at)}</span>
             </>
           )
         }
         action={
           <div className="flex flex-wrap items-center gap-2">
-          <ScanStepper older={neighbours.older?.id} newer={neighbours.newer?.id} />
-          {inFlight ? (
-            <Button
-              variant="secondary"
-              loading={cancelling}
-              onClick={() => void cancelScan()}
-            >
-              Cancel scan
-            </Button>
-          ) : (
-          s?.status === "succeeded" && (
-            <Button
-              variant="secondary"
-              loading={downloading}
-              onClick={() => void downloadReport()}
-            >
-              <Icon.Download width={16} height={16} />
-              PDF report
-            </Button>
-          ))}
+            <ScanStepper older={neighbours.older?.id} newer={neighbours.newer?.id} />
+            {inFlight ? (
+              <Button variant="secondary" loading={cancelling} onClick={() => void cancelScan()}>
+                Cancel scan
+              </Button>
+            ) : (
+              succeeded && (
+                <Button variant="secondary" loading={downloading} onClick={() => void downloadReport()}>
+                  <Icon.Download width={16} height={16} />
+                  PDF report
+                </Button>
+              )
+            )}
           </div>
         }
       />
 
-      <div className="space-y-6 px-5 py-6 sm:px-8">
-        {scan.error && <ErrorNote>{scan.error}</ErrorNote>}
-        {downloadError && <ErrorNote>{downloadError}</ErrorNote>}
-
-        {s?.status === "failed" && (
-          <Card className="border-[color-mix(in_srgb,var(--color-sev-critical)_30%,transparent)]">
-            <div className="flex items-start gap-3 p-5">
-              <Icon.Alert className="mt-0.5 shrink-0 text-[var(--color-sev-critical)]" />
-              <div>
-                <p className="text-[14px] font-medium text-fog-100">Scan failed</p>
-                <p className="mt-1 text-[13.5px] leading-relaxed text-fog-400">
-                  {s.error_message ?? "No error message was recorded."}
-                </p>
-              </div>
-            </div>
-          </Card>
-        )}
-
-        {s && !TERMINAL_STATUSES.has(s.status) && (
-          <Card>
-            <div className="flex items-center gap-3 p-5">
-              <ScanStatusPill status={s.status} />
-              <p className="text-[13.5px] text-fog-400">
-                Findings show up here when the scan finishes.
-              </p>
-            </div>
-          </Card>
-        )}
-
-        {s?.status === "cancelled" && (
-          <Card>
-            <div className="flex items-center gap-3 p-5">
-              <ScanStatusPill status={s.status} />
-              <p className="text-[13.5px] text-fog-400">
-                Cancelled before it finished.
-              </p>
-            </div>
-          </Card>
-        )}
-
-        {s?.status === "succeeded" && (
-          <>
-            {/* Summary row */}
-            <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[300px_minmax(0,1fr)]">
-              <Card className="flex flex-col items-center p-6">
-                <RiskGauge score={s.risk_score} counts={s} />
-                <div className="mt-5 w-full border-t border-ink-800 pt-5">
-                  <SeverityBar counts={counts} />
-                </div>
-              </Card>
-
-              <ExecutiveSummaryCard summary={s.executive_summary} mode={s.mode} />
-            </div>
-
-            {/* The map of the code, with every finding pinned where it lives. */}
-            <ArchitectureMap
-              scanId={scanId}
-              findings={allFindings.data ?? []}
-              repoFullName={repo.data?.full_name ?? null}
-              commit={s.commit_hash}
-              focus={mapFocus}
-              onOpenFinding={(id) => {
-                // The drawer steps through the filtered list, so clear the
-                // filters that could hide the finding picked on the map.
-                setSeverity("all");
-                setCategory("all");
-                setQuery("");
-                setShowRuledOut(false);
-                setOpenId(id);
-              }}
-            />
-
-            {s.fix_plan && <FixPlanCard plan={s.fix_plan} />}
-
-            {/* Findings */}
-            <Card>
-              <CardHeader
-                title="Findings"
-                subtitle={`${visible.length} shown of ${(findings.data?.length ?? 0) + (showRuledOut ? ruledOut.length : 0)}`}
-              />
-
-              <div className="flex flex-wrap items-center gap-3 border-b border-ink-850 px-5 py-3.5">
-                {/* Six options do not fit a phone; let this one row scroll
-                    rather than wrap into an unreadable stack. */}
-                <div className="thin-scroll -mx-1 max-w-full overflow-x-auto px-1 py-0.5">
-                <Segmented<SeverityFilter>
-                  ariaLabel="Filter by severity"
-                  value={severity}
-                  onChange={setSeverity}
-                  options={[
-                    { value: "all", label: "All", count: findings.data?.length ?? 0 },
-                    { value: "critical", label: "Critical", count: counts.critical ?? 0 },
-                    { value: "high", label: "High", count: counts.high ?? 0 },
-                    { value: "medium", label: "Medium", count: counts.medium ?? 0 },
-                    { value: "low", label: "Low", count: counts.low ?? 0 },
-                    { value: "info", label: "Info", count: counts.info ?? 0 },
-                  ]}
-                />
-                </div>
-
-                <select
-                  value={category}
-                  onChange={(e) => setCategory(e.target.value as Category | "all")}
-                  aria-label="Filter by category"
-                  className="h-8 rounded-lg border border-ink-750 bg-ink-850 px-2.5 text-[12.5px] text-fog-200 focus:border-iris-500 focus:outline-none"
-                >
-                  <option value="all">All categories</option>
-                  {[...categoryCounts.entries()].map(([c, n]) => (
-                    <option key={c} value={c}>
-                      {CATEGORY_LABELS[c]} ({n})
-                    </option>
-                  ))}
-                </select>
-
-                <select
-                  value={sort}
-                  onChange={(e) => setSort(e.target.value as SortKey)}
-                  aria-label="Sort findings"
-                  className="h-8 rounded-lg border border-ink-750 bg-ink-850 px-2.5 text-[12.5px] text-fog-200 focus:border-iris-500 focus:outline-none"
-                >
-                  <option value="severity">Sort: severity</option>
-                  <option value="confidence">Sort: confidence</option>
-                  <option value="file">Sort: file path</option>
-                </select>
-
-                <SearchInput
-                  value={query}
-                  onChange={setQuery}
-                  placeholder="Filter by title, path or CVE"
-                  className="ml-auto w-full max-w-[260px]"
-                />
-              </div>
-
-              {ruledOut.length > 0 && (
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-ink-850 px-5 py-2.5 text-[12.5px] text-fog-400">
-                  <Icon.Sparkles width={13} height={13} className="text-iris-400" />
-                  <span>
-                    {ruledOut.length} left out of the score (dismissed or ruled out by AI).
-                  </span>
+      {succeeded && (
+        <PageTabs<Tab>
+          ariaLabel="Scan views"
+          value={tab}
+          onChange={setTab}
+          tabs={[
+            { value: "overview", label: "Overview" },
+            { value: "findings", label: "Findings", count: open.length, alert: !!counts.critical },
+            { value: "map", label: "Map", count: arch.data ? onMap : undefined },
+          ]}
+          right={
+            <span className="flex items-center gap-3 text-[12.5px] text-fog-400">
+              <span className="tabular-nums">
+                Risk <strong className="text-fog-100">{s?.risk_score ?? 0}</strong>
+              </span>
+              {(["critical", "high", "medium", "low"] as const).map((sev) =>
+                counts[sev] ? (
                   <button
-                    onClick={() => setShowRuledOut((v) => !v)}
-                    aria-pressed={showRuledOut}
-                    className="font-medium text-iris-300 hover:text-iris-200"
+                    key={sev}
+                    onClick={() => showSeverity(sev)}
+                    className="inline-flex items-center gap-1.5 rounded-md px-1.5 py-0.5 transition-colors hover:bg-ink-850 hover:text-fog-100"
+                    title={`Show the ${sev} findings`}
                   >
-                    {showRuledOut ? "Hide them" : "Show them"}
+                    <SevDot severity={sev} />
+                    <span className="tabular-nums">{counts[sev]}</span>
                   </button>
-                </div>
+                ) : null,
               )}
-
-              {findings.loading ? (
-                <div className="space-y-2 p-5">
-                  {Array.from({ length: 6 }).map((_, i) => (
-                    <Skeleton key={i} className="h-14" />
-                  ))}
-                </div>
-              ) : findings.error ? (
-                <div className="p-5">
-                  <ErrorNote>{findings.error}</ErrorNote>
-                </div>
-              ) : visible.length === 0 ? (
-                <div className="p-5">
-                  <EmptyState
-                    icon={<Icon.ShieldCheck />}
-                    title={
-                      (findings.data?.length ?? 0) === 0
-                        ? "No findings in this scan"
-                        : "Nothing matches these filters"
-                    }
-                    body={
-                      (findings.data?.length ?? 0) === 0
-                        ? "Nothing found by the checks that ran."
-                        : undefined
-                    }
-                  />
-                </div>
-              ) : (
-                <ul className="divide-y divide-ink-850">
-                  {visible.map((f) => (
-                    <FindingRow
-                      key={f.id}
-                      finding={f}
-                      active={openId === f.id}
-                      onOpen={() => setOpenId(f.id)}
-                    />
-                  ))}
-                </ul>
-              )}
-            </Card>
-
-          </>
-        )}
-      </div>
-
-      {openIndex >= 0 && (
-        <FindingDrawer
-          finding={visible[openIndex]}
-          position={{ index: openIndex, total: visible.length }}
-          onClose={() => setOpenId(null)}
-          onNavigate={navigate}
-          onDismiss={dismissOpen}
-          onRestore={restoreOpen}
-          onShowOnMap={
-            visible[openIndex].arch_node_id
-              ? () => {
-                  const node = visible[openIndex].arch_node_id as string;
-                  setOpenId(null);
-                  setMapFocus((f) => ({ node, n: (f?.n ?? 0) + 1 }));
-                }
-              : undefined
+            </span>
           }
         />
       )}
+
+      {(scan.error || downloadError || (s && s.status !== "succeeded")) && (
+        <div className="space-y-6 px-5 py-6 sm:px-8">
+          {scan.error && <ErrorNote>{scan.error}</ErrorNote>}
+          {downloadError && <ErrorNote>{downloadError}</ErrorNote>}
+
+          {s?.status === "failed" && (
+            <Card className="border-[color-mix(in_srgb,var(--color-sev-critical)_30%,transparent)]">
+              <div className="flex items-start gap-3 p-5">
+                <Icon.Alert className="mt-0.5 shrink-0 text-[var(--color-sev-critical)]" />
+                <div>
+                  <p className="text-[14px] font-medium text-fog-100">Scan failed</p>
+                  <p className="mt-1 text-[13.5px] leading-relaxed text-fog-400">
+                    {s.error_message ?? "No error message was recorded."}
+                  </p>
+                </div>
+              </div>
+            </Card>
+          )}
+
+          {s && !TERMINAL_STATUSES.has(s.status) && (
+            <Card>
+              <div className="flex items-center gap-3 p-5">
+                <ScanStatusPill status={s.status} />
+                <p className="text-[13.5px] text-fog-400">Findings show up here when the scan finishes.</p>
+              </div>
+            </Card>
+          )}
+
+          {s?.status === "cancelled" && (
+            <Card>
+              <div className="flex items-center gap-3 p-5">
+                <ScanStatusPill status={s.status} />
+                <p className="text-[13.5px] text-fog-400">Cancelled before it finished.</p>
+              </div>
+            </Card>
+          )}
+        </div>
+      )}
+
+      {succeeded && s && tab === "overview" && (
+        <Overview
+          score={s.risk_score}
+          scanCounts={s}
+          counts={counts}
+          open={open}
+          loading={allFindings.loading}
+          summary={s.executive_summary}
+          mode={s.mode}
+          plan={s.fix_plan ?? null}
+          hasMap={!!arch.data}
+          onMap={onMap}
+          componentNames={componentNames}
+          onSeverity={showSeverity}
+          onGroup={showGrouped}
+          onFinding={showFinding}
+          onMapTab={() => setTab("map")}
+        />
+      )}
+
+      {succeeded && tab === "findings" && (
+        <FindingsWorkbench
+          findings={open}
+          ruledOut={ruledOut}
+          loading={allFindings.loading && !allFindings.data}
+          error={allFindings.error}
+          severity={severity}
+          onSeverity={setSeverity}
+          groupBy={groupBy}
+          onGroupBy={setGroupBy}
+          selectedId={openId || null}
+          onSelect={(id) => setOpenId(id)}
+          componentNames={componentNames}
+          onDismiss={async (id, kind: DismissKind, reason) =>
+            applyChange(await api.scans.dismiss(scanId, id, kind, reason))
+          }
+          onRestore={async (id) => applyChange(await api.scans.undismiss(scanId, id))}
+          onShowOnMap={showOnMap}
+        />
+      )}
+
+      {succeeded && s && tab === "map" && (
+        <ArchitectureMap
+          arch={arch}
+          findings={allFindings.data ?? []}
+          repoFullName={repo.data?.full_name ?? null}
+          commit={s.commit_hash}
+          focus={mapFocus}
+          onOpenFinding={showFinding}
+        />
+      )}
     </>
+  );
+}
+
+/** The scan at a glance; every number and title opens what is behind it. */
+function Overview({
+  score,
+  scanCounts,
+  counts,
+  open,
+  loading,
+  summary,
+  mode,
+  plan,
+  hasMap,
+  onMap,
+  componentNames,
+  onSeverity,
+  onGroup,
+  onFinding,
+  onMapTab,
+}: {
+  score: number | null;
+  scanCounts: Parameters<typeof RiskGauge>[0]["counts"];
+  counts: Partial<Record<Severity, number>>;
+  open: Finding[];
+  loading: boolean;
+  summary: Parameters<typeof ExecutiveSummaryCard>[0]["summary"];
+  mode: Parameters<typeof ExecutiveSummaryCard>[0]["mode"];
+  plan: Parameters<typeof FixPlanCard>[0]["plan"] | null;
+  hasMap: boolean;
+  onMap: number;
+  componentNames: Record<string, string>;
+  onSeverity: (s: Severity) => void;
+  onGroup: (g: GroupBy) => void;
+  onFinding: (id: string) => void;
+  onMapTab: () => void;
+}) {
+  const sorted = useMemo(
+    () => [...open].sort((a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity] || b.confidence - a.confidence),
+    [open],
+  );
+  // What to fix first: the critical and high ones, or the worst few if none.
+  const urgent = sorted.filter((f) => f.severity === "critical" || f.severity === "high");
+  const first = (urgent.length ? urgent : sorted).slice(0, 6);
+
+  const byType = useMemo(() => {
+    const m = new Map<Category, { n: number; worst: Severity }>();
+    for (const f of sorted) {
+      const row = m.get(f.category);
+      if (row) row.n++;
+      else m.set(f.category, { n: 1, worst: f.severity });
+    }
+    return [...m.entries()];
+  }, [sorted]);
+
+  const hotFiles = useMemo(() => {
+    const m = new Map<string, { n: number; worst: Severity }>();
+    for (const f of sorted) {
+      if (!f.file_path) continue;
+      const row = m.get(f.file_path);
+      if (row) row.n++;
+      else m.set(f.file_path, { n: 1, worst: f.severity });
+    }
+    return [...m.entries()]
+      .sort((a, b) => SEVERITY_ORDER[a[1].worst] - SEVERITY_ORDER[b[1].worst] || b[1].n - a[1].n)
+      .slice(0, 5);
+  }, [sorted]);
+
+  const openByTitle = (title: string) => {
+    const f = sorted.find((x) => x.title === title) ?? sorted.find((x) => title.includes(x.title) || x.title.includes(title));
+    if (!f) return false;
+    onFinding(f.id);
+    return true;
+  };
+
+  return (
+    <div className="grid grid-cols-1 gap-6 px-5 py-6 sm:px-8 lg:grid-cols-[300px_minmax(0,1fr)]">
+      {/* ── left: the numbers ───────────────────────────── */}
+      <div className="space-y-6">
+        <Card className="p-5">
+          <div className="flex justify-center">
+            <RiskGauge score={score} counts={scanCounts} />
+          </div>
+          <div className="mt-5 border-t border-ink-800 pt-4">
+            <SeverityBar counts={counts} showLegend={false} />
+            <ul className="mt-3 space-y-0.5">
+              {(["critical", "high", "medium", "low", "info"] as const).map((sev) => (
+                <li key={sev}>
+                  <button
+                    onClick={() => onSeverity(sev)}
+                    disabled={!counts[sev]}
+                    className="flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-[13px] text-fog-300 transition-colors enabled:hover:bg-ink-850 enabled:hover:text-fog-100 disabled:opacity-40"
+                  >
+                    <SevDot severity={sev} />
+                    <span className="flex-1 text-left capitalize">{sev}</span>
+                    <span className="tabular-nums text-fog-100">{counts[sev] ?? 0}</span>
+                    {!!counts[sev] && <Icon.ChevronRight width={13} height={13} className="text-ink-600" />}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </Card>
+
+        {byType.length > 0 && (
+          <Card>
+            <CardHeader title="By type" />
+            <ul className="px-3 pb-3">
+              {byType.map(([cat, row]) => (
+                <li key={cat}>
+                  <button
+                    onClick={() => onGroup("type")}
+                    className="flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-[13px] text-fog-300 transition-colors hover:bg-ink-850 hover:text-fog-100"
+                  >
+                    <SevDot severity={row.worst} />
+                    <span className="flex-1 text-left">{CATEGORY_LABELS[cat]}</span>
+                    <span className="tabular-nums text-fog-100">{row.n}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        )}
+
+        {hotFiles.length > 0 && (
+          <Card>
+            <CardHeader title="Where they are" />
+            <ul className="px-3 pb-3">
+              {hotFiles.map(([path, row]) => (
+                <li key={path}>
+                  <button
+                    onClick={() => onGroup("file")}
+                    className="flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-[12.5px] text-fog-300 transition-colors hover:bg-ink-850 hover:text-fog-100"
+                    title={path}
+                  >
+                    <SevDot severity={row.worst} />
+                    <span className="min-w-0 flex-1 truncate text-left font-mono text-[11.5px]" dir="rtl">
+                      {path}
+                    </span>
+                    <span className="tabular-nums text-fog-100">{row.n}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        )}
+      </div>
+
+      {/* ── right: what to do ───────────────────────────── */}
+      <div className="min-w-0 space-y-6">
+        <Card>
+          <CardHeader
+            title={urgent.length ? "Fix these first" : "Worth a look"}
+            subtitle={
+              urgent.length
+                ? `${urgent.length} critical or high finding${urgent.length === 1 ? "" : "s"}. Click one to read it and act on it.`
+                : "Nothing critical or high. These are the worst of the rest."
+            }
+          />
+          {loading && !open.length ? (
+            <p className="px-5 pb-5 text-[13px] text-fog-500">Loading…</p>
+          ) : first.length === 0 ? (
+            <p className="flex items-center gap-2 px-5 pb-5 text-[13px] text-[var(--color-sev-pass)]">
+              <Icon.ShieldCheck width={15} height={15} />
+              No open findings.
+            </p>
+          ) : (
+            <ul className="border-t border-ink-850">
+              {first.map((f) => (
+                <li key={f.id}>
+                  <button
+                    onClick={() => onFinding(f.id)}
+                    className="flex w-full items-start gap-3 border-b border-ink-850/70 px-5 py-3 text-left transition-colors hover:bg-ink-850/70"
+                  >
+                    <SevDot severity={f.severity} className="mt-1.5" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[13.5px] font-medium leading-snug text-fog-100">{f.title}</span>
+                      <span className="mt-0.5 flex flex-wrap gap-x-3 text-[12px] text-fog-500">
+                        {f.file_path && (
+                          <span className="font-mono text-[11.5px]">
+                            {f.file_path}
+                            {f.line_start ? `:${f.line_start}` : ""}
+                          </span>
+                        )}
+                        {f.arch_node_id && componentNames[f.arch_node_id] && (
+                          <span>in {componentNames[f.arch_node_id]}</span>
+                        )}
+                      </span>
+                    </span>
+                    <Icon.ChevronRight width={15} height={15} className="mt-1 shrink-0 text-ink-600" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {open.length > first.length && (
+            <button
+              onClick={() => onGroup("severity")}
+              className="w-full px-5 py-3 text-left text-[13px] font-medium text-iris-300 hover:text-iris-200"
+            >
+              See all {open.length} findings
+            </button>
+          )}
+        </Card>
+
+        <ExecutiveSummaryCard summary={summary} mode={mode} />
+
+        {plan && <FixPlanCard plan={plan} onOpenFinding={openByTitle} />}
+
+        {hasMap && (
+          <Card>
+            <button
+              onClick={onMapTab}
+              className={cx(
+                "flex w-full items-center gap-4 p-5 text-left transition-colors hover:bg-ink-850/50",
+              )}
+            >
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-ink-750 bg-ink-850 text-iris-300">
+                <Icon.Repo width={18} height={18} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[14px] font-medium text-fog-100">Architecture map</span>
+                <span className="block text-[12.5px] text-fog-500">
+                  How the code fits together. {onMap} finding{onMap === 1 ? " is" : "s are"} pinned on the
+                  component they live in.
+                </span>
+              </span>
+              <Icon.ChevronRight width={16} height={16} className="shrink-0 text-ink-600" />
+            </button>
+          </Card>
+        )}
+      </div>
+    </div>
   );
 }
 

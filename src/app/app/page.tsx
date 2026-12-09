@@ -153,7 +153,12 @@ export default function OverviewPage() {
           )}
         </div>
 
-        <RiskTrendCard workspaceId={wsId} />
+        <NeedsYou
+          loading={loading}
+          repos={repos.data ?? []}
+          history={history.data ?? []}
+          latestByRepo={latestByRepo}
+        />
 
         <div className="grid gap-6 lg:grid-cols-[1.35fr_1fr]">
           {/* Repositories by risk */}
@@ -268,6 +273,8 @@ export default function OverviewPage() {
         </div>
 
         {/* Severity distribution */}
+        <RiskTrendCard workspaceId={wsId} />
+
         <Card>
           <CardHeader
             title="Findings by severity"
@@ -298,5 +305,139 @@ export default function OverviewPage() {
         </Card>
       </div>
     </>
+  );
+}
+
+type Todo = {
+  key: string;
+  tone: "critical" | "high" | "warn" | "muted";
+  title: string;
+  detail: string;
+  href: string;
+  action: string;
+};
+
+/**
+ * What needs someone today, across every repository: open critical and high
+ * findings, failed scans, repositories never scanned or not scanned lately.
+ * Each line goes straight to the place to act on it.
+ */
+function NeedsYou({
+  loading,
+  repos,
+  history,
+  latestByRepo,
+}: {
+  loading: boolean;
+  repos: { id: string; full_name: string }[];
+  history: ScanHistoryEntry[];
+  latestByRepo: Map<string, ScanHistoryEntry>;
+}) {
+  const todos = useMemo(() => {
+    const out: Todo[] = [];
+    const STALE_DAYS = 14;
+    for (const r of repos) {
+      const latest = latestByRepo.get(r.id);
+      const newest = history.find((s) => s.repo_id === r.id);
+      if (latest && (latest.critical_count || latest.high_count)) {
+        const parts = [
+          latest.critical_count && `${latest.critical_count} critical`,
+          latest.high_count && `${latest.high_count} high`,
+        ].filter(Boolean);
+        out.push({
+          key: `f-${r.id}`,
+          tone: latest.critical_count ? "critical" : "high",
+          title: r.full_name,
+          detail: `${parts.join(", ")} open`,
+          href: `/app/scans/${latest.id}?tab=findings`,
+          action: "Open findings",
+        });
+      }
+      if (newest && newest.status === "failed") {
+        out.push({
+          key: `x-${r.id}`,
+          tone: "warn",
+          title: r.full_name,
+          detail: `Last scan failed ${relativeTime(newest.created_at)}`,
+          href: `/app/scans/${newest.id}`,
+          action: "See why",
+        });
+      }
+      if (!newest) {
+        out.push({
+          key: `n-${r.id}`,
+          tone: "muted",
+          title: r.full_name,
+          detail: "Never scanned",
+          href: `/app/repos/${r.id}`,
+          action: "Run first scan",
+        });
+      } else if (
+        latest &&
+        Date.now() - new Date(latest.created_at).getTime() > STALE_DAYS * 86_400_000 &&
+        newest.status !== "failed"
+      ) {
+        out.push({
+          key: `s-${r.id}`,
+          tone: "muted",
+          title: r.full_name,
+          detail: `Last scanned ${relativeTime(latest.created_at)}`,
+          href: `/app/repos/${r.id}`,
+          action: "Scan again",
+        });
+      }
+    }
+    const rank = { critical: 0, high: 1, warn: 2, muted: 3 };
+    return out.sort((a, b) => rank[a.tone] - rank[b.tone]);
+  }, [repos, history, latestByRepo]);
+
+  if (loading) return <Skeleton className="h-[140px]" />;
+  if (repos.length === 0) return null;
+
+  return (
+    <Card>
+      <CardHeader
+        title="Needs you"
+        subtitle={todos.length ? `${todos.length} thing${todos.length === 1 ? "" : "s"} to act on, most urgent first.` : undefined}
+      />
+      {todos.length === 0 ? (
+        <p className="flex items-center gap-2 px-5 pb-5 text-[13px] text-[var(--color-sev-pass)]">
+          <Icon.ShieldCheck width={15} height={15} />
+          All clear: no critical or high findings open, and every repository was scanned lately.
+        </p>
+      ) : (
+        <ul className="border-t border-ink-850">
+          {todos.map((t) => (
+            <li key={t.key}>
+              <Link
+                href={t.href}
+                className="flex items-center gap-3 border-b border-ink-850/70 px-5 py-3 transition-colors last:border-b-0 hover:bg-ink-850/60"
+              >
+                <span
+                  aria-hidden="true"
+                  className="size-2 shrink-0 rounded-full"
+                  style={{
+                    background:
+                      t.tone === "critical"
+                        ? "var(--color-sev-critical)"
+                        : t.tone === "high"
+                          ? "var(--color-sev-high)"
+                          : t.tone === "warn"
+                            ? "var(--color-sev-medium)"
+                            : "var(--color-ink-600)",
+                  }}
+                />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[13.5px] font-medium text-fog-100">{t.title}</span>
+                  <span className="block text-[12px] text-fog-500">{t.detail}</span>
+                </span>
+                <span className="shrink-0 text-[12.5px] font-medium text-iris-300">{t.action}</span>
+                <Icon.ChevronRight width={14} height={14} className="shrink-0 text-ink-600" />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
   );
 }

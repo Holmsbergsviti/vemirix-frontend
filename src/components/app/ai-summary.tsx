@@ -97,7 +97,14 @@ const PRIORITY_LABEL: Record<FixPriority, string> = {
   long_term: "Later",
 };
 
-export function FixPlanCard({ plan }: { plan: FixPlan }) {
+export function FixPlanCard({
+  plan,
+  onOpenFinding,
+}: {
+  plan: FixPlan;
+  /** Open the finding a step covers, by its title; plain text when absent. */
+  onOpenFinding?: (title: string) => boolean;
+}) {
   if (plan.steps.length === 0) return null;
   const steps = [...plan.steps].sort((a, b) => a.order - b.order);
   return (
@@ -125,11 +132,25 @@ export function FixPlanCard({ plan }: { plan: FixPlan }) {
                   {step.verification}
                 </p>
               )}
-              {step.finding_titles.length > 0 && (
-                <p className="break-words text-[12px] text-fog-500">
-                  Covers: {step.finding_titles.join(" · ")}
-                </p>
-              )}
+              {step.finding_titles.length > 0 &&
+                (onOpenFinding ? (
+                  <p className="flex flex-wrap items-center gap-1.5 text-[12px] text-fog-500">
+                    Covers:
+                    {step.finding_titles.map((t) => (
+                      <button
+                        key={t}
+                        onClick={() => onOpenFinding(t)}
+                        className="rounded-md border border-ink-750 bg-ink-850 px-1.5 py-0.5 text-left text-fog-300 transition-colors hover:border-iris-500/60 hover:text-fog-100"
+                      >
+                        {t}
+                      </button>
+                    ))}
+                  </p>
+                ) : (
+                  <p className="break-words text-[12px] text-fog-500">
+                    Covers: {step.finding_titles.join(" · ")}
+                  </p>
+                ))}
             </div>
           </li>
         ))}
