@@ -21,6 +21,11 @@ export const CHANGELOG: ChangelogDay[] = [
     date: "2026-12-09",
     changes: [
       {
+        kind: "fixed",
+        title: "Full screen on the map is real full screen",
+        body: "The full-screen button on the architecture map now takes the map over your whole screen, not just its box. Press Esc to come back.",
+      },
+      {
         kind: "improved",
         title: "A scan page you can work in",
         body: "A scan now opens on an Overview with what to fix first, and every count on it opens the findings behind it. The Findings tab keeps the list and the open finding side by side, grouped by severity, file, type or component; move with j and k or the arrow keys. The Map tab shows the architecture with the selected box's findings beside it. Repository pages split into Latest scan, History and Settings, the dashboard starts with what needs you, and Ctrl+K (Cmd+K on a Mac) jumps to any page, repository or finding.",
