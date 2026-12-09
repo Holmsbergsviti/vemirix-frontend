@@ -34,7 +34,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* ── Sidebar ─────────────────────────────────────────────────── */}
       <aside
         className={cx(
-          "fixed inset-y-0 left-0 z-40 flex w-[248px] flex-col border-r border-ink-850 bg-ink-900 transition-transform lg:static lg:translate-x-0",
+          "fixed inset-y-0 left-0 z-40 flex w-[248px] flex-col border-r border-ink-850 bg-ink-900 transition-transform lg:sticky lg:top-0 lg:h-dvh lg:shrink-0 lg:translate-x-0",
           mobileOpen ? "translate-x-0" : "-translate-x-full",
         )}
       >
@@ -55,7 +55,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <WorkspaceSwitcher />
         </div>
 
-        <nav className="flex-1 space-y-0.5 p-3" aria-label="Dashboard">
+        <nav className="thin-scroll min-h-0 flex-1 space-y-0.5 overflow-y-auto p-3" aria-label="Dashboard">
           {NAV.map((item) => {
             const active = item.exact
               ? pathname === item.href
