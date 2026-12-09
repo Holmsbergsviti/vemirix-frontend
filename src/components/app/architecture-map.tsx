@@ -44,6 +44,7 @@ export function ArchitectureMap({
   const frame = useRef<HTMLIFrameElement>(null);
   const [ready, setReady] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
+  const [showOff, setShowOff] = useState(false);
 
   const model = useMemo(
     () => (arch.data ? mapModel(arch.data.model, findings) : null),
@@ -149,15 +150,29 @@ export function ArchitectureMap({
     );
   }
 
+  // The findings panel opens beside the map only when asked for: a box
+  // selected, or the "not on a component" chip. Otherwise the map has the width.
+  const panel: "node" | "off" | null = showOff ? "off" : selected ? "node" : null;
+
   return (
-    <div className="grid min-h-0 grid-cols-1 xl:grid-cols-[minmax(0,1fr)_340px]">
+    <div className={panel ? "grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_340px]" : "block"}>
       <div className="min-w-0">
-        <div className="flex flex-wrap items-center gap-2 border-b border-ink-850 px-5 py-2.5 text-[12.5px] text-fog-400 sm:px-8">
-          <Chip tone="iris">🛡 {stats.security} security on the map</Chip>
+        <div className="flex flex-wrap items-center gap-2 border-b border-ink-850 px-4 py-1.5 text-[12.5px] text-fog-400 sm:px-6">
+          <Chip tone="iris">🛡 {stats.security} security</Chip>
           <Chip>{stats.logic} logic</Chip>
-          {stats.offMap.length > 0 && <Chip>{stats.offMap.length} not on a component</Chip>}
+          {stats.offMap.length > 0 && (
+            <button
+              onClick={() => setShowOff((v) => !v)}
+              aria-pressed={showOff}
+              className="rounded-full focus-visible:outline-2"
+            >
+              <Chip className={showOff ? "border-iris-500/60 text-fog-100" : "hover:text-fog-100"}>
+                {stats.offMap.length} not on a component
+              </Chip>
+            </button>
+          )}
           <span className="ml-auto hidden text-fog-500 lg:inline">
-            Click a box to see its findings. Purple 🛡 = security, red / amber = logic bugs.
+            Click a box for its findings. Purple 🛡 security, red / amber logic. Full screen keeps every panel.
           </span>
         </div>
         <iframe
@@ -168,45 +183,43 @@ export function ArchitectureMap({
           allow="fullscreen"
           allowFullScreen
           className="block w-full border-0 bg-[#0d1117]"
-          style={{ height: "max(560px, calc(100vh - 13rem))" }}
+          style={{ height: "max(520px, calc(100dvh - 8.6rem))" }}
         />
       </div>
 
-      <aside className="thin-scroll min-w-0 border-ink-850 xl:max-h-[calc(100vh-6.25rem)] xl:overflow-y-auto xl:border-l">
-        <div className="border-b border-ink-850 px-5 py-3.5">
-          <p className="text-[13px] font-medium text-fog-200">
-            {selected
-              ? selectedFindings.length
-                ? `${selectedName}: ${selectedFindings.length} finding${selectedFindings.length === 1 ? "" : "s"}`
-                : `${selectedName}: no open findings`
-              : "Nothing selected"}
-          </p>
-          {!selected && (
-            <p className="mt-1 text-[12.5px] leading-relaxed text-fog-500">
-              Pick a service or component on the map. Its findings show here; open one to read it.
+      {panel && (
+        <aside className="thin-scroll min-w-0 border-ink-850 xl:max-h-[calc(100dvh-6.1rem)] xl:overflow-y-auto xl:border-l">
+          <div className="flex items-start gap-2 border-b border-ink-850 px-5 py-3">
+            <p className="min-w-0 flex-1 text-[13px] font-medium text-fog-200">
+              {panel === "off"
+                ? `Not on a component (${stats.offMap.length})`
+                : selectedFindings.length
+                  ? `${selectedName}: ${selectedFindings.length} finding${selectedFindings.length === 1 ? "" : "s"}`
+                  : `${selectedName}: no open findings`}
+            </p>
+            <button
+              onClick={() => {
+                setShowOff(false);
+                setSelected(null);
+              }}
+              aria-label="Close"
+              className="rounded-md p-1 text-fog-500 transition-colors hover:bg-ink-800 hover:text-fog-200"
+            >
+              <Icon.Close width={14} height={14} />
+            </button>
+          </div>
+          {panel === "off" && (
+            <p className="px-5 pb-1 pt-2.5 text-[12px] text-fog-500">
+              Dependencies, config and files outside the mapped code.
             </p>
           )}
-        </div>
-        {selectedFindings.length > 0 && (
           <ul>
-            {selectedFindings.map((f) => (
+            {(panel === "off" ? [...stats.offMap].sort(bySeverity) : selectedFindings).map((f) => (
               <MapFindingRow key={f.id} finding={f} onOpen={() => onOpenFinding(f.id)} />
             ))}
           </ul>
-        )}
-        {stats.offMap.length > 0 && (
-          <details className="border-t border-ink-850">
-            <summary className="cursor-pointer px-5 py-3 text-[12.5px] text-fog-400 hover:text-fog-200">
-              Not on a component ({stats.offMap.length}): dependencies, config, files outside the mapped code
-            </summary>
-            <ul>
-              {[...stats.offMap].sort(bySeverity).map((f) => (
-                <MapFindingRow key={f.id} finding={f} onOpen={() => onOpenFinding(f.id)} />
-              ))}
-            </ul>
-          </details>
-        )}
-      </aside>
+        </aside>
+      )}
     </div>
   );
 }
