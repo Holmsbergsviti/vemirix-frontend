@@ -10,8 +10,7 @@
  * subdomains, so for those a subdomain can be typed in front of it.
  */
 import { useEffect, useState } from "react";
-import Link from "next/link";
-import { Button, Card, CardHeader, ErrorNote, Skeleton } from "@/components/ui/primitives";
+import { Button, ButtonLink, Card, CardHeader, ErrorNote, Skeleton } from "@/components/ui/primitives";
 import { Icon } from "@/components/ui/icons";
 import { api } from "@/lib/api/endpoints";
 import { useAsync } from "@/lib/use-async";
@@ -76,32 +75,19 @@ export function DeploymentCard({
     <Card>
       <CardHeader
         title="Deployment"
-        subtitle="Scan the running site alongside the code"
+        subtitle="Also check the live site: headers, cookies, TLS"
       />
       <div className="space-y-4 p-5">
-        <p className="text-[13px] leading-relaxed text-fog-400">
-          When this repository is linked to a site, a scan also reads what that
-          site actually returns — security headers, cookie flags, TLS, and
-          whether anything is exposed that should not be. The code says the
-          cookie is set with <code className="text-fog-200">SameSite</code>; the
-          deployment says whether it really is.
-        </p>
-
         {domains.loading ? (
           <Skeleton className="h-10" />
         ) : verified.length === 0 ? (
-          <div className="rounded-xl border border-ink-800 bg-ink-900/60 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-ink-800 bg-ink-900/60 p-4">
             <p className="text-[13px] text-fog-300">
-              No verified domains yet.
+              First verify you own the domain.
             </p>
-            <p className="mt-1.5 text-[12.5px] leading-relaxed text-fog-500">
-              Vemirix will not send traffic to a host you have not proved you
-              control. Verify one in{" "}
-              <Link href="/app/settings" className="text-iris-300 hover:underline">
-                Settings
-              </Link>
-              , then come back.
-            </p>
+            <ButtonLink href="/app/settings" size="sm" variant="secondary">
+              Verify a domain
+            </ButtonLink>
           </div>
         ) : (
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -147,8 +133,7 @@ export function DeploymentCard({
         {repo.deployed_url && (
           <p className="flex items-center gap-1.5 text-[12.5px] text-fog-500">
             <Icon.ShieldCheck width={14} height={14} />
-            Scanning {hostOf(repo.deployed_url)} with each scan. Ownership is
-            re-checked every time.
+            Checked on every scan: {hostOf(repo.deployed_url)}
           </p>
         )}
 

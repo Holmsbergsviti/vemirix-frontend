@@ -24,7 +24,7 @@ import { Icon } from "@/components/ui/icons";
 import { useSession } from "@/lib/session";
 import { useAsync } from "@/lib/use-async";
 import { api } from "@/lib/api/endpoints";
-import { absoluteTime, duration, relativeTime, shortSha } from "@/lib/format";
+import { absoluteTime, duration, shortSha } from "@/lib/format";
 import { CATEGORY_LABELS, SEVERITY_ORDER } from "@/lib/severity";
 import {
   TERMINAL_STATUSES,
@@ -87,6 +87,23 @@ export default function ScanDetailPage() {
     [workspace?.id, scan.data?.repo_id],
     { enabled: !!workspace?.id && !!scan.data?.repo_id },
   );
+
+  // The repository's other scans, for Older / Newer buttons.
+  const siblings = useAsync(
+    () => api.repos.scans(workspace!.id, scan.data!.repo_id),
+    [workspace?.id, scan.data?.repo_id],
+    { enabled: !!workspace?.id && !!scan.data?.repo_id },
+  );
+  const neighbours = useMemo(() => {
+    const list = [...(siblings.data ?? [])].sort((a, b) =>
+      b.created_at.localeCompare(a.created_at),
+    );
+    const i = list.findIndex((x) => x.id === scanId);
+    return {
+      newer: i > 0 ? list[i - 1] : null,
+      older: i >= 0 && i < list.length - 1 ? list[i + 1] : null,
+    };
+  }, [siblings.data, scanId]);
 
   const counts = useMemo(() => {
     const c: Partial<Record<Severity, number>> = {};
@@ -217,7 +234,6 @@ export default function ScanDetailPage() {
     <>
       <PageHeader
         breadcrumb={[
-          { href: "/app", label: "Overview" },
           { href: "/app/repos", label: "Repositories" },
           ...(repo.data
             ? [{ href: `/app/repos/${repo.data.id}`, label: repo.data.full_name }]
@@ -248,7 +264,9 @@ export default function ScanDetailPage() {
           )
         }
         action={
-          inFlight ? (
+          <div className="flex flex-wrap items-center gap-2">
+          <ScanStepper older={neighbours.older?.id} newer={neighbours.newer?.id} />
+          {inFlight ? (
             <Button
               variant="secondary"
               loading={cancelling}
@@ -266,7 +284,8 @@ export default function ScanDetailPage() {
               <Icon.Download width={16} height={16} />
               PDF report
             </Button>
-          ))
+          ))}
+          </div>
         }
       />
 
@@ -293,14 +312,7 @@ export default function ScanDetailPage() {
             <div className="flex items-center gap-3 p-5">
               <ScanStatusPill status={s.status} />
               <p className="text-[13.5px] text-fog-400">
-                Findings appear here when the scan finishes. This page
-                updates on its own.{" "}
-                <Link
-                  href={`/app/repos/${s.repo_id}`}
-                  className="text-iris-300 hover:text-iris-200"
-                >
-                  Back to the repository
-                </Link>
+                Findings show up here when the scan finishes.
               </p>
             </div>
           </Card>
@@ -311,7 +323,7 @@ export default function ScanDetailPage() {
             <div className="flex items-center gap-3 p-5">
               <ScanStatusPill status={s.status} />
               <p className="text-[13.5px] text-fog-400">
-                This scan was cancelled before it produced findings.
+                Cancelled before it finished.
               </p>
             </div>
           </Card>
@@ -396,8 +408,7 @@ export default function ScanDetailPage() {
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-ink-850 px-5 py-2.5 text-[12.5px] text-fog-400">
                   <Icon.Sparkles width={13} height={13} className="text-iris-400" />
                   <span>
-                    {ruledOut.length} {ruledOut.length === 1 ? "finding was" : "findings were"} left
-                    out of the score: dismissed by your team or ruled out by AI triage.
+                    {ruledOut.length} left out of the score (dismissed or ruled out by AI).
                   </span>
                   <button
                     onClick={() => setShowRuledOut((v) => !v)}
@@ -430,7 +441,7 @@ export default function ScanDetailPage() {
                     }
                     body={
                       (findings.data?.length ?? 0) === 0
-                        ? "A clean scan is a legitimate result — though it is evidence of absence only for the rules that ran."
+                        ? "Nothing found by the checks that ran."
                         : undefined
                     }
                   />
@@ -449,10 +460,6 @@ export default function ScanDetailPage() {
               )}
             </Card>
 
-            <p className="text-[12.5px] leading-relaxed text-fog-500">
-              Scanned {relativeTime(s.finished_at)} · findings are deduplicated by
-              fingerprint, so an issue reported by two scanners appears once.
-            </p>
           </>
         )}
       </div>
@@ -468,5 +475,40 @@ export default function ScanDetailPage() {
         />
       )}
     </>
+  );
+}
+
+/** Step to the previous or next scan of the same repository. */
+function ScanStepper({ older, newer }: { older?: string; newer?: string }) {
+  if (!older && !newer) return null;
+  const base =
+    "inline-flex h-10 items-center gap-1.5 border border-ink-700 bg-ink-850 px-3 text-[13px] text-fog-200 transition-colors";
+  const on = "hover:border-ink-600 hover:text-fog-100";
+  const off = "cursor-not-allowed opacity-40";
+  return (
+    <nav aria-label="Other scans of this repository" className="flex">
+      {older ? (
+        <Link href={`/app/scans/${older}`} className={`${base} ${on} rounded-l-lg`}>
+          <Icon.ChevronLeft width={15} height={15} />
+          Older scan
+        </Link>
+      ) : (
+        <span aria-disabled="true" className={`${base} ${off} rounded-l-lg`}>
+          <Icon.ChevronLeft width={15} height={15} />
+          Older scan
+        </span>
+      )}
+      {newer ? (
+        <Link href={`/app/scans/${newer}`} className={`${base} ${on} -ml-px rounded-r-lg`}>
+          Newer scan
+          <Icon.ChevronRight width={15} height={15} />
+        </Link>
+      ) : (
+        <span aria-disabled="true" className={`${base} ${off} -ml-px rounded-r-lg`}>
+          Newer scan
+          <Icon.ChevronRight width={15} height={15} />
+        </span>
+      )}
+    </nav>
   );
 }

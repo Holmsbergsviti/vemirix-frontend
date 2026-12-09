@@ -228,10 +228,7 @@ export default function RepoDetailPage() {
   return (
     <>
       <PageHeader
-        breadcrumb={[
-          { href: "/app", label: "Overview" },
-          { href: "/app/repos", label: "Repositories" },
-        ]}
+        breadcrumb={[{ href: "/app/repos", label: "Repositories" }]}
         title={repo.data?.full_name ?? "Repository"}
         description={repo.data?.description ?? undefined}
         meta={
@@ -241,10 +238,6 @@ export default function RepoDetailPage() {
               <Chip>
                 <Icon.Code width={11} height={11} />
                 {repo.data.default_branch}
-              </Chip>
-              <Chip>
-                <Icon.Github width={11} height={11} />
-                {repo.data.github_repo_id}
               </Chip>
             </>
           )
@@ -380,7 +373,7 @@ export default function RepoDetailPage() {
                   · {relativeTime(latest.data.finished_at)}
                 </>
               ) : (
-                "This repository has no succeeded scan yet."
+                "Run a scan to get a score."
               )}
             </p>
 
@@ -411,7 +404,6 @@ export default function RepoDetailPage() {
           <Card className="lg:col-span-2">
             <CardHeader
               title="Scan history"
-              subtitle="Every scan run against this repository"
             />
             {scans.loading ? (
               <div className="space-y-2 p-5">
@@ -424,7 +416,7 @@ export default function RepoDetailPage() {
                 <EmptyState
                   icon={<Icon.Scan />}
                   title="No scans yet"
-                  body="Run the first scan to establish a baseline for this repository."
+                  body="Run one to get your first score."
                   action={
                     <Button
                       size="sm"
@@ -448,7 +440,7 @@ export default function RepoDetailPage() {
         <Card className="border-ink-800">
           <CardHeader
             title="Detach repository"
-            subtitle="Vemirix stops scanning this repository. Existing scans and reports are kept."
+            subtitle="Stops scanning. Past scans are kept."
             action={
               <Button
                 variant="danger"

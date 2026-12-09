@@ -320,7 +320,7 @@ export function ApiKeysCard({
 
       <p className="border-t border-ink-850 px-5 py-3 text-[12.5px] text-fog-500">
         A key stops working if its owner leaves the workspace.
-        {canSeeAll ? " As an owner or admin you see and can revoke every member's keys." : ""}
+        {canSeeAll ? " You can revoke anyone's keys." : ""}
       </p>
     </Card>
   );

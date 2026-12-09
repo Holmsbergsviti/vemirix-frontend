@@ -69,7 +69,7 @@ export function DismissalsCard({
     <Card>
       <CardHeader
         title="Dismissed findings"
-        subtitle="Every new scan of this repository leaves these out of the score."
+        subtitle="Left out of the score on every new scan"
       />
       {error && (
         <div className="px-5 pt-4">
