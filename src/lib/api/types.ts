@@ -638,3 +638,8 @@ export class ApiError extends Error {
 
 /** `error` code the backend sends when the GitHub grant needs renewing. */
 export const GITHUB_REAUTH = "github_reauth_required";
+
+export interface WorkspaceWebhook {
+  url: string | null;
+  secret: string | null;
+}
