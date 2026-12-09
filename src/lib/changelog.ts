@@ -23,7 +23,7 @@ export const CHANGELOG: ChangelogDay[] = [
       {
         kind: "new",
         title: "See what changed since the last scan",
-        body: "A scan's Overview now starts with what is new and what is fixed since the previous scan of the same branch, and how much the risk moved. Pick any earlier scan to compare with instead. The repository list can also be downloaded as a CSV.",
+        body: "A scan's Overview now starts with what is new and what is fixed since the previous scan of the same branch, and how much the risk moved. Pick any earlier scan to compare with instead. Each repository in the list now shows a small line of how its risk moved over its last scans, and the list can be downloaded as a CSV.",
       },
       {
         kind: "new",

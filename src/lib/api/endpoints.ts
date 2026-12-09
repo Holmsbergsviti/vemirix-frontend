@@ -152,6 +152,7 @@ function demoListRow(r: Repo): Repo {
     ...r,
     latest_scan: latest ? toLatest(latest) : null,
     scanning: scans.some((s) => s.status === "queued" || s.status === "running"),
+    trend: r.trend,
   };
 }
 
@@ -807,6 +808,7 @@ export const repos = {
         group: null,
         latest_scan: null,
         scanning: false,
+        trend: [],
       };
     }
     return request<Repo>(`/workspaces/${workspaceId}/repos`, {

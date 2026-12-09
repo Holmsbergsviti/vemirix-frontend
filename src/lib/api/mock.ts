@@ -88,6 +88,7 @@ export const demoRepos: Repo[] = [
     group: "Payments",
     latest_scan: null,
     scanning: false,
+    trend: [100, 100, 97],
   },
   {
     id: "repo_ingest",
@@ -105,6 +106,7 @@ export const demoRepos: Repo[] = [
     group: "Platform",
     latest_scan: null,
     scanning: false,
+    trend: [64, 71, 82],
   },
   {
     id: "repo_docs",
@@ -122,6 +124,7 @@ export const demoRepos: Repo[] = [
     group: null,
     latest_scan: null,
     scanning: false,
+    trend: [8, 3, 1],
   },
   {
     id: "repo_worker",
@@ -139,6 +142,7 @@ export const demoRepos: Repo[] = [
     group: "Platform",
     latest_scan: null,
     scanning: false,
+    trend: [],
   },
 ];
 

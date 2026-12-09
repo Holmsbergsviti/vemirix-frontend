@@ -195,6 +195,8 @@ export interface Repo {
   latest_scan: RepoLatestScan | null;
   /** A scan is queued or running. List endpoint only. */
   scanning: boolean;
+  /** Risk of the last few finished scans, oldest first, same score version. List endpoint only. */
+  trend: number[];
 }
 
 /**

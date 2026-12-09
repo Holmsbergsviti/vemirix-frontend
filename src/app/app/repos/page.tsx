@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { PageHeader } from "@/components/app/shell";
+import { Sparkline } from "@/components/app/sparkline";
 import { RiskBar } from "@/components/app/risk-gauge";
 import {
   Button,
@@ -648,7 +649,10 @@ function RepoRow({
         </div>
         <div className="text-right">
           {latest ? (
-            <div className="flex items-center justify-end gap-2">
+            <div className="flex items-center justify-end gap-3">
+              <span className="hidden lg:block">
+                <Sparkline points={r.trend} />
+              </span>
               <RiskBar score={latest.risk_score} counts={latest} />
               <span className="hidden text-[11px] text-fog-500 md:inline">
                 {relativeTime(latest.created_at)}

@@ -29,6 +29,7 @@ function repo(id: string, extra: Partial<Repo> = {}): Repo {
     group: null,
     latest_scan: null,
     scanning: false,
+    trend: [],
     ...extra,
   };
 }
