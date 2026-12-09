@@ -9,6 +9,7 @@ import { Button, Chip, Spinner } from "@/components/ui/primitives";
 import { useSession } from "@/lib/session";
 import { useDemo, useTabDemo } from "@/lib/demo";
 import { cx } from "@/lib/format";
+import { CommandPalette, useCommandPalette } from "@/components/app/command-palette";
 
 const NAV = [
   { href: "/app", label: "Overview", icon: Icon.Chart, exact: true },
@@ -22,6 +23,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const demo = useDemo();
+  const palette = useCommandPalette();
 
   useEffect(() => {
     setMobileOpen(false);
@@ -113,7 +115,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <span className="ml-1 truncate text-[13px] font-medium text-fog-300">
             {sectionLabel(pathname)}
           </span>
-          <div className="ml-auto lg:hidden">
+          <button
+            onClick={() => palette.setOpen(true)}
+            className="ml-auto inline-flex h-8 items-center gap-2 rounded-lg border border-ink-750 bg-ink-850 px-2.5 text-[12.5px] text-fog-500 transition-colors hover:border-ink-700 hover:text-fog-300 lg:w-[280px]"
+            aria-label="Jump to a page, repository or finding"
+          >
+            <Icon.Search width={14} height={14} />
+            <span className="hidden flex-1 text-left lg:inline">Jump to…</span>
+            <kbd className="hidden rounded border border-ink-700 px-1 font-mono text-[10.5px] lg:inline">Ctrl K</kbd>
+          </button>
+          <div className="lg:hidden">
             <Logo href="/app" />
           </div>
         </div>
@@ -123,6 +134,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <main id="main" className="min-w-0 flex-1">
           {children}
         </main>
+        <CommandPalette open={palette.open} onClose={() => palette.setOpen(false)} />
       </div>
     </div>
   );

@@ -7,22 +7,7 @@ import { EvidenceBlock } from "@/components/app/bits";
 import { CATEGORY_LABELS, confidenceBand } from "@/lib/severity";
 import type { DismissKind, Finding } from "@/lib/api/types";
 
-/**
- * Finding detail, as a right-hand drawer rather than a route.
- *
- * Triage is a scanning task: you move down a list, open one, decide, move on.
- * A drawer keeps the list in place and the position in it, which a full page
- * navigation destroys.
- */
-export function FindingDrawer({
-  finding,
-  onClose,
-  onNavigate,
-  onDismiss,
-  onRestore,
-  onShowOnMap,
-  position,
-}: {
+type FindingDetailProps = {
   finding: Finding;
   onClose: () => void;
   onNavigate: (delta: 1 | -1) => void;
@@ -30,12 +15,22 @@ export function FindingDrawer({
   onDismiss?: (kind: DismissKind, reason: string) => Promise<void>;
   /** Count a dismissed finding again. */
   onRestore?: () => Promise<void>;
-  /** Close the drawer and show the finding's place on the architecture map. */
+  /** Show the finding's place on the architecture map. */
   onShowOnMap?: () => void;
+  /** The component the finding sits in, by name ("InvoiceService"). */
+  componentName?: string | null;
   position: { index: number; total: number };
-}) {
-  const [copied, setCopied] = useState(false);
-  const [dismissing, setDismissing] = useState(false);
+};
+
+/**
+ * Finding detail, as a right-hand drawer rather than a route: on a phone, and
+ * anywhere the list and the detail cannot sit side by side.
+ *
+ * Triage is a scanning task: you move down a list, open one, decide, move on.
+ * A drawer keeps the list in place and the position in it, which a full page
+ * navigation destroys.
+ */
+export function FindingDrawer(props: FindingDetailProps) {
   const panelRef = useRef<HTMLElement>(null);
 
   // Move focus into the drawer when it opens, and give it back to the row
@@ -52,6 +47,47 @@ export function FindingDrawer({
     };
   }, []);
 
+  return (
+    <>
+      <div
+        className="fixed inset-0 z-40 bg-black/55 backdrop-blur-[2px]"
+        onClick={props.onClose}
+        aria-hidden="true"
+      />
+      <aside
+        ref={panelRef}
+        tabIndex={-1}
+        role="dialog"
+        aria-modal="true"
+        aria-label={props.finding.title}
+        className="fixed inset-y-0 right-0 z-50 flex w-full max-w-[600px] flex-col border-l border-ink-750 bg-ink-900 shadow-2xl focus:outline-none"
+      >
+        <FindingDetail {...props} />
+      </aside>
+    </>
+  );
+}
+
+/**
+ * The finding's header, body and actions, without a frame: the drawer puts it
+ * over the page, the scan page's Findings tab beside the list.
+ */
+export function FindingDetail({
+  finding,
+  onClose,
+  onNavigate,
+  onDismiss,
+  onRestore,
+  onShowOnMap,
+  componentName,
+  position,
+}: FindingDetailProps) {
+  const [copied, setCopied] = useState(false);
+  const [dismissing, setDismissing] = useState(false);
+
+  // A different finding starts with the dismiss form closed.
+  useEffect(() => setDismissing(false), [finding.id]);
+
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       // Leave browser and OS shortcuts (Cmd+K, Ctrl+J) and dialogs above
@@ -59,13 +95,19 @@ export function FindingDrawer({
       if (e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented) return;
       // Typing a reason must not move to another finding.
       const t = e.target as HTMLElement | null;
-      if (t && (t.tagName === "TEXTAREA" || t.tagName === "INPUT" || t.isContentEditable)) {
+      if (t && (t.tagName === "TEXTAREA" || t.tagName === "INPUT" || t.tagName === "SELECT" || t.isContentEditable)) {
         if (e.key === "Escape") setDismissing(false);
         return;
       }
       if (e.key === "Escape") onClose();
-      if (e.key === "j" || e.key === "ArrowDown") onNavigate(1);
-      if (e.key === "k" || e.key === "ArrowUp") onNavigate(-1);
+      if (e.key === "j" || e.key === "ArrowDown") {
+        e.preventDefault();
+        onNavigate(1);
+      }
+      if (e.key === "k" || e.key === "ArrowUp") {
+        e.preventDefault();
+        onNavigate(-1);
+      }
     }
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
@@ -92,20 +134,6 @@ export function FindingDrawer({
 
   return (
     <>
-      <div
-        className="fixed inset-0 z-40 bg-black/55 backdrop-blur-[2px]"
-        onClick={onClose}
-        aria-hidden="true"
-      />
-
-      <aside
-        ref={panelRef}
-        tabIndex={-1}
-        role="dialog"
-        aria-modal="true"
-        aria-label={finding.title}
-        className="fixed inset-y-0 right-0 z-50 flex w-full max-w-[600px] flex-col border-l border-ink-750 bg-ink-900 shadow-2xl focus:outline-none"
-      >
         {/* header */}
         <div className="flex items-start gap-3 border-b border-ink-750 px-5 py-4">
           <div className="min-w-0 flex-1">
@@ -148,6 +176,14 @@ export function FindingDrawer({
 
         {/* body */}
         <div className="thin-scroll flex-1 space-y-6 overflow-y-auto px-5 py-5">
+          {(location || componentName) && (
+          <div className="space-y-2">
+          {componentName && (
+            <p className="flex items-center gap-1.5 text-[12.5px] text-fog-500">
+              <Icon.Repo width={13} height={13} />
+              In <span className="font-medium text-fog-300">{componentName}</span>
+            </p>
+          )}
           {location && (
             <div className="flex items-center gap-2">
               <code className="min-w-0 flex-1 truncate rounded-lg border border-ink-750 bg-ink-850 px-3 py-2 font-mono text-[12.5px] text-fog-200">
@@ -165,6 +201,8 @@ export function FindingDrawer({
                 )}
               </button>
             </div>
+          )}
+          </div>
           )}
 
           <Section title="What was found">
@@ -321,7 +359,6 @@ export function FindingDrawer({
             </div>
           </div>
         )}
-      </aside>
     </>
   );
 }

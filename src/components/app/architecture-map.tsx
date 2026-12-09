@@ -1,12 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Button, Card, CardHeader, Chip, ErrorNote, Skeleton } from "@/components/ui/primitives";
-import { FindingRow } from "@/components/app/finding-row";
-import { api } from "@/lib/api/endpoints";
-import type { Finding } from "@/lib/api/types";
+import { Card, CardHeader, Chip, ErrorNote, Skeleton } from "@/components/ui/primitives";
+import { Icon } from "@/components/ui/icons";
+import { SevDot } from "@/components/app/findings-workbench";
+import type { ArchitectureMap as ArchitectureMapData, Finding } from "@/lib/api/types";
 import { isComponent, mapModel } from "@/lib/architecture";
-import { useAsync } from "@/lib/use-async";
 import { SEVERITY_ORDER } from "@/lib/severity";
 
 /**
@@ -25,14 +24,15 @@ const VIEWER_SRC = "/archlens/index.html?embed=1";
 const bySeverity = (a: Finding, b: Finding) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity];
 
 export function ArchitectureMap({
-  scanId,
+  arch,
   findings,
   repoFullName,
   commit,
   focus,
   onOpenFinding,
 }: {
-  scanId: string;
+  /** The stored map (api.scans.architecture), loaded by the page. */
+  arch: { data: ArchitectureMapData | null | undefined; loading: boolean; error: string | null };
   /** All the scan's findings; suppressed ones are left off the map. */
   findings: Finding[];
   repoFullName: string | null;
@@ -41,11 +41,9 @@ export function ArchitectureMap({
   focus: { node: string; n: number } | null;
   onOpenFinding: (id: string) => void;
 }) {
-  const arch = useAsync(() => api.scans.architecture(scanId), [scanId]);
   const frame = useRef<HTMLIFrameElement>(null);
   const [ready, setReady] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
-  const [tall, setTall] = useState(false);
 
   const model = useMemo(
     () => (arch.data ? mapModel(arch.data.model, findings) : null),
@@ -84,7 +82,6 @@ export function ArchitectureMap({
   useEffect(() => {
     if (!ready || !focus) return;
     post({ type: "archlens:select", node: isComponent(focus.node) ? focus.node : `svc:${focus.node}` });
-    frame.current?.scrollIntoView({ behavior: "smooth", block: "center" });
   }, [ready, focus, post]);
 
   const open = useMemo(() => findings.filter((f) => !f.suppressed), [findings]);
@@ -109,87 +106,114 @@ export function ArchitectureMap({
 
   if (arch.loading && !arch.data) {
     return (
-      <Card>
+      <div className="px-5 py-6 sm:px-8"><Card>
         <CardHeader title="Architecture" subtitle="Loading the map…" />
         <div className="p-5">
           <Skeleton className="h-[420px] w-full" />
         </div>
-      </Card>
+      </Card></div>
     );
   }
   if (arch.error) {
     return (
-      <Card>
+      <div className="px-5 py-6 sm:px-8"><Card>
         <CardHeader title="Architecture" />
         <div className="p-5">
           <ErrorNote>{arch.error}</ErrorNote>
         </div>
-      </Card>
+      </Card></div>
     );
   }
   if (!arch.data) {
     return (
-      <Card>
+      <div className="px-5 py-6 sm:px-8"><Card>
         <CardHeader
           title="Architecture"
           subtitle="This scan has no architecture map. Scans from now on draw one; run a new scan to see it."
         />
-      </Card>
+      </Card></div>
     );
   }
 
   return (
-    <Card>
-      <CardHeader
-        title="Architecture"
-        subtitle="How the code fits together, with every finding pinned where it lives. Purple 🛡 badges are security findings; red and amber are logic bugs."
-        action={
-          <Button variant="secondary" size="sm" onClick={() => setTall((t) => !t)}>
-            {tall ? "Smaller" : "Taller"}
-          </Button>
-        }
-      />
-      <div className="flex flex-wrap items-center gap-2 border-b border-ink-850 px-5 py-3 text-[12.5px] text-fog-400">
-        <Chip tone="iris">🛡 {stats.security} security on the map</Chip>
-        <Chip>{stats.logic} logic</Chip>
-        {stats.offMap.length > 0 && <Chip>{stats.offMap.length} not on a component</Chip>}
+    <div className="grid min-h-0 grid-cols-1 xl:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="min-w-0">
+        <div className="flex flex-wrap items-center gap-2 border-b border-ink-850 px-5 py-2.5 text-[12.5px] text-fog-400 sm:px-8">
+          <Chip tone="iris">🛡 {stats.security} security on the map</Chip>
+          <Chip>{stats.logic} logic</Chip>
+          {stats.offMap.length > 0 && <Chip>{stats.offMap.length} not on a component</Chip>}
+          <span className="ml-auto hidden text-fog-500 lg:inline">
+            Click a box to see its findings. Purple 🛡 = security, red / amber = logic bugs.
+          </span>
+        </div>
+        <iframe
+          ref={frame}
+          src={VIEWER_SRC}
+          title="Architecture map"
+          sandbox="allow-scripts allow-downloads"
+          className="block w-full border-0 bg-[#0d1117]"
+          style={{ height: "max(560px, calc(100vh - 13rem))" }}
+        />
       </div>
-      <iframe
-        ref={frame}
-        src={VIEWER_SRC}
-        title="Architecture map"
-        sandbox="allow-scripts allow-downloads"
-        className="block w-full border-0 bg-[#0d1117]"
-        style={{ height: tall ? "85vh" : 680 }}
-      />
-      {selected && (
-        <div className="border-t border-ink-850">
-          <p className="px-5 pt-4 text-[13px] font-medium text-fog-200">
-            {selectedFindings.length
-              ? `Findings in ${selectedName} (${selectedFindings.length})`
-              : `No open findings in ${selectedName}`}
+
+      <aside className="thin-scroll min-w-0 border-ink-850 xl:max-h-[calc(100vh-6.25rem)] xl:overflow-y-auto xl:border-l">
+        <div className="border-b border-ink-850 px-5 py-3.5">
+          <p className="text-[13px] font-medium text-fog-200">
+            {selected
+              ? selectedFindings.length
+                ? `${selectedName}: ${selectedFindings.length} finding${selectedFindings.length === 1 ? "" : "s"}`
+                : `${selectedName}: no open findings`
+              : "Nothing selected"}
           </p>
-          {selectedFindings.length > 0 && (
-            <ul className="divide-y divide-ink-850 pt-2">
-              {selectedFindings.map((f) => (
-                <FindingRow key={f.id} finding={f} active={false} onOpen={() => onOpenFinding(f.id)} />
-              ))}
-            </ul>
+          {!selected && (
+            <p className="mt-1 text-[12.5px] leading-relaxed text-fog-500">
+              Pick a service or component on the map. Its findings show here; open one to read it.
+            </p>
           )}
         </div>
-      )}
-      {stats.offMap.length > 0 && (
-        <details className="border-t border-ink-850">
-          <summary className="cursor-pointer px-5 py-3 text-[13px] text-fog-400 hover:text-fog-200">
-            Not on a component ({stats.offMap.length}): dependencies, config and files outside the mapped code
-          </summary>
-          <ul className="divide-y divide-ink-850">
-            {[...stats.offMap].sort(bySeverity).map((f) => (
-              <FindingRow key={f.id} finding={f} active={false} onOpen={() => onOpenFinding(f.id)} />
+        {selectedFindings.length > 0 && (
+          <ul>
+            {selectedFindings.map((f) => (
+              <MapFindingRow key={f.id} finding={f} onOpen={() => onOpenFinding(f.id)} />
             ))}
           </ul>
-        </details>
-      )}
-    </Card>
+        )}
+        {stats.offMap.length > 0 && (
+          <details className="border-t border-ink-850">
+            <summary className="cursor-pointer px-5 py-3 text-[12.5px] text-fog-400 hover:text-fog-200">
+              Not on a component ({stats.offMap.length}): dependencies, config, files outside the mapped code
+            </summary>
+            <ul>
+              {[...stats.offMap].sort(bySeverity).map((f) => (
+                <MapFindingRow key={f.id} finding={f} onOpen={() => onOpenFinding(f.id)} />
+              ))}
+            </ul>
+          </details>
+        )}
+      </aside>
+    </div>
+  );
+}
+
+function MapFindingRow({ finding, onOpen }: { finding: Finding; onOpen: () => void }) {
+  return (
+    <li>
+      <button
+        onClick={onOpen}
+        className="flex w-full items-start gap-2.5 border-b border-ink-850/70 px-5 py-2.5 text-left transition-colors hover:bg-ink-850/70"
+      >
+        <SevDot severity={finding.severity} className="mt-1.5" />
+        <span className="min-w-0 flex-1">
+          <span className="block text-[13px] leading-snug text-fog-100">{finding.title}</span>
+          {finding.file_path && (
+            <span className="mt-0.5 block truncate font-mono text-[11.5px] text-fog-500">
+              {finding.file_path}
+              {finding.line_start ? `:${finding.line_start}` : ""}
+            </span>
+          )}
+        </span>
+        <Icon.ChevronRight width={14} height={14} className="mt-1 shrink-0 text-ink-600" />
+      </button>
+    </li>
   );
 }
