@@ -20,6 +20,7 @@ export function FindingDrawer({
   onNavigate,
   onDismiss,
   onRestore,
+  onShowOnMap,
   position,
 }: {
   finding: Finding;
@@ -29,6 +30,8 @@ export function FindingDrawer({
   onDismiss?: (kind: DismissKind, reason: string) => Promise<void>;
   /** Count a dismissed finding again. */
   onRestore?: () => Promise<void>;
+  /** Close the drawer and show the finding's place on the architecture map. */
+  onShowOnMap?: () => void;
   position: { index: number; total: number };
 }) {
   const [copied, setCopied] = useState(false);
@@ -302,13 +305,20 @@ export function FindingDrawer({
               <kbd className="rounded border border-ink-700 px-1 font-mono text-[10.5px]">k</kbd>{" "}
               to move
             </span>
-            {finding.suppressed
-              ? onRestore && <RestoreButton onRestore={onRestore} />
-              : onDismiss && (
-                  <Button variant="secondary" size="sm" onClick={() => setDismissing(true)}>
-                    Dismiss
-                  </Button>
-                )}
+            <div className="flex items-center gap-2">
+              {onShowOnMap && (
+                <Button variant="ghost" size="sm" onClick={onShowOnMap}>
+                  Show on map
+                </Button>
+              )}
+              {finding.suppressed
+                ? onRestore && <RestoreButton onRestore={onRestore} />
+                : onDismiss && (
+                    <Button variant="secondary" size="sm" onClick={() => setDismissing(true)}>
+                      Dismiss
+                    </Button>
+                  )}
+            </div>
           </div>
         )}
       </aside>

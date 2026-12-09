@@ -16,10 +16,12 @@ import { exitDemo, isDemo, isTabDemo } from "../demo";
 import { fetchReportUrl, request } from "./client";
 import { tokenStore } from "./tokens";
 import * as fixtures from "./mock";
+import demoArchitecture from "./demo-architecture.json";
 import { buildTrend } from "../trend";
 import {
   ApiError,
   githubRepoOwner,
+  type ArchitectureMap,
   type AuthResponse,
   type Branch,
   type Dismissal,
@@ -858,6 +860,27 @@ export const scans = {
       return entry.job;
     }
     return request<ScanJob>(`/scans/${scanId}/cancel`, { method: "POST" });
+  },
+
+  /**
+   * `GET /scans/{id}/architecture`: the map ArchLens built for the scan, or
+   * null when the scan has none (404: ArchLens did not run, or an older scan).
+   */
+  async architecture(scanId: string): Promise<ArchitectureMap | null> {
+    if (isDemo()) {
+      await sleep(260);
+      return {
+        scan_id: scanId,
+        archlens_version: "1.0.0",
+        model: structuredClone(demoArchitecture) as unknown as ArchitectureMap["model"],
+      };
+    }
+    try {
+      return await request<ArchitectureMap>(`/scans/${scanId}/architecture`);
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 404) return null;
+      throw e;
+    }
   },
 
   /**

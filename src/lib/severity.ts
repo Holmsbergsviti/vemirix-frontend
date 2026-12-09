@@ -71,6 +71,7 @@ export const CATEGORY_LABELS: Record<Category, string> = {
   sast: "Static analysis",
   configuration: "Configuration",
   auth: "Auth",
+  logic: "Business logic",
   other: "Other",
 };
 
