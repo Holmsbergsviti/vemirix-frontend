@@ -2,13 +2,16 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Logo } from "@/components/ui/logo";
 import { Icon } from "@/components/ui/icons";
 import { Button, Chip, Spinner } from "@/components/ui/primitives";
 import { useSession } from "@/lib/session";
 import { useDemo, useTabDemo } from "@/lib/demo";
 import { cx } from "@/lib/format";
+import { api } from "@/lib/api/endpoints";
+import { useAsync } from "@/lib/use-async";
+import { TERMINAL_STATUSES } from "@/lib/api/types";
 import { CommandPalette, useCommandPalette } from "@/components/app/command-palette";
 
 const NAV = [
@@ -34,11 +37,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* ── Sidebar ─────────────────────────────────────────────────── */}
       <aside
         className={cx(
-          "fixed inset-y-0 left-0 z-40 flex w-[248px] flex-col border-r border-ink-850 bg-ink-900 transition-transform lg:sticky lg:top-0 lg:h-dvh lg:shrink-0 lg:translate-x-0",
+          "fixed inset-y-0 left-0 z-40 flex w-[232px] flex-col border-r border-ink-850 bg-ink-900 transition-transform lg:sticky lg:top-0 lg:h-dvh lg:shrink-0 lg:translate-x-0",
           mobileOpen ? "translate-x-0" : "-translate-x-full",
         )}
       >
-        <div className="flex h-16 items-center justify-between border-b border-ink-850 px-5">
+        <div className="flex h-12 items-center justify-between px-4">
           <Logo href="/app" />
           <Button
             variant="ghost"
@@ -51,41 +54,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </Button>
         </div>
 
-        <div className="border-b border-ink-850 p-3">
+        <div className="px-2.5 pb-2">
           <WorkspaceSwitcher />
         </div>
 
-        <nav className="thin-scroll min-h-0 flex-1 space-y-0.5 overflow-y-auto p-3" aria-label="Dashboard">
-          {NAV.map((item) => {
-            const active = item.exact
-              ? pathname === item.href
-              : pathname.startsWith(item.href);
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                aria-current={active ? "page" : undefined}
-                className={cx(
-                  "flex items-center gap-2.5 rounded-lg px-3 py-2 text-[13.5px] transition-colors",
-                  active
-                    ? "bg-ink-800 font-medium text-fog-100"
-                    : "text-fog-400 hover:bg-ink-850 hover:text-fog-200",
-                )}
-              >
-                <item.icon
-                  width={16}
-                  height={16}
-                  className={active ? "text-iris-400" : ""}
-                />
-                <span className="flex-1">{item.label}</span>
-                {item.badge && (
-                  <span className="rounded bg-ink-750 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-fog-400">
-                    {item.badge}
-                  </span>
-                )}
-              </Link>
-            );
-          })}
+        <nav className="px-2.5 py-1" aria-label="Dashboard">
+          <NavLink item={NAV[0]} pathname={pathname} />
+        </nav>
+
+        <SidebarRepos pathname={pathname} />
+
+        <nav className="space-y-px border-t border-ink-850 px-2.5 py-2" aria-label="Account and tools">
+          {NAV.slice(2).map((item) => (
+            <NavLink key={item.href} item={item} pathname={pathname} />
+          ))}
         </nav>
 
         <UserFooter />
@@ -246,6 +228,134 @@ function DemoBanner() {
   );
 }
 
+function NavLink({ item, pathname }: { item: (typeof NAV)[number]; pathname: string }) {
+  const active = item.exact ? pathname === item.href : pathname.startsWith(item.href);
+  return (
+    <Link
+      href={item.href}
+      aria-current={active ? "page" : undefined}
+      className={cx(
+        "flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-[13px] transition-colors",
+        active ? "bg-ink-800 font-medium text-fog-100" : "text-fog-400 hover:bg-ink-850 hover:text-fog-200",
+      )}
+    >
+      <item.icon width={15} height={15} className={active ? "text-iris-400" : ""} />
+      <span className="flex-1">{item.label}</span>
+      {item.badge && (
+        <span className="rounded bg-ink-750 px-1.5 py-px text-[9.5px] font-medium uppercase tracking-wide text-fog-400">
+          {item.badge}
+        </span>
+      )}
+    </Link>
+  );
+}
+
+/**
+ * The repositories, in the sidebar, worst first: each with its latest risk
+ * score and how many critical findings are open, one click from its page.
+ */
+function SidebarRepos({ pathname }: { pathname: string }) {
+  const { workspace } = useSession();
+  const wsId = workspace?.id;
+  // Refetch when moving between a list page and a repo / scan page, so the
+  // scores follow a scan that just finished, without a request per click.
+  const onDetail = /^\/app\/(repos|scans)\/[^/]+/.test(pathname);
+  const rows = useAsync(
+    async () => {
+      const repos = await api.repos.list(wsId!);
+      return Promise.all(
+        repos.map(async (r) => {
+          try {
+            const scans = await api.repos.scans(wsId!, r.id);
+            const latest = [...scans]
+              .sort((a, b) => b.created_at.localeCompare(a.created_at))
+              .find((x) => x.status === "succeeded");
+            const running = scans.some((x) => !TERMINAL_STATUSES.has(x.status));
+            return { repo: r, latest: latest ?? null, running };
+          } catch {
+            return { repo: r, latest: null, running: false };
+          }
+        }),
+      );
+    },
+    [wsId, onDetail],
+    { enabled: !!wsId },
+  );
+  const sorted = useMemo(
+    () =>
+      [...(rows.data ?? [])].sort(
+        (a, b) =>
+          (b.latest?.risk_score ?? -1) - (a.latest?.risk_score ?? -1) ||
+          a.repo.full_name.localeCompare(b.repo.full_name),
+      ),
+    [rows.data],
+  );
+  const criticals = sorted.reduce((n, r) => n + (r.latest?.critical_count ?? 0), 0);
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col px-2.5 pb-2">
+      <Link
+        href="/app/repos"
+        className={cx(
+          "flex items-center gap-2 rounded-md px-2.5 py-1.5 text-[11px] font-medium uppercase tracking-wider transition-colors",
+          pathname === "/app/repos" ? "bg-ink-800 text-fog-100" : "text-fog-500 hover:text-fog-300",
+        )}
+      >
+        <span className="flex-1">Repositories</span>
+        {criticals > 0 && (
+          <span className="rounded-full bg-[color-mix(in_srgb,var(--color-sev-critical)_18%,transparent)] px-1.5 text-[10.5px] tabular-nums text-[var(--color-sev-critical)]" title={`${criticals} critical findings open`}>
+            {criticals}
+          </span>
+        )}
+        <span className="tabular-nums text-fog-500">{sorted.length || ""}</span>
+      </Link>
+      <ul className="thin-scroll min-h-0 flex-1 space-y-px overflow-y-auto">
+        {rows.loading && !rows.data &&
+          Array.from({ length: 4 }).map((_, i) => (
+            <li key={i} className="h-8 animate-pulse rounded-md bg-ink-850/60" />
+          ))}
+        {sorted.map(({ repo, latest, running }) => {
+          const active = pathname === `/app/repos/${repo.id}`;
+          const score = latest?.risk_score ?? null;
+          const tone =
+            !latest ? "var(--color-ink-600)"
+            : latest.critical_count ? "var(--color-sev-critical)"
+            : latest.high_count ? "var(--color-sev-high)"
+            : (score ?? 0) >= 40 ? "var(--color-sev-medium)"
+            : "var(--color-sev-pass)";
+          return (
+            <li key={repo.id}>
+              <Link
+                href={`/app/repos/${repo.id}`}
+                aria-current={active ? "page" : undefined}
+                title={`${repo.full_name}${latest ? ` · ${latest.critical_count} critical, ${latest.high_count} high` : " · not scanned yet"}`}
+                className={cx(
+                  "flex items-center gap-2 rounded-md px-2.5 py-1.5 text-[12.5px] transition-colors",
+                  active ? "bg-ink-800 text-fog-100" : "text-fog-300 hover:bg-ink-850 hover:text-fog-100",
+                )}
+              >
+                <span aria-hidden="true" className={cx("size-1.5 shrink-0 rounded-full", running && "animate-pulse")} style={{ background: tone }} />
+                <span className="min-w-0 flex-1 truncate">{repo.name}</span>
+                {latest && latest.critical_count > 0 && (
+                  <span className="text-[10.5px] tabular-nums text-[var(--color-sev-critical)]">{latest.critical_count}c</span>
+                )}
+                <span className="w-6 text-right text-[11.5px] tabular-nums text-fog-500">{score ?? "—"}</span>
+              </Link>
+            </li>
+          );
+        })}
+        {!rows.loading && sorted.length === 0 && (
+          <li>
+            <Link href="/app/repos" className="block rounded-md px-2.5 py-1.5 text-[12.5px] text-iris-300 hover:text-iris-200">
+              Connect a repository
+            </Link>
+          </li>
+        )}
+      </ul>
+    </div>
+  );
+}
+
 function WorkspaceSwitcher() {
   const { workspaces, workspace, selectWorkspace } = useSession();
   const pathname = usePathname();
@@ -269,7 +379,7 @@ function WorkspaceSwitcher() {
   }, []);
 
   if (!workspace) {
-    return <div className="h-[46px] animate-pulse rounded-lg bg-ink-850" />;
+    return <div className="h-[34px] animate-pulse rounded-md bg-ink-850" />;
   }
 
   return (
@@ -278,17 +388,15 @@ function WorkspaceSwitcher() {
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-haspopup="listbox"
-        className="flex w-full items-center gap-2.5 rounded-lg border border-ink-750 bg-ink-850 px-3 py-2 text-left transition-colors hover:border-ink-700"
+        className="flex w-full items-center gap-2 rounded-md border border-ink-750 bg-ink-850 px-2 py-1.5 text-left transition-colors hover:border-ink-700"
       >
-        <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-iris-500/20 text-[12px] font-semibold text-iris-300">
+        <span className="flex size-6 shrink-0 items-center justify-center rounded bg-iris-500/20 text-[10.5px] font-semibold text-iris-300">
           {workspace.name.slice(0, 2).toUpperCase()}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[13px] font-medium text-fog-100">
-            {workspace.name}
-          </span>
-          <span className="block text-[11px] capitalize text-fog-500">
-            {workspace.role ?? workspace.type}
+          <span className="flex items-baseline gap-1.5">
+            <span className="truncate text-[12.5px] font-medium text-fog-100">{workspace.name}</span>
+            <span className="shrink-0 text-[10.5px] capitalize text-fog-500">{workspace.role ?? workspace.type}</span>
           </span>
         </span>
         <Icon.ChevronDown width={15} height={15} className="shrink-0 text-fog-500" />
@@ -334,28 +442,27 @@ function UserFooter() {
   const [busy, setBusy] = useState(false);
 
   return (
-    <div className="border-t border-ink-850 p-3">
-      <div className="flex items-center gap-2.5 px-1 py-1.5">
-        <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-ink-750 text-[11px] font-semibold text-fog-300">
-          {(user?.display_name ?? user?.email ?? "?").slice(0, 2).toUpperCase()}
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-[12.5px] font-medium text-fog-200">
-            {user?.display_name ?? "Signed in"}
-          </p>
-          <p className="truncate text-[11px] text-fog-500">{user?.email}</p>
-        </div>
-        <button
-          onClick={() => {
-            setBusy(true);
-            void signOut();
-          }}
-          aria-label="Sign out"
-          className="rounded-md p-1.5 text-fog-500 transition-colors hover:bg-ink-800 hover:text-fog-200"
-        >
-          {busy ? <Spinner /> : <Icon.Logout width={16} height={16} />}
-        </button>
+    <div className="flex items-center gap-2 border-t border-ink-850 px-3.5 py-2.5">
+      <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-ink-750 text-[10px] font-semibold text-fog-300">
+        {(user?.display_name ?? user?.email ?? "?").slice(0, 2).toUpperCase()}
+      </span>
+      <div className="min-w-0 flex-1" title={user?.email ?? undefined}>
+        <p className="truncate text-[12px] font-medium leading-tight text-fog-200">
+          {user?.display_name ?? "Signed in"}
+        </p>
+        <p className="truncate text-[10.5px] leading-tight text-fog-500">{user?.email}</p>
       </div>
+      <button
+        onClick={() => {
+          setBusy(true);
+          void signOut();
+        }}
+        aria-label="Sign out"
+        title="Sign out"
+        className="rounded-md p-1.5 text-fog-500 transition-colors hover:bg-ink-800 hover:text-fog-200"
+      >
+        {busy ? <Spinner /> : <Icon.Logout width={15} height={15} />}
+      </button>
     </div>
   );
 }

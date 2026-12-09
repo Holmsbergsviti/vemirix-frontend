@@ -21,6 +21,11 @@ export const CHANGELOG: ChangelogDay[] = [
     date: "2026-12-09",
     changes: [
       {
+        kind: "improved",
+        title: "A sidebar that shows your repositories",
+        body: "The left side now lists your repositories, worst first, each with its latest risk score and how many critical findings are open, so any repository is one click away. It is more compact, and your account button always stays on screen, even on long pages.",
+      },
+      {
         kind: "fixed",
         title: "Full screen on the map is real full screen",
         body: "The full-screen button on the architecture map now takes the map over your whole screen, not just its box. Press Esc to come back.",
