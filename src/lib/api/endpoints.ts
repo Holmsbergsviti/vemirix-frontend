@@ -34,6 +34,7 @@ import {
   type HealthResponse,
   type Repo,
   type ScanSchedule,
+  type WorkspaceWebhook,
   type ScanComparison,
   type RepoLatestScan,
   type RepoLayoutPatch,
@@ -590,6 +591,53 @@ export const workspaces = {
 
 // ── GitHub ─────────────────────────────────────────────────────────────────
 
+export const webhooks = {
+  /** `GET /workspaces/{id}/webhook`: the one webhook that hears about new critical and high findings. */
+  async get(workspaceId: string): Promise<WorkspaceWebhook> {
+    if (isDemo()) {
+      await sleep(200);
+      return { ...demoWebhook };
+    }
+    return request<WorkspaceWebhook>(`/workspaces/${workspaceId}/webhook`);
+  },
+
+  /** `PUT`: https only. Returns a fresh signing secret. */
+  async set(workspaceId: string, url: string): Promise<WorkspaceWebhook> {
+    if (isDemo()) {
+      await sleep(300);
+      if (!url.startsWith("https://")) throw new ApiError(400, "Webhook must use https");
+      demoWebhook = { url, secret: "whsec_demo_" + Math.random().toString(36).slice(2, 12) };
+      return { ...demoWebhook };
+    }
+    return request<WorkspaceWebhook>(`/workspaces/${workspaceId}/webhook`, {
+      method: "PUT",
+      body: { url },
+    });
+  },
+
+  async clear(workspaceId: string): Promise<void> {
+    if (isDemo()) {
+      await sleep(200);
+      demoWebhook = { url: null, secret: null };
+      return;
+    }
+    await request<unknown>(`/workspaces/${workspaceId}/webhook`, { method: "DELETE" });
+  },
+
+  /** Sends a sample event so you can see it arrive. */
+  async test(workspaceId: string): Promise<{ status: number; ok: boolean }> {
+    if (isDemo()) {
+      await sleep(500);
+      return { status: 200, ok: true };
+    }
+    return request<{ status: number; ok: boolean }>(`/workspaces/${workspaceId}/webhook/test`, {
+      method: "POST",
+    });
+  },
+};
+
+let demoWebhook: WorkspaceWebhook = { url: null, secret: null };
+
 export const github = {
   /** `GET /github/repos?page=&per_page=` — paginated by GitHub. */
   async repos(page = 1, perPage = 50): Promise<GithubRepo[]> {
@@ -1139,4 +1187,4 @@ export async function health(): Promise<HealthResponse> {
   return (await res.json()) as HealthResponse;
 }
 
-export const api = { auth, users, workspaces, github, domains, repos, scans, health };
+export const api = { auth, users, workspaces, webhooks, github, domains, repos, scans, health };

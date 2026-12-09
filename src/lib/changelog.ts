@@ -22,6 +22,11 @@ export const CHANGELOG: ChangelogDay[] = [
     changes: [
       {
         kind: "new",
+        title: "Get told when a scan finds something new and serious",
+        body: "Add a webhook in Settings, Alerts and Vemirix posts a message whenever a scan finds new critical or high findings that the last scan did not have. It works with Slack and Discord incoming webhooks as they are, and signs every request so your own tools can check it came from Vemirix. Send a test message before you rely on it.",
+      },
+      {
+        kind: "new",
         title: "Scans that run themselves",
         body: "Turn on Automatic scans in a repository's Settings tab and Vemirix rescans its default branch every day or every week, so new problems show up without anyone remembering to scan. Each rescan runs with the access of the person who turned it on, and the repository list marks the ones on a schedule.",
       },
