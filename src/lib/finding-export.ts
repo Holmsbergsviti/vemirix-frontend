@@ -109,3 +109,39 @@ export function downloadText(filename: string, text: string, type: string) {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
+/**
+ * A ready-to-paste instruction for a coding agent (Claude Code, Cursor, ...):
+ * what is wrong, where, and what a good fix must do. Credential evidence is
+ * left out, and the agent is told to rotate the secret, not just delete it.
+ */
+export function findingAgentPrompt(f: Finding, repoFullName?: string | null): string {
+  const where = locationOf(f);
+  const lines = [
+    `Fix this security finding${repoFullName ? ` in ${repoFullName}` : ""}.`,
+    "",
+    `Finding: [${f.severity.toUpperCase()}] ${f.title}`,
+    where ? `Location: ${where}` : null,
+    f.cve_id ? `CVE: ${f.cve_id}` : null,
+    "",
+    `What is wrong: ${f.description}`,
+  ];
+  const ev = evidenceFor(f);
+  if (ev) lines.push("", "Evidence:", "```", ev, "```");
+  const fix = f.remediation ?? f.ai_fix_step;
+  if (fix) lines.push("", `Suggested fix: ${fix}`);
+  lines.push(
+    "",
+    "Requirements:",
+    "- Make the smallest change that removes the problem; do not refactor unrelated code.",
+    "- Keep existing behaviour and tests working, and add a test that fails without the fix where practical.",
+  );
+  if (f.category === "secrets") {
+    lines.push("- Remove the credential from the code and load it from configuration; tell me it must be rotated, since it is exposed.");
+  }
+  if (f.category === "dependencies") {
+    lines.push("- Upgrade to the fixed version, update the lockfile, and run the tests.");
+  }
+  lines.push("- Explain what you changed in two sentences.");
+  return lines.filter((l): l is string => l !== null).join("\n");
+}

@@ -18,6 +18,7 @@ import { KeyboardShortcuts } from "@/components/app/keyboard-shortcuts";
 const NAV = [
   { href: "/app", label: "Overview", icon: Icon.Chart, exact: true },
   { href: "/app/repos", label: "Repositories", icon: Icon.Repo },
+  { href: "/app/findings", label: "Findings", icon: Icon.Bug },
   { href: "/app/agent", label: "Agents", icon: Icon.Sparkles, badge: "New" },
   { href: "/app/usage", label: "AI usage", icon: Icon.Sliders },
   { href: "/app/settings", label: "Settings", icon: Icon.Gear },
@@ -61,12 +62,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         <nav className="px-2.5 py-1" aria-label="Dashboard">
           <NavLink item={NAV[0]} pathname={pathname} />
+          <NavLink item={NAV[2]} pathname={pathname} />
         </nav>
 
         <SidebarRepos pathname={pathname} />
 
         <nav className="space-y-px border-t border-ink-850 px-2.5 py-2" aria-label="Account and tools">
-          {NAV.slice(2).map((item) => (
+          {NAV.slice(3).map((item) => (
             <NavLink key={item.href} item={item} pathname={pathname} />
           ))}
         </nav>

@@ -1,6 +1,6 @@
 "use client";
 
-import { findingMarkdown, githubIssueUrl } from "@/lib/finding-export";
+import { findingAgentPrompt, findingMarkdown, githubIssueUrl } from "@/lib/finding-export";
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/ui/icons";
 import { Button, Chip, SeverityChip } from "@/components/ui/primitives";
@@ -88,7 +88,18 @@ export function FindingDetail({
 }: FindingDetailProps) {
   const [copied, setCopied] = useState(false);
   const [copiedMd, setCopiedMd] = useState(false);
+  const [copiedPrompt, setCopiedPrompt] = useState(false);
   const issueUrl = githubIssueUrl(finding, repoFullName);
+
+  async function copyPrompt() {
+    try {
+      await navigator.clipboard.writeText(findingAgentPrompt(finding, repoFullName));
+      setCopiedPrompt(true);
+      setTimeout(() => setCopiedPrompt(false), 1600);
+    } catch {
+      /* clipboard blocked */
+    }
+  }
 
   async function copyMarkdown() {
     try {
@@ -232,6 +243,18 @@ export function FindingDetail({
                 <Icon.Copy width={13} height={13} />
               )}
               {copiedMd ? "Copied" : "Copy as Markdown"}
+            </button>
+            <button
+              onClick={() => void copyPrompt()}
+              title="Copy an instruction to paste into Claude Code, Cursor or another coding agent"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-ink-750 px-2.5 py-1.5 text-[12.5px] text-fog-300 transition-colors hover:border-ink-700 hover:text-fog-100"
+            >
+              {copiedPrompt ? (
+                <Icon.Check width={13} height={13} className="text-[var(--color-sev-pass)]" />
+              ) : (
+                <Icon.Sparkles width={13} height={13} />
+              )}
+              {copiedPrompt ? "Copied" : "Copy fix prompt for your agent"}
             </button>
             {issueUrl && (
               <a
