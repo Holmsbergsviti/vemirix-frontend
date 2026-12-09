@@ -101,7 +101,7 @@ follows you into the sidebar.
 ## Built for teams
 
 Workspaces with owners, admins and members, invite links, scans of any branch,
-scan history with older / newer stepping, dismissals that carry over to future
+scan history with older / newer stepping, **automatic daily or weekly rescans**, dismissals that carry over to future
 scans, a branded **PDF report** for auditors and customers, AI usage metering,
 and a keyboard-first dashboard: `Ctrl K` jumps to any page, repository or
 finding, `g r` goes to Repositories, and `?` shows every shortcut.

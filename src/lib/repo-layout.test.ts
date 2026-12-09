@@ -30,6 +30,7 @@ function repo(id: string, extra: Partial<Repo> = {}): Repo {
     latest_scan: null,
     scanning: false,
     trend: [],
+    scan_schedule: "off",
     ...extra,
   };
 }

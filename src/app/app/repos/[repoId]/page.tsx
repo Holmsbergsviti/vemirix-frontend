@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/app/shell";
 import { RiskGauge } from "@/components/app/risk-gauge";
 import { ScanStatusPill, SeverityBar } from "@/components/app/bits";
 import { CommitHash, ScanHistoryTable } from "@/components/app/scan-history";
+import { ScheduleCard } from "@/components/app/schedule-card";
 import { DeploymentCard } from "@/components/app/deployment-card";
 import { DismissalsCard } from "@/components/app/dismissals-card";
 import { useConfirm } from "@/components/ui/confirm-dialog";
@@ -482,6 +483,10 @@ export default function RepoDetailPage() {
           <>
             {repo.data && wsId && (
               <DeploymentCard repo={repo.data} workspaceId={wsId} onChanged={repo.reload} />
+            )}
+
+            {repo.data && wsId && (
+              <ScheduleCard repo={repo.data} workspaceId={wsId} onChanged={repo.reload} />
             )}
 
             {wsId && <DismissalsCard workspaceId={wsId} repoId={repoId} />}

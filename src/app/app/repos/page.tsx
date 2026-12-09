@@ -636,6 +636,12 @@ function RepoRow({
                 {r.group}
               </Chip>
             )}
+            {r.scan_schedule !== "off" && (
+              <Chip>
+                <Icon.Clock width={10} height={10} />
+                {r.scan_schedule === "daily" ? "Daily" : "Weekly"}
+              </Chip>
+            )}
             {r.scanning && (
               <Chip>
                 <span className="size-1.5 animate-pulse rounded-full bg-iris-400" />
