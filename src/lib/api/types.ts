@@ -24,6 +24,7 @@ export const CATEGORIES = [
   "sast",
   "configuration",
   "auth",
+  "logic",
   "other",
 ] as const;
 export type Category = (typeof CATEGORIES)[number];
@@ -455,6 +456,61 @@ export interface Finding {
    */
   suppressed?: boolean;
   suppressed_reason?: string | null;
+
+  /**
+   * Where the finding sits on the scan's architecture map: a component id
+   * (contains `:`, e.g. `"billing-api:InvoiceService"`) or a service id.
+   * Null when the scan has no map or the finding has no place on it.
+   */
+  arch_node_id?: string | null;
+}
+
+/**
+ * `GET /scans/{id}/architecture`: the map ArchLens built for the scan.
+ * `model` is ArchLens's own model, typed only as far as Vemirix reads it; the
+ * viewer (public/archlens) reads the rest. Paths are relative to the repo.
+ */
+export interface ArchitectureMap {
+  scan_id: string;
+  archlens_version: string | null;
+  model: ArchLensModel;
+}
+
+export interface ArchLensModel {
+  meta: { mode: "single" | "system"; name?: string; version?: string; [k: string]: unknown };
+  services: { id: string; name?: string; root?: string; [k: string]: unknown }[];
+  nodes: {
+    id: string;
+    service?: string;
+    category: "component" | "external" | "actor" | string;
+    name?: string;
+    label?: string;
+    file?: string;
+    line?: number;
+    [k: string]: unknown;
+  }[];
+  findings?: ArchLensFinding[];
+  [k: string]: unknown;
+}
+
+/** One finding on the map, as the ArchLens viewer reads it. */
+export interface ArchLensFinding {
+  id?: string;
+  rule: string;
+  severity: "error" | "warn" | "info";
+  title: string;
+  message: string;
+  node?: string;
+  service?: string;
+  component?: string;
+  method?: string;
+  file?: string;
+  line?: number | null;
+  /** "security" for Vemirix's own findings; absent for ArchLens's logic checks. */
+  kind?: "security";
+  category?: string;
+  source?: string;
+  [k: string]: unknown;
 }
 
 export type AgentVerdict =

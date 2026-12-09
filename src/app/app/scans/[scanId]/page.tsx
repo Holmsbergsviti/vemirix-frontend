@@ -8,6 +8,7 @@ import { RiskGauge } from "@/components/app/risk-gauge";
 import { ScanStatusPill, SeverityBar } from "@/components/app/bits";
 import { FindingDrawer } from "@/components/app/finding-drawer";
 import { FindingRow } from "@/components/app/finding-row";
+import { ArchitectureMap } from "@/components/app/architecture-map";
 import { ExecutiveSummaryCard, FixPlanCard } from "@/components/app/ai-summary";
 import {
   Button,
@@ -51,6 +52,8 @@ export default function ScanDetailPage() {
   const [downloading, setDownloading] = useState(false);
   const [downloadError, setDownloadError] = useState<string | null>(null);
   const [cancelling, setCancelling] = useState(false);
+  // A node the architecture map is asked to show (from "Show on map").
+  const [mapFocus, setMapFocus] = useState<{ node: string; n: number } | null>(null);
 
   const scan = useAsync(() => api.scans.get(scanId), [scanId]);
   const inFlight = !!scan.data && !TERMINAL_STATUSES.has(scan.data.status);
@@ -343,6 +346,24 @@ export default function ScanDetailPage() {
               <ExecutiveSummaryCard summary={s.executive_summary} mode={s.mode} />
             </div>
 
+            {/* The map of the code, with every finding pinned where it lives. */}
+            <ArchitectureMap
+              scanId={scanId}
+              findings={allFindings.data ?? []}
+              repoFullName={repo.data?.full_name ?? null}
+              commit={s.commit_hash}
+              focus={mapFocus}
+              onOpenFinding={(id) => {
+                // The drawer steps through the filtered list, so clear the
+                // filters that could hide the finding picked on the map.
+                setSeverity("all");
+                setCategory("all");
+                setQuery("");
+                setShowRuledOut(false);
+                setOpenId(id);
+              }}
+            />
+
             {s.fix_plan && <FixPlanCard plan={s.fix_plan} />}
 
             {/* Findings */}
@@ -472,6 +493,15 @@ export default function ScanDetailPage() {
           onNavigate={navigate}
           onDismiss={dismissOpen}
           onRestore={restoreOpen}
+          onShowOnMap={
+            visible[openIndex].arch_node_id
+              ? () => {
+                  const node = visible[openIndex].arch_node_id as string;
+                  setOpenId(null);
+                  setMapFocus((f) => ({ node, n: (f?.n ?? 0) + 1 }));
+                }
+              : undefined
+          }
         />
       )}
     </>

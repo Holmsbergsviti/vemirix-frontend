@@ -21,6 +21,11 @@ export const CHANGELOG: ChangelogDay[] = [
     date: "2026-12-09",
     changes: [
       {
+        kind: "new",
+        title: "A map of your code on every scan",
+        body: "Every scan now draws how your app fits together: its routes, services, databases, queues and outside services, and the flow from each entry point. Every finding is pinned to the part of the code it lives in, with purple badges for security issues. Scans also look for logic bugs, such as two requests spending the same balance, negative amounts that turn a charge into a refund, or cents lost when money is rounded. Logic bugs count toward the risk score. Click a box to see its findings, or use Show on map on any finding.",
+      },
+      {
         kind: "improved",
         title: "Finds access and upload bugs in Java and Spring apps",
         body: "Scans now find write routes that skip the role check their neighbours have, sign-up or invite forms that let a user pick their own role, forms left outside the CSRF check or with CSRF switched off, uploads kept with whatever file type the uploader chose (also in Node.js and Python), trust-all certificate checks, and passwords written to logs. XML imports that echo the parsed text are now rated high. Parsing a URL is no longer reported as a server-side request.",

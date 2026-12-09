@@ -84,6 +84,29 @@ const securityHeaders = [
     : [{ key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" }]),
 ];
 
+/**
+ * The ArchLens viewer (public/archlens), shown on the scan page in a sandboxed
+ * iframe. It may be framed by this site only, runs only its own scripts (no
+ * inline ones), and has no network access: the map arrives by postMessage.
+ */
+const archlensHeaders = [
+  {
+    key: "Content-Security-Policy",
+    value: [
+      "default-src 'none'",
+      "script-src 'self'",
+      "style-src 'self' 'unsafe-inline'",
+      "img-src 'self' data: blob:",
+      "font-src 'self' data:",
+      "connect-src 'none'",
+      "base-uri 'none'",
+      "form-action 'none'",
+      "frame-ancestors 'self'",
+    ].join("; "),
+  },
+  { key: "X-Frame-Options", value: "SAMEORIGIN" },
+];
+
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
@@ -95,6 +118,8 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
+      // Later entries win for the same header: the viewer may be framed by us.
+      { source: "/archlens/:path*", headers: archlensHeaders },
       // The dashboard and the OAuth callback are private and client-rendered:
       // nothing there is worth indexing, and a callback URL carries a code.
       {

@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ArchLens</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='14' cy='14' r='9' fill='none' stroke='%2360a5fa' stroke-width='3'/%3E%3Cpath d='M21 21l7 7' stroke='%2360a5fa' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/app.css">
+<!--ARCHLENS_BOOT-->
+</head>
+<body>
+<div id="app" class="app">
+  <header id="header" class="header">
+    <div class="brand" title="ArchLens">
+      <svg viewBox="0 0 32 32" width="22" height="22" aria-hidden="true"><circle cx="14" cy="14" r="9" fill="none" stroke="currentColor" stroke-width="3"/><path d="M21 21l7 7" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+      <span>ArchLens</span>
+    </div>
+    <div class="title-block">
+      <div id="model-name" class="model-name">No project loaded</div>
+      <div id="model-stack" class="model-stack"></div>
+    </div>
+    <div class="hgroup" role="group" aria-label="Detail level">
+      <span class="hcap">View</span>
+      <div class="levels">
+        <button class="level" data-level="1" title="Landscape: services and what connects them (1)"><b>1</b><span class="lv-name">Landscape</span></button>
+        <button class="level" data-level="2" title="Components: every component (2)"><b>2</b><span class="lv-name">Components</span></button>
+        <button class="level" data-level="3" title="Details: module groups and summaries (3)"><b>3</b><span class="lv-name">Details</span></button>
+      </div>
+    </div>
+    <div class="hgroup" role="group" aria-label="Show on the map">
+      <span class="hcap">Show</span>
+      <div class="toggles">
+        <button class="toggle" data-toggle="calls" title="Show internal calls between components (C)">Calls</button>
+        <button class="toggle" data-toggle="unused" title="Show unused components (D)">Unused</button>
+        <button class="toggle" data-toggle="labels" title="Show labels on the arrows (L)">Labels</button>
+        <button class="toggle" data-toggle="findings" title="Show red and amber bug badges on the boxes (B)">Bugs</button>
+      </div>
+    </div>
+    <div class="spacer"></div>
+    <button id="btn-findings" class="hbtn findings-btn hidden" title="Likely bugs found by the logic checks: open the Findings list"></button>
+    <div class="menu-wrap">
+      <button id="btn-export" class="hbtn" title="Download a PDF report, an offline HTML viewer, an SVG or the JSON model" aria-haspopup="menu">
+        <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8m0 0L4.8 6.8M8 10l3.2-3.2M3 13h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="hl">Export</span><span class="caret">▾</span>
+      </button>
+      <div id="export-menu" class="menu hidden" role="menu">
+        <button data-export="pdf" role="menuitem"><b>PDF report</b><small>All findings, ready to share or print</small></button>
+        <button data-export="html" role="menuitem"><b>HTML viewer</b><small>This map as one file that works offline</small></button>
+        <button data-export="svg" role="menuitem"><b>SVG image</b><small>The current view as a picture</small></button>
+        <button data-export="json" role="menuitem"><b>JSON model</b><small>Raw analysis data for scripts</small></button>
+      </div>
+    </div>
+    <div class="hsep"></div>
+    <button id="btn-github" class="hbtn" title="Sign in to GitHub and scan one of your repositories">
+      <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><span class="hl">GitHub</span>
+    </button>
+    <button id="btn-open" class="hbtn" title="Open a folder on this computer, or several services as one system (O)">
+      <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.8 4.2c0-.7.5-1.2 1.2-1.2h3l1.5 1.6H13c.7 0 1.2.5 1.2 1.2v6.2c0 .7-.5 1.2-1.2 1.2H3c-.7 0-1.2-.5-1.2-1.2z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg><span class="hl">Open folder</span>
+    </button>
+    <button id="btn-reanalyse" class="hbtn icon" title="Re-analyse the current project (R)" aria-label="Re-analyse">
+      <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.2 8a5.2 5.2 0 1 1-1.6-3.8M13 2v3h-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+    <button id="btn-fullscreen" class="hbtn icon" title="Full screen: hide the side panels (Z)" aria-label="Full screen">
+      <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+    <button id="btn-help" class="hbtn icon" title="Help and keyboard shortcuts (?)" aria-label="Help">?</button>
+  </header>
+
+  <aside id="sidebar" class="sidebar">
+    <div class="search-row">
+      <input id="search" type="search" placeholder="Search  ( / )" autocomplete="off" spellcheck="false">
+    </div>
+    <div class="tabs" role="tablist">
+      <button class="tab" data-tab="flows" role="tab">Flows <span class="count" id="count-flows"></span></button>
+      <button class="tab" data-tab="components" role="tab">Components <span class="count" id="count-components"></span></button>
+      <button class="tab" data-tab="external" role="tab">External <span class="count" id="count-external"></span></button>
+      <button class="tab" data-tab="findings" role="tab" title="Likely bugs found by the logic checks">Findings <span class="count" id="count-findings"></span></button>
+    </div>
+    <div class="fold-row">
+      <button id="btn-collapse-all" class="link">Collapse all</button>
+      <button id="btn-expand-all" class="link">Expand all</button>
+    </div>
+    <div id="side-list" class="side-list"></div>
+    <div id="warnings" class="warnings"></div>
+  </aside>
+
+  <main id="stage" class="stage">
+    <svg id="canvas" class="canvas" xmlns="http://www.w3.org/2000/svg">
+      <defs id="defs"></defs>
+      <g id="viewport"><g id="scene"></g><g id="particles"></g></g>
+    </svg>
+    <div id="empty" class="empty hidden">
+      <div class="empty-card">
+        <h2>Map a codebase</h2>
+        <p>Pick a project folder (or several services), or a GitHub repository, and ArchLens draws its architecture: entry points, components, data stores, queues and the flows between them. It also checks the code for likely bugs.</p>
+        <div class="empty-actions"><button id="btn-empty-open" class="primary">Open folder</button>
+        <button id="btn-empty-github">Scan a GitHub repo</button></div>
+        <p class="empty-hint">Press <kbd>?</kbd> at any time for help and keyboard shortcuts.</p>
+      </div>
+    </div>
+    <div id="loading" class="loading hidden">
+      <div class="load-card">
+        <div class="load-head"><div class="spinner"></div><div id="loading-text" class="load-title">Analysing…</div><span id="load-time" class="load-time">0:00</span></div>
+        <div class="bar"><div id="load-bar" class="bar-fill indeterminate"></div></div>
+        <div class="load-row"><span id="load-phase">Starting</span><span id="load-pct"></span></div>
+        <div id="load-detail" class="load-detail"></div>
+        <div id="load-hint" class="load-hint hidden"></div>
+        <div class="load-actions"><button id="load-cancel">Cancel</button></div>
+      </div>
+    </div>
+    <div id="legend" class="legend vertical"></div>
+    <div id="player" class="player hidden">
+      <button id="pl-prev" title="Previous step (←)">‹ Prev</button>
+      <button id="pl-play" class="primary" title="Play / pause (Space)">Play</button>
+      <button id="pl-next" title="Next step (→)">Next ›</button>
+      <button id="pl-stop" title="Stop">■</button>
+      <span id="pl-status" class="pl-status">Step 0 / 0</span>
+      <span id="pl-text" class="pl-text"></span>
+    </div>
+    <button id="btn-play-hint" class="play-hint hidden" title="Animate a request step by step through the map (] then Space)"><span class="pi">▶</span><span class="hl">Play a flow</span></button>
+    <div class="zoom-ctl" role="group" aria-label="Zoom">
+      <button id="z-out" title="Zoom out (−)" aria-label="Zoom out">−</button>
+      <button id="z-fit" title="Fit the whole map (F)" aria-label="Fit">
+        <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <button id="z-in" title="Zoom in (+)" aria-label="Zoom in">+</button>
+    </div>
+    <div id="minimap" class="minimap">
+      <svg id="minimap-svg" xmlns="http://www.w3.org/2000/svg"><use id="minimap-use" href="#scene"></use><rect id="minimap-view" class="minimap-view"></rect></svg>
+    </div>
+    <div id="breadcrumb" class="breadcrumb hidden"></div>
+    <button id="btn-exit-fs" class="exit-fs" title="Show the side panels again (Z or Esc)">Exit full screen</button>
+  </main>
+
+  <aside id="details" class="details">
+    <div id="details-body" class="details-body"></div>
+  </aside>
+</div>
+
+<div id="picker" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="picker-title">
+  <div class="modal-card picker-card">
+    <div class="modal-head">
+      <h2 id="picker-title">Open a project</h2>
+      <button class="close" data-close="picker" title="Close (Esc)">×</button>
+    </div>
+    <div class="picker-body">
+      <div class="picker-main">
+        <div class="pk-tabs" role="tablist">
+          <button class="pk-tab" data-pktab="folders" role="tab">📁 This computer</button>
+          <button class="pk-tab" data-pktab="github" role="tab"><svg class="gh-ico" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg> GitHub</button>
+        </div>
+        <div id="pk-github" class="pk-github hidden"></div>
+        <div id="pk-folders" class="pk-folders">
+        <div class="picker-path">
+          <button id="pk-up" class="small" title="Parent folder">↑</button>
+          <button id="pk-home" class="small star" title="Mark this folder as Home">★</button>
+          <div id="pk-crumbs" class="crumbs"></div>
+          <button id="pk-native" class="small" title="Use the system folder dialog">Browse…</button>
+        </div>
+        <div id="pk-drives" class="drives"></div>
+        <div id="pk-list" class="pk-list"></div>
+        <div class="picker-actions">
+          <button id="pk-open" class="primary">Open this folder</button>
+          <button id="pk-addall" title="Select every project below this folder">Add all projects to system</button>
+          <span class="grow"></span>
+          <input id="pk-sysname" placeholder="System name" spellcheck="false">
+          <button id="pk-save" title="Save selected services as a system">Save system</button>
+          <button id="pk-system" class="primary">Open as system (0)</button>
+        </div>
+        </div>
+      </div>
+      <div class="picker-side">
+        <h3>Recent</h3>
+        <div id="pk-recent" class="pk-recent"></div>
+        <h3>Saved systems</h3>
+        <div id="pk-systems" class="pk-recent"></div>
+        <h3>Selected services</h3>
+        <div id="pk-selected" class="pk-selected"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="help" class="help hidden" role="dialog" aria-label="Help">
+  <div class="help-card">
+    <div class="modal-head">
+      <h2>ArchLens help</h2>
+      <div class="help-mode">
+        <button data-helpmode="normal">Normal</button>
+        <button data-helpmode="overlay">Overlay</button>
+      </div>
+      <button class="close" data-close="help" title="Close (Esc)">×</button>
+    </div>
+    <div id="help-body" class="help-body"></div>
+  </div>
+</div>
+
+<div id="tooltip" class="tooltip hidden"></div>
+<div id="toasts" class="toasts"></div>
+
+<script src="vendor/elk.bundled.js"></script>
+<script src="js/util.js"></script>
+<script src="js/graph.js"></script>
+<script src="js/render.js"></script>
+<script src="js/camera.js"></script>
+<script src="js/sidebar.js"></script>
+<script src="js/details.js"></script>
+<script src="js/player.js"></script>
+<script src="js/picker.js"></script>
+<script src="js/github.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
