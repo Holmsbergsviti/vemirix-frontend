@@ -22,6 +22,11 @@ export const CHANGELOG: ChangelogDay[] = [
     changes: [
       {
         kind: "improved",
+        title: "Finds access and upload bugs in Java and Spring apps",
+        body: "Scans now find write routes that skip the role check their neighbours have, sign-up or invite forms that let a user pick their own role, forms left outside the CSRF check or with CSRF switched off, uploads kept with whatever file type the uploader chose (also in Node.js and Python), trust-all certificate checks, and passwords written to logs. XML imports that echo the parsed text are now rated high. Parsing a URL is no longer reported as a server-side request.",
+      },
+      {
+        kind: "improved",
         title: "Sharper checks for Node.js apps",
         body: "Scans of JavaScript and TypeScript code now find prototype pollution in merge helpers, comments or profiles turned into HTML without escaping, regular expressions that a crafted string can freeze, tokens that pick their own signature check, and forms that let a user set any field. Redirects to your own pages and safely built SQL lists are no longer reported as problems.",
       },
