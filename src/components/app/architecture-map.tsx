@@ -59,8 +59,14 @@ export function ArchitectureMap({
   useEffect(() => {
     function onMessage(ev: MessageEvent) {
       if (!frame.current || ev.source !== frame.current.contentWindow) return;
-      const d = ev.data as { type?: string; node?: string | null; file?: string; line?: number | null };
+      const d = ev.data as { type?: string; on?: boolean; node?: string | null; file?: string; line?: number | null };
       if (d?.type === "archlens:ready") setReady(true);
+      else if (d?.type === "archlens:fullscreen") {
+        // The viewer's full-screen button: take its frame to real full screen.
+        const el = frame.current;
+        if (d.on) void el?.requestFullscreen?.().catch(() => post({ type: "archlens:fullscreen", on: false }));
+        else if (document.fullscreenElement === el) void document.exitFullscreen().catch(() => {});
+      }
       else if (d?.type === "archlens:selected") setSelected(d.node ?? null);
       else if (d?.type === "archlens:open" && repoFullName && commit && typeof d.file === "string") {
         const path = d.file.split("/").map(encodeURIComponent).join("/");
@@ -71,9 +77,17 @@ export function ArchitectureMap({
         );
       }
     }
+    // Esc (or any other way out of full screen) must put the viewer's button back.
+    function onFullscreenChange() {
+      post({ type: "archlens:fullscreen", on: document.fullscreenElement === frame.current });
+    }
     window.addEventListener("message", onMessage);
-    return () => window.removeEventListener("message", onMessage);
-  }, [repoFullName, commit]);
+    document.addEventListener("fullscreenchange", onFullscreenChange);
+    return () => {
+      window.removeEventListener("message", onMessage);
+      document.removeEventListener("fullscreenchange", onFullscreenChange);
+    };
+  }, [repoFullName, commit, post]);
 
   useEffect(() => {
     if (ready && model) post({ type: "archlens:model", model });
@@ -151,6 +165,8 @@ export function ArchitectureMap({
           src={VIEWER_SRC}
           title="Architecture map"
           sandbox="allow-scripts allow-downloads"
+          allow="fullscreen"
+          allowFullScreen
           className="block w-full border-0 bg-[#0d1117]"
           style={{ height: "max(560px, calc(100vh - 13rem))" }}
         />
