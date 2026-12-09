@@ -21,6 +21,31 @@ export const CHANGELOG: ChangelogDay[] = [
     date: "2026-12-09",
     changes: [
       {
+        kind: "new",
+        title: "See what changed since the last scan",
+        body: "A scan's Overview now starts with what is new and what is fixed since the previous scan of the same branch, and how much the risk moved. Pick any earlier scan to compare with instead. Each repository in the list now shows a small line of how its risk moved over its last scans, and the list can be downloaded as a CSV.",
+      },
+      {
+        kind: "new",
+        title: "Pin, group and drag your repositories into order",
+        body: "Pin the repositories you care about most to the top, file the rest under groups like Payments or Platform, and drag rows into your own order. Sort by risk, name, most findings or most recently scanned, filter to the ones that need attention or were never scanned, and select several to scan, pin or move together. Your layout is shared with your team, and pinned repositories come first in the sidebar too.",
+      },
+      {
+        kind: "new",
+        title: "Take findings with you",
+        body: "Download the findings you are looking at as CSV or JSON, copy any finding as Markdown for a ticket or chat, or open a GitHub issue for it with one click. Leaked credentials are never copied out: their evidence stays in Vemirix.",
+      },
+      {
+        kind: "new",
+        title: "Keyboard shortcuts",
+        body: "Press ? anywhere in the dashboard to see them all. Press g then r for Repositories, g then o for the Overview, g then s for Settings.",
+      },
+      {
+        kind: "improved",
+        title: "Faster repository lists",
+        body: "The repository page, sidebar and Ctrl+K search now load every repository's latest score in one go, instead of asking for each repository on its own.",
+      },
+      {
         kind: "improved",
         title: "A bigger map, and full screen keeps every panel",
         body: "The Map tab now uses the full width and most of the height of the page, with the findings panel opening only when you pick a box. Full screen keeps the list on the left and the details on the right, like the standalone viewer.",

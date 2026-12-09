@@ -182,6 +182,58 @@ export interface Repo {
    * — so this value alone authorises nothing.
    */
   deployed_url: string | null;
+  /** Listed first. Shared by everyone in the workspace. */
+  pinned: boolean;
+  /** Saved drag-and-drop order; null sorts after, by name. */
+  position: number | null;
+  /** The group heading it is filed under, or null. */
+  group: string | null;
+  /**
+   * Newest succeeded scan. Filled on the list endpoint only (null on
+   * single-repo responses), so lists need one request, not one per repo.
+   */
+  latest_scan: RepoLatestScan | null;
+  /** A scan is queued or running. List endpoint only. */
+  scanning: boolean;
+  /** Risk of the last few finished scans, oldest first, same score version. List endpoint only. */
+  trend: number[];
+}
+
+/**
+ * `scans.py :: ScanComparisonOut` — what changed since an earlier scan of the
+ * same repository. Findings are matched by fingerprint; dismissed ones count in
+ * neither list.
+ */
+export interface ScanComparison {
+  scan: ScanJob;
+  /** Null when nothing earlier exists, so every finding is new. */
+  baseline: ScanJob | null;
+  new: Finding[];
+  fixed: Finding[];
+  unchanged: number;
+  /** This scan's score minus the baseline's; null without either score. */
+  score_delta: number | null;
+}
+
+/** `repos.py :: LatestScanOut`. */
+export interface RepoLatestScan {
+  id: string;
+  risk_score: number | null;
+  score_version: number | null;
+  findings_count: number;
+  critical_count: number;
+  high_count: number;
+  medium_count: number;
+  low_count: number;
+  branch: string | null;
+  created_at: string;
+  finished_at: string | null;
+}
+
+/** Body of `PATCH /repos/{id}` and `PATCH /repos`: leave a field out to keep it. */
+export interface RepoLayoutPatch {
+  pinned?: boolean;
+  group?: string | null;
 }
 
 /**

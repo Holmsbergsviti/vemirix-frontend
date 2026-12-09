@@ -11,8 +11,9 @@ import { useDemo, useTabDemo } from "@/lib/demo";
 import { cx } from "@/lib/format";
 import { api } from "@/lib/api/endpoints";
 import { useAsync } from "@/lib/use-async";
-import { TERMINAL_STATUSES } from "@/lib/api/types";
+import { REPOS_CHANGED } from "@/lib/use-stored-state";
 import { CommandPalette, useCommandPalette } from "@/components/app/command-palette";
+import { KeyboardShortcuts } from "@/components/app/keyboard-shortcuts";
 
 const NAV = [
   { href: "/app", label: "Overview", icon: Icon.Chart, exact: true },
@@ -117,6 +118,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {children}
         </main>
         <CommandPalette open={palette.open} onClose={() => palette.setOpen(false)} />
+        <KeyboardShortcuts />
       </div>
     </div>
   );
@@ -260,31 +262,31 @@ function SidebarRepos({ pathname }: { pathname: string }) {
   // Refetch when moving between a list page and a repo / scan page, so the
   // scores follow a scan that just finished, without a request per click.
   const onDetail = /^\/app\/(repos|scans)\/[^/]+/.test(pathname);
+  // One request: the list carries each repository's latest scan.
   const rows = useAsync(
-    async () => {
-      const repos = await api.repos.list(wsId!);
-      return Promise.all(
-        repos.map(async (r) => {
-          try {
-            const scans = await api.repos.scans(wsId!, r.id);
-            const latest = [...scans]
-              .sort((a, b) => b.created_at.localeCompare(a.created_at))
-              .find((x) => x.status === "succeeded");
-            const running = scans.some((x) => !TERMINAL_STATUSES.has(x.status));
-            return { repo: r, latest: latest ?? null, running };
-          } catch {
-            return { repo: r, latest: null, running: false };
-          }
-        }),
-      );
-    },
+    async () =>
+      (await api.repos.list(wsId!)).map((r) => ({
+        repo: r,
+        latest: r.latest_scan,
+        running: r.scanning,
+      })),
     [wsId, onDetail],
     { enabled: !!wsId },
   );
+  const reloadRows = rows.reload;
+  useEffect(() => {
+    window.addEventListener(REPOS_CHANGED, reloadRows);
+    return () => window.removeEventListener(REPOS_CHANGED, reloadRows);
+  }, [reloadRows]);
+  // Pinned first, in the workspace's order; then the rest, worst first.
   const sorted = useMemo(
     () =>
       [...(rows.data ?? [])].sort(
         (a, b) =>
+          Number(b.repo.pinned) - Number(a.repo.pinned) ||
+          (a.repo.pinned && b.repo.pinned
+            ? (a.repo.position ?? 1e9) - (b.repo.position ?? 1e9)
+            : 0) ||
           (b.latest?.risk_score ?? -1) - (a.latest?.risk_score ?? -1) ||
           a.repo.full_name.localeCompare(b.repo.full_name),
       ),
@@ -336,6 +338,9 @@ function SidebarRepos({ pathname }: { pathname: string }) {
               >
                 <span aria-hidden="true" className={cx("size-1.5 shrink-0 rounded-full", running && "animate-pulse")} style={{ background: tone }} />
                 <span className="min-w-0 flex-1 truncate">{repo.name}</span>
+                {repo.pinned && (
+                  <Icon.Pin width={11} height={11} className="shrink-0 text-fog-500" aria-label="Pinned" />
+                )}
                 {latest && latest.critical_count > 0 && (
                   <span className="text-[10.5px] tabular-nums text-[var(--color-sev-critical)]">{latest.critical_count}c</span>
                 )}

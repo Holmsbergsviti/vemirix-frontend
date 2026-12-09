@@ -1,111 +1,138 @@
 # Vemirix
 
-**Security findings your team will actually act on.**
+**Find the security holes in your code before someone else does, and know exactly which ones to fix first.**
 
-Vemirix scans your GitHub repositories for leaked secrets, vulnerable
-dependencies and exploitable code, then hands you one risk score, a short list
-of what matters, and an AI agent's reasoning for each item. No agent to
-install, no wall of alerts to wade through.
+Connect a GitHub repository. Minutes later you have one risk score, a short
+list of what is really exploitable, a map of how your app fits together with
+every problem pinned to the box it lives in, and an AI agent's written reasoning
+for each item. No agent to install. No wall of alerts.
 
-![Vemirix dashboard: workspace risk score, open critical findings and risk over time](docs/assets/dashboard-overview.png)
+![Vemirix overview: risk per repository, what needs you, and recent scans](docs/assets/dashboard-overview.png)
 
 <p align="center">
-  <a href="https://github.com/Holmsbergsviti/vemirix-backend/blob/main/docs/assets/vemirix-sample-report.pdf"><b>See a sample PDF report</b></a>
-  ·
-  <a href="#try-it-in-a-minute"><b>Try the demo locally</b></a>
-  ·
-  <a href="#for-ai-agents"><b>Connect your AI agent</b></a>
+  <a href="#try-it-in-a-minute"><b>▶ Try the full demo in one command</b></a>
+  &nbsp;·&nbsp;
+  <a href="https://github.com/Holmsbergsviti/vemirix-backend/blob/main/docs/assets/vemirix-sample-report.pdf"><b>📄 See a sample PDF report</b></a>
+  &nbsp;·&nbsp;
+  <a href="#works-with-your-ai-agent"><b>🤖 Connect Claude, Cursor or CI</b></a>
 </p>
 
 ---
 
-## The problem
+## Why Vemirix
 
-Most security scanners optimise for volume. They flag everything, label most
-of it "high", and leave developers to work out which three of four hundred
-alerts are real. The dashboard gets muted, and the one finding that mattered
-goes with it.
+Most scanners flag everything, call most of it "high", and leave your team to
+work out which three of four hundred alerts are real. The dashboard gets muted,
+and the one finding that mattered goes with it.
 
-Vemirix is built the other way round: **precision first**. Every finding is
-deduplicated, ranked by how exploitable it is in *your* code, and carries the
-evidence for its own severity.
+Vemirix is built the other way round: **precision first.**
 
-## What you get
+- 🎯 **Signal, not noise.** Findings are deduplicated, ranked by how exploitable
+  they are in *your* code, and each one carries the evidence for its severity.
+  Test keys, fixtures and vendored code are recognised and kept out of the way.
+- 🔢 **One number to manage.** A 0–100 risk score per repository that never
+  calls a repo "critical" unless a critical finding is open, plus a *Risk over
+  time* chart that shows whether you are actually getting safer.
+- 🧠 **An AI agent that shows its work.** In deep scans it reads the code around
+  each finding and rules it *exploitable*, *needs review* or *not exploitable*,
+  with a reason. It must quote a real line of your code, and anything it
+  dismisses stays visible so a person can overrule it.
+- 🗺️ **A map of your app, with the bugs on it.** Every scan draws your routes,
+  services, databases, queues and outside services, and the flow from each
+  entry point, then pins every finding to the component it lives in.
 
-**One number for "how exposed are we?"**
-A deterministic 0–100 risk score per repository, weighted by severity and
-confidence, with diminishing returns so twenty minor issues never outrank one
-live credential. Track it across the whole workspace with a *Risk over time*
-chart that shows whether critical and high findings are going down.
+## A look inside
 
-**An AI agent that does the first pass of triage.**
-In deep mode, Vemirix's triage agent reads the code around each static-analysis
-finding and rules it *exploitable*, *needs review* or *not exploitable*, with a
-written reason. It also hunts for flaws that rules can't judge. Its answers are
-checked before they count: it must quote a real line of your code, it can't
-dismiss anything without showing why, and a dismissed finding stays visible so
-you can overrule it.
+### Every scan opens on what to fix first
 
-**A fix plan, not just a list.**
-Each finding explains why it matters in this codebase and what to do about it.
-Deep scans add an executive summary and an ordered fix plan with verification
-steps. Export everything as a clean, branded **PDF report** for your team,
-auditors or customers.
+![Scan overview: risk, what to fix first, and counts that open the findings behind them](docs/assets/scan-overview.png)
 
-**Coverage where breaches actually start.**
+### Work through findings like an inbox
+
+List and detail side by side, grouped by severity, file, type or component.
+Move with `j` / `k`, dismiss with a reason, copy a finding as Markdown, open a
+GitHub issue for it in one click, or download what you are looking at as CSV
+or JSON.
+
+![Findings tab: grouped list beside the open finding, with export and GitHub issue buttons](docs/assets/scan-findings.png)
+
+### See how your app fits together
+
+The architecture map shows each HTTP route, worker and scheduled job, the
+components behind it and everything it talks to. Play a request through the
+map step by step. Purple badges mark security issues; red and amber mark logic
+bugs, like two requests spending the same balance or a negative amount that
+turns a charge into a refund.
+
+![Map tab: the app's architecture with findings pinned to components](docs/assets/scan-map.png)
+
+### Your repositories, your way
+
+Pin the ones you care about to the top, file the rest under groups like
+*Payments* or *Platform*, and drag rows into your own order. Sort by risk,
+findings or last scan; filter to *Needs attention* or *Never scanned*; select
+several to scan, pin or move at once. The layout is shared with your team and
+follows you into the sidebar.
+
+![Repositories: pinned, grouped and drag-to-reorder with bulk actions](docs/assets/repositories.png)
+
+## What it finds
 
 | | |
 |---|---|
-| **Secrets** | API keys, tokens and passwords, found by provider patterns and entropy. Values are masked before they are stored or shown to any AI model. |
+| **Secrets** | API keys, tokens and passwords, by provider patterns and entropy. Masked before they are stored or shown to any AI model, and never included in exports. |
 | **Git history** | Credentials that were "deleted" but still sit in an old commit, readable by every clone and fork. |
-| **Dependencies** | Known vulnerabilities from the OSV database across PyPI, npm, Go, RubyGems, Maven, Packagist, crates.io and NuGet, with the upgrade that fixes each one. |
-| **Code (SAST)** | Python, JavaScript/TypeScript, Go, Java, Ruby, PHP and C#: SQL and command injection, SSRF, path traversal, XSS, unsafe deserialization, weak crypto and more, followed across files from the request handler to the line that misuses it. |
-| **Your live site** | Once you prove you own the domain, a passive check of what your deployment really serves: security headers, cookies, TLS and files that should not be public. |
+| **Dependencies** | Known vulnerabilities from OSV across PyPI, npm, Go, RubyGems, Maven, Packagist, crates.io and NuGet, grouped per package with the upgrade that fixes them. |
+| **Code** | Python, JavaScript/TypeScript, Go, Java, Ruby, PHP and C#: SQL and command injection, SSRF, path traversal, XSS, missing access checks, unsafe uploads, prototype pollution, weak crypto and more, followed from the request handler to the line that misuses it. |
+| **Logic bugs** | Race conditions on balances, negative amounts, lost cents in money rounding, writes inside loops and dead branches, found by reading each method's logic. |
+| **Your live site** | Once you prove you own the domain: security headers, cookies, TLS and files that should not be public. |
 
-**A scan for every moment.**
+## A scan for every moment
 
-| Mode | When to use it |
+| Mode | When |
 |---|---|
 | **Quick** | Seconds. Secrets and vulnerable dependencies before a demo or release. |
-| **Standard** | Every scanner, including git history and your deployed site. No AI cost. |
-| **Deep** | Standard plus the AI triage agent, explanations and a fix plan. |
-| **Pull request** | Only the problems a branch *introduces* against its base. A fast gate for code review. |
+| **Standard** | Every scanner, including git history, the architecture map and your deployed site. No AI cost. |
+| **Deep** | Standard plus the AI triage agent, explanations, an executive summary and an ordered fix plan. |
+| **Pull request** | Only what a branch *introduces* against its base. A fast gate for code review. |
 
-**Built for teams.**
-Workspaces with owners, admins and members, invite links, any-branch scans,
-scan history, finding dismissal with a reason (false positive or accepted
-risk), and AI usage metering so spend never surprises you.
+## Built for teams
 
-## For AI agents
+Workspaces with owners, admins and members, invite links, scans of any branch,
+scan history with older / newer stepping, dismissals that carry over to future
+scans, a branded **PDF report** for auditors and customers, AI usage metering,
+and a keyboard-first dashboard: `Ctrl K` jumps to any page, repository or
+finding, `g r` goes to Repositories, and `?` shows every shortcut.
 
-Vemirix plugs straight into the tools your developers already use. Add it to
-**claude.ai or Claude Desktop** as a custom connector: sign in, pick a
-workspace and what the agent may do, done. No key to copy.
+## Works with your AI agent
 
-Claude Code, Cursor and any other MCP client can connect with a scoped,
-revocable workspace API key:
+Add Vemirix to **claude.ai or Claude Desktop** as a custom connector: sign in,
+pick a workspace and what the agent may do. No key to copy.
+
+Claude Code, Cursor and any other MCP client connect with a scoped, revocable
+workspace API key:
 
 ```bash
 claude mcp add --transport http vemirix https://<api-host>/mcp --header "Authorization: Bearer vmx_..."
 ```
 
-Your agent can then run a scan, read the findings and fix the code in the same
+Your agent can run a scan, read the findings and fix the code in the same
 session. CI jobs use the same key over a small REST API. Details:
 [docs/agents.md](https://github.com/Holmsbergsviti/vemirix-backend/blob/main/docs/agents.md).
 
 ## Safe by design
 
 - **Read-only and defensive.** Vemirix reads the repositories you grant and
-  never runs exploits against them. Repos are cloned into a temporary directory
-  that is deleted when the scan ends.
-- **Secrets stay secret.** Credential values are masked before storage and
-  before any AI model sees them.
-- **Live-site checks need proof of ownership.** Nothing touches a domain until
-  your workspace has verified it.
-- **AI output is treated as untrusted.** It is rendered as plain text, and the
-  triage agent's claims are verified against your actual code.
-- **Quality is measured, not promised.** Every scanner change is gated by a
-  labelled benchmark in CI, so a release can't quietly get noisier or miss more.
+  never runs exploits against them. Each clone lives in a temporary folder that
+  is deleted when the scan ends.
+- **Secrets stay secret.** Credential values are masked before storage, before
+  any AI model sees them, and they never leave in an export or a GitHub issue.
+- **Live checks need proof of ownership.** Nothing touches a domain until your
+  workspace has verified it.
+- **AI output is untrusted.** It is shown as plain text, and the agent's claims
+  are checked against your actual code.
+- **Quality is measured.** Every scanner change is gated by a labelled
+  benchmark in CI, so a release can't quietly get noisier or miss more.
 
 ## Try it in a minute
 
@@ -117,21 +144,24 @@ npm install
 npm run dev          # http://localhost:3000
 ```
 
-Every screen runs from built-in sample data, including a scan that goes from
-queued to finished live. Click **Explore the live demo** on the landing page.
+Every screen runs on built-in sample data, including a scan that goes from
+queued to finished live, the architecture map, and dragging repositories
+around. Click **Explore the live demo** on the landing page.
 
 ---
 
 ## For developers
 
-This repo is the Vemirix web app: the marketing site and the product dashboard
+This repo is the Vemirix web app: the marketing site and the dashboard
 (Next.js 15, React 19, Tailwind 4). The API, scanners and AI agent live in
-[`vemirix-backend`](https://github.com/Holmsbergsviti/vemirix-backend).
+[`vemirix-backend`](https://github.com/Holmsbergsviti/vemirix-backend); the
+architecture map comes from [`archlens`](https://github.com/Holmsbergsviti/archlens).
 
 | Read | For |
 |---|---|
 | [docs/development.md](docs/development.md) | Setup, connecting a real backend, how the UI maps to the API, layout, design notes, deployment |
 | [AGENTS.md](AGENTS.md) | Rules for AI coding agents working in this repo |
+| [What's new](src/lib/changelog.ts) | The changelog shown at `/changelog` |
 
 ```bash
 npm run lint && npm run typecheck && npm test && npm run build   # what CI runs

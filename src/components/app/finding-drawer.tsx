@@ -1,5 +1,6 @@
 "use client";
 
+import { findingMarkdown, githubIssueUrl } from "@/lib/finding-export";
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/ui/icons";
 import { Button, Chip, SeverityChip } from "@/components/ui/primitives";
@@ -19,6 +20,8 @@ type FindingDetailProps = {
   onShowOnMap?: () => void;
   /** The component the finding sits in, by name ("InvoiceService"). */
   componentName?: string | null;
+  /** owner/name, for "Open GitHub issue". */
+  repoFullName?: string | null;
   position: { index: number; total: number };
 };
 
@@ -80,9 +83,22 @@ export function FindingDetail({
   onRestore,
   onShowOnMap,
   componentName,
+  repoFullName,
   position,
 }: FindingDetailProps) {
   const [copied, setCopied] = useState(false);
+  const [copiedMd, setCopiedMd] = useState(false);
+  const issueUrl = githubIssueUrl(finding, repoFullName);
+
+  async function copyMarkdown() {
+    try {
+      await navigator.clipboard.writeText(findingMarkdown(finding, repoFullName));
+      setCopiedMd(true);
+      setTimeout(() => setCopiedMd(false), 1600);
+    } catch {
+      /* clipboard blocked */
+    }
+  }
   const [dismissing, setDismissing] = useState(false);
 
   // A different finding starts with the dismiss form closed.
@@ -204,6 +220,31 @@ export function FindingDetail({
           )}
           </div>
           )}
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              onClick={() => void copyMarkdown()}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-ink-750 px-2.5 py-1.5 text-[12.5px] text-fog-300 transition-colors hover:border-ink-700 hover:text-fog-100"
+            >
+              {copiedMd ? (
+                <Icon.Check width={13} height={13} className="text-[var(--color-sev-pass)]" />
+              ) : (
+                <Icon.Copy width={13} height={13} />
+              )}
+              {copiedMd ? "Copied" : "Copy as Markdown"}
+            </button>
+            {issueUrl && (
+              <a
+                href={issueUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-ink-750 px-2.5 py-1.5 text-[12.5px] text-fog-300 transition-colors hover:border-ink-700 hover:text-fog-100"
+              >
+                <Icon.Github width={13} height={13} />
+                Open GitHub issue
+              </a>
+            )}
+          </div>
 
           <Section title="What was found">
             <p className="text-[14px] leading-relaxed text-fog-300">
