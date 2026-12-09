@@ -89,6 +89,7 @@ export const demoRepos: Repo[] = [
     latest_scan: null,
     scanning: false,
     trend: [100, 100, 97],
+    scan_schedule: "daily",
   },
   {
     id: "repo_ingest",
@@ -107,6 +108,7 @@ export const demoRepos: Repo[] = [
     latest_scan: null,
     scanning: false,
     trend: [64, 71, 82],
+    scan_schedule: "weekly",
   },
   {
     id: "repo_docs",
@@ -125,6 +127,7 @@ export const demoRepos: Repo[] = [
     latest_scan: null,
     scanning: false,
     trend: [8, 3, 1],
+    scan_schedule: "off",
   },
   {
     id: "repo_worker",
@@ -143,6 +146,7 @@ export const demoRepos: Repo[] = [
     latest_scan: null,
     scanning: false,
     trend: [],
+    scan_schedule: "off",
   },
 ];
 

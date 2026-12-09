@@ -197,7 +197,11 @@ export interface Repo {
   scanning: boolean;
   /** Risk of the last few finished scans, oldest first, same score version. List endpoint only. */
   trend: number[];
+  /** Automatic rescans of the default branch. Runs as the member who turned it on. */
+  scan_schedule: ScanSchedule;
 }
+
+export type ScanSchedule = "off" | "daily" | "weekly";
 
 /**
  * `scans.py :: ScanComparisonOut` — what changed since an earlier scan of the

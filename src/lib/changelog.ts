@@ -22,6 +22,11 @@ export const CHANGELOG: ChangelogDay[] = [
     changes: [
       {
         kind: "new",
+        title: "Scans that run themselves",
+        body: "Turn on Automatic scans in a repository's Settings tab and Vemirix rescans its default branch every day or every week, so new problems show up without anyone remembering to scan. Each rescan runs with the access of the person who turned it on, and the repository list marks the ones on a schedule.",
+      },
+      {
+        kind: "new",
         title: "Copy a fix prompt for your AI agent",
         body: "Every finding now has a Copy fix prompt button: a ready instruction with the problem, the location and what a good fix must do, to paste into Claude Code, Cursor or any coding agent. Leaked credentials never go into it, and it tells the agent to rotate the secret.",
       },

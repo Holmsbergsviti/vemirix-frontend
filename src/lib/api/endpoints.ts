@@ -33,6 +33,7 @@ import {
   type GithubRepo,
   type HealthResponse,
   type Repo,
+  type ScanSchedule,
   type ScanComparison,
   type RepoLatestScan,
   type RepoLayoutPatch,
@@ -696,6 +697,21 @@ export const repos = {
     return request<Repo[]>(`/workspaces/${workspaceId}/repos`);
   },
 
+  /** `PUT /workspaces/{id}/repos/{repoId}/schedule`: automatic rescans of the default branch. */
+  async setSchedule(workspaceId: string, repoId: string, schedule: ScanSchedule): Promise<Repo> {
+    if (isDemo()) {
+      await sleep(250);
+      const found = demoRepoState.find((r) => r.id === repoId);
+      if (!found) throw new Error("Repository not found");
+      found.scan_schedule = schedule;
+      return { ...found };
+    }
+    return request<Repo>(`/workspaces/${workspaceId}/repos/${repoId}/schedule`, {
+      method: "PUT",
+      body: { schedule },
+    });
+  },
+
   /** `PATCH /workspaces/{id}/repos/{repoId}`: pin, or file under a group. */
   async update(workspaceId: string, repoId: string, patch: RepoLayoutPatch): Promise<Repo> {
     if (isDemo()) {
@@ -809,6 +825,7 @@ export const repos = {
         latest_scan: null,
         scanning: false,
         trend: [],
+        scan_schedule: "off",
       };
     }
     return request<Repo>(`/workspaces/${workspaceId}/repos`, {
