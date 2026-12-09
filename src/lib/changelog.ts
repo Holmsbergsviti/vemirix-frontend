@@ -22,6 +22,16 @@ export const CHANGELOG: ChangelogDay[] = [
     changes: [
       {
         kind: "improved",
+        title: "Sharper checks for Node.js apps",
+        body: "Scans of JavaScript and TypeScript code now find prototype pollution in merge helpers, comments or profiles turned into HTML without escaping, regular expressions that a crafted string can freeze, tokens that pick their own signature check, and forms that let a user set any field. Redirects to your own pages and safely built SQL lists are no longer reported as problems.",
+      },
+    ],
+  },
+  {
+    date: "2026-12-09",
+    changes: [
+      {
+        kind: "improved",
         title: "Back and forward buttons, and less text",
         body: "Every dashboard page now has Back and Forward buttons at the top, and detail pages have a button to go up a level. A scan page can step to the older or newer scan of the same repository. Long explanations across the dashboard were cut down to the essentials.",
       },
