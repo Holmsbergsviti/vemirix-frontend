@@ -41,7 +41,6 @@ export default function ReposPage() {
     <>
       <PageHeader
         title="Repositories"
-        description="Repositories attached to this workspace. Attaching one grants Vemirix read access for scanning; detaching it keeps the scan history."
         action={
           <Button onClick={() => setConnectOpen(true)}>
             <Icon.Plus width={16} height={16} />
@@ -80,7 +79,7 @@ export default function ReposPage() {
             body={
               query
                 ? undefined
-                : "Connect a GitHub repository to run your first scan. Vemirix reads only what you grant it."
+                : "Connect a GitHub repository to run your first scan."
             }
             action={
               query ? undefined : (

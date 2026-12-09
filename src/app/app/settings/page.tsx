@@ -75,14 +75,13 @@ export default function SettingsPage() {
     <>
       <PageHeader
         title="Settings"
-        description="Your profile, this workspace's members, and where this UI is pointed."
       />
 
       <div className="max-w-3xl space-y-6 px-5 py-6 sm:px-8">
         {error && <ErrorNote>{error}</ErrorNote>}
 
         <Card>
-          <CardHeader title="Profile" subtitle="How you appear to your workspace" />
+          <CardHeader title="Profile" />
           <div className="space-y-4 p-5">
             <Field
               label="Display name"
@@ -94,7 +93,7 @@ export default function SettingsPage() {
               label="Email"
               value={user?.email ?? "—"}
               disabled
-              hint="Changing your sign-in email is not supported yet."
+              hint="Can't be changed yet."
             />
             <div className="flex items-center gap-3">
               <Button loading={saving} onClick={() => void saveProfile()}>
@@ -117,7 +116,7 @@ export default function SettingsPage() {
         <Card>
           <CardHeader
             title="Sessions"
-            subtitle="Lost a laptop, or signed in on a shared computer? End every session at once."
+            subtitle="Sign out on all devices."
             action={
               <Button
                 variant="danger"
@@ -132,10 +131,7 @@ export default function SettingsPage() {
         </Card>
 
         <Card>
-          <CardHeader
-            title="Connection"
-            subtitle="Where this interface sends its requests"
-          />
+          <CardHeader title="Connection" />
           <dl className="divide-y divide-ink-850">
             <div className="flex items-baseline justify-between gap-4 px-5 py-3.5">
               <dt className="text-[13px] text-fog-400">API base URL</dt>
@@ -170,9 +166,8 @@ export default function SettingsPage() {
                 Session tokens
               </p>
               <p className="mt-1.5 text-[13px] leading-relaxed text-fog-400">
-                Your access token is held in this browser and expires after 30
-                minutes, refreshed silently while you work. Signing out clears it
-                locally and asks the backend to invalidate the refresh token.
+                Kept in this browser, renewed every 30 minutes while you work,
+                cleared when you sign out.
               </p>
             </div>
           </div>

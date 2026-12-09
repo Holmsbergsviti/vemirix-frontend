@@ -101,7 +101,6 @@ export default function OverviewPage() {
     <>
       <PageHeader
         title={`${workspace?.name ?? "Workspace"} overview`}
-        description="Current exposure across every repository in this workspace, based on each one's most recent succeeded scan."
         action={
           <ButtonLink href="/app/repos">
             <Icon.Plus width={16} height={16} />
@@ -133,7 +132,7 @@ export default function OverviewPage() {
               <StatTile
                 label="Highest risk score"
                 value={stats.highestRisk ?? "—"}
-                hint="worst repository in this workspace"
+                hint="worst repository"
               />
               <StatTile
                 label="Open critical"
@@ -142,7 +141,7 @@ export default function OverviewPage() {
                 hint={
                   stats.criticals > 0
                     ? "act on these today"
-                    : "nothing critical outstanding"
+                    : "none open"
                 }
               />
               <StatTile
@@ -161,7 +160,6 @@ export default function OverviewPage() {
           <Card>
             <CardHeader
               title="Repositories by risk"
-              subtitle="Most recent succeeded scan for each"
               action={
                 <Link
                   href="/app/repos"
@@ -233,7 +231,7 @@ export default function OverviewPage() {
 
           {/* Recent scans */}
           <Card>
-            <CardHeader title="Recent scans" subtitle="Across this workspace" />
+            <CardHeader title="Recent scans" />
             {loading ? (
               <div className="space-y-3 p-5">
                 {Array.from({ length: 5 }).map((_, i) => (
@@ -272,8 +270,7 @@ export default function OverviewPage() {
         {/* Severity distribution */}
         <Card>
           <CardHeader
-            title="Where the risk sits"
-            subtitle="Severity distribution across the latest scan of every repository"
+            title="Findings by severity"
           />
           <div className="p-5">
             {loading ? (

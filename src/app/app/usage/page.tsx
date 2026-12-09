@@ -74,7 +74,7 @@ export default function UsagePage() {
     <>
       <PageHeader
         title="AI usage"
-        description="Calls and tokens consumed by the optional reasoning layer, metered per task. The deterministic risk score costs nothing — it never calls a model."
+        description="AI calls and tokens. The risk score itself uses no AI."
       />
 
       <div className="space-y-6 px-5 py-6 sm:px-8">
@@ -118,14 +118,12 @@ export default function UsagePage() {
         <div className="grid gap-6 lg:grid-cols-2">
           <BreakdownCard
             title="By provider"
-            subtitle="The reasoning layer is model-agnostic; either provider can serve any task"
             rows={byProvider}
             loading={usage.loading}
             total={totalTokens}
           />
           <BreakdownCard
             title="By task"
-            subtitle="Per-finding explanation dominates, as expected — it runs once per finding"
             rows={byTask}
             loading={usage.loading}
             total={totalTokens}
@@ -140,11 +138,8 @@ export default function UsagePage() {
                 Tokens, not money
               </p>
               <p className="mt-1.5 max-w-3xl text-[13px] leading-relaxed text-fog-400">
-                The API meters calls and tokens; it does not price them, so no
-                cost figure is shown here rather than one being invented from a
-                rate card that would drift. Turning the layer off entirely — by
-                removing the provider key on the backend — leaves the scanners,
-                the risk score and the reports working exactly as they do now.
+                Shown as tokens, not cost. Without AI, scans, scores and
+                reports still work.
               </p>
             </div>
           </div>
@@ -167,7 +162,7 @@ function BreakdownCard({
   total,
 }: {
   title: string;
-  subtitle: string;
+  subtitle?: string;
   rows: { name: string; calls: number; prompt: number; completion: number; total: number }[];
   loading: boolean;
   total: number;
@@ -186,7 +181,7 @@ function BreakdownCard({
           <EmptyState
             icon={<Icon.Sparkles />}
             title="No AI calls recorded yet"
-            body="The reasoning layer runs only when a provider key is configured on the backend."
+            body="AI runs only when a provider key is set on the backend."
           />
         </div>
       ) : (

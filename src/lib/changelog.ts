@@ -18,6 +18,16 @@ export interface ChangelogDay {
 
 export const CHANGELOG: ChangelogDay[] = [
   {
+    date: "2026-12-09",
+    changes: [
+      {
+        kind: "improved",
+        title: "Back and forward buttons, and less text",
+        body: "Every dashboard page now has Back and Forward buttons at the top, and detail pages have a button to go up a level. A scan page can step to the older or newer scan of the same repository. Long explanations across the dashboard were cut down to the essentials.",
+      },
+    ],
+  },
+  {
     date: "2026-12-08",
     changes: [
       {

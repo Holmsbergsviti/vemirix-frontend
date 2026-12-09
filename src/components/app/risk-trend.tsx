@@ -68,7 +68,7 @@ export function RiskTrendCard({ workspaceId }: { workspaceId: string | undefined
     <Card>
       <CardHeader
         title="Risk over time"
-        subtitle="Open findings across every repository, from each one's latest succeeded scan as of that day"
+        subtitle="Open findings per day"
         action={
           <Segmented
             ariaLabel="Time range"

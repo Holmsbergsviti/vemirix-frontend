@@ -119,12 +119,9 @@ function Challenge({ domain }: { domain: VerifiedDomain }) {
           </div>
           <CopyRow label="Value" value={i.dns_record_value} />
           <p className="text-[12px] leading-relaxed text-fog-500">
-            Many DNS providers add your domain to the name for you; if yours
-            does, enter only the part before{" "}
-            <span className="font-mono text-fog-400">.{domain.hostname}</span>.
-            Vemirix asks your domain&apos;s own nameservers, so a new record is
-            usually found within a minute. A DNS proof also covers every
-            subdomain.
+            If your DNS provider adds the domain for you, enter only the part
+            before <span className="font-mono text-fog-400">.{domain.hostname}</span>.
+            Usually found within a minute. Covers all subdomains.
           </p>
         </div>
       )}
@@ -321,7 +318,7 @@ export function DomainsCard({ workspaceId }: { workspaceId: string }) {
     <Card>
       <CardHeader
         title="Verified domains"
-        subtitle="Vemirix will not send traffic to a host you have not proved you control"
+        subtitle="Prove you own a site before Vemirix checks it"
       />
 
       <div className="border-b border-ink-850 px-5 py-4">

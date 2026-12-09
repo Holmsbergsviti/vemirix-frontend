@@ -99,16 +99,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* ── Main ────────────────────────────────────────────────────── */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <div className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-ink-850 bg-ink-950/85 px-4 backdrop-blur-xl lg:hidden">
+        <div className="sticky top-0 z-20 flex h-14 items-center gap-2 border-b border-ink-850 bg-ink-950/85 px-4 backdrop-blur-xl sm:px-6 lg:h-12">
           <Button
             variant="ghost"
             size="sm"
+            className="lg:hidden"
             aria-label="Open navigation"
             onClick={() => setMobileOpen(true)}
           >
             <Icon.Menu />
           </Button>
-          <Logo href="/app" />
+          <HistoryButtons />
+          <span className="ml-1 truncate text-[13px] font-medium text-fog-300">
+            {sectionLabel(pathname)}
+          </span>
+          <div className="ml-auto lg:hidden">
+            <Logo href="/app" />
+          </div>
         </div>
 
         {demo && <DemoBanner />}
@@ -117,6 +124,75 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {children}
         </main>
       </div>
+    </div>
+  );
+}
+
+/** The section a path belongs to, as named in the sidebar. */
+function sectionLabel(pathname: string): string {
+  if (pathname.startsWith("/app/scans")) return "Repositories";
+  const match = [...NAV]
+    .reverse()
+    .find((n) => (n.exact ? pathname === n.href : pathname.startsWith(n.href)));
+  return match?.label ?? "";
+}
+
+/** Where Back goes when there is no earlier page in this tab. */
+function parentPath(pathname: string): string | null {
+  const parts = pathname.split("/").filter(Boolean);
+  if (parts.length <= 1) return null;
+  if (parts[1] === "scans") return "/app/repos";
+  return "/" + parts.slice(0, -1).join("/");
+}
+
+// The Navigation API (Chromium) knows whether Back/Forward lead anywhere;
+// elsewhere fall back to the history length and keep Forward enabled.
+type NavApi = EventTarget & { canGoBack: boolean; canGoForward: boolean };
+
+function HistoryButtons() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const [can, setCan] = useState({ back: false, forward: false });
+
+  useEffect(() => {
+    const nav = (window as unknown as { navigation?: NavApi }).navigation;
+    const update = () =>
+      setCan(
+        nav && "canGoBack" in nav
+          ? { back: nav.canGoBack, forward: nav.canGoForward }
+          : { back: window.history.length > 1, forward: true },
+      );
+    update();
+    nav?.addEventListener("currententrychange", update);
+    return () => nav?.removeEventListener("currententrychange", update);
+  }, [pathname]);
+
+  const parent = parentPath(pathname);
+  const btn =
+    "flex size-8 items-center justify-center rounded-lg border border-ink-750 bg-ink-850 text-fog-300 transition-colors hover:border-ink-700 hover:text-fog-100 disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:border-ink-750 disabled:hover:text-fog-300";
+
+  return (
+    <div className="flex items-center gap-1">
+      <button
+        type="button"
+        className={btn}
+        aria-label="Go back"
+        title="Back"
+        disabled={!can.back && !parent}
+        onClick={() => (can.back ? router.back() : parent && router.push(parent))}
+      >
+        <Icon.ChevronLeft width={16} height={16} />
+      </button>
+      <button
+        type="button"
+        className={btn}
+        aria-label="Go forward"
+        title="Forward"
+        disabled={!can.forward}
+        onClick={() => router.forward()}
+      >
+        <Icon.ChevronRight width={16} height={16} />
+      </button>
     </div>
   );
 }
@@ -131,8 +207,7 @@ function DemoBanner() {
         <Icon.Sparkles width={14} height={14} />
         <span className="font-medium">Interactive demo.</span>
         <span className="min-w-0 flex-1 break-words text-fog-400">
-          Sample data, no account. Run a scan, open a finding, download the
-          report: nothing here touches a real repository.
+          Sample data. Nothing here touches a real repository.
         </span>
         <button
           onClick={() => void signOut()}
@@ -273,7 +348,12 @@ function UserFooter() {
   );
 }
 
-/** Page header used at the top of every dashboard screen. */
+/**
+ * Page header used at the top of every dashboard screen.
+ *
+ * With a breadcrumb, the last crumb becomes a "Back to ..." button, so a
+ * detail page always has an obvious way up.
+ */
 export function PageHeader({
   title,
   description,
@@ -287,19 +367,34 @@ export function PageHeader({
   action?: React.ReactNode;
   meta?: React.ReactNode;
 }) {
+  const up = breadcrumb?.[breadcrumb.length - 1];
   return (
     <div className="border-b border-ink-850 px-5 py-6 sm:px-8">
-      {breadcrumb && breadcrumb.length > 0 && (
-        <nav className="mb-2.5 flex items-center gap-1.5 text-[12.5px] text-fog-500" aria-label="Breadcrumb">
-          {breadcrumb.map((b, i) => (
-            <span key={b.href} className="flex items-center gap-1.5">
-              {i > 0 && <Icon.ChevronRight width={13} height={13} className="text-ink-600" />}
-              <Link href={b.href} className="transition-colors hover:text-fog-300">
-                {b.label}
-              </Link>
-            </span>
-          ))}
-        </nav>
+      {up && (
+        <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+          <Link
+            href={up.href}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-ink-750 bg-ink-850 px-2.5 py-1 text-[12.5px] font-medium text-fog-300 transition-colors hover:border-ink-700 hover:text-fog-100"
+          >
+            <Icon.ArrowLeft width={14} height={14} />
+            <span className="max-w-[240px] truncate">{up.label}</span>
+          </Link>
+          {breadcrumb!.length > 1 && (
+            <nav
+              className="hidden items-center gap-1.5 text-[12.5px] text-fog-500 sm:flex"
+              aria-label="Breadcrumb"
+            >
+              {breadcrumb!.slice(0, -1).map((b, i) => (
+                <span key={b.href} className="flex items-center gap-1.5">
+                  {i > 0 && <Icon.ChevronRight width={13} height={13} className="text-ink-600" />}
+                  <Link href={b.href} className="transition-colors hover:text-fog-300">
+                    {b.label}
+                  </Link>
+                </span>
+              ))}
+            </nav>
+          )}
+        </div>
       )}
 
       <div className="flex flex-wrap items-start justify-between gap-4">
