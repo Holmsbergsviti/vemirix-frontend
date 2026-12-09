@@ -365,6 +365,8 @@ export default function ScanDetailPage() {
           }
           onRestore={async (id) => applyChange(await api.scans.undismiss(scanId, id))}
           onShowOnMap={showOnMap}
+          repoFullName={repo.data?.full_name ?? null}
+          exportName={`vemirix-${(repo.data?.name ?? "scan").replace(/[^\w.-]+/g, "-")}-${shortSha(s?.commit_hash) ?? scanId.slice(0, 8)}`}
         />
       )}
 

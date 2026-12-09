@@ -83,6 +83,11 @@ export const demoRepos: Repo[] = [
     default_branch: "main",
     description: "Invoicing, subscriptions and the Stripe integration",
     deployed_url: "https://billing.acme-demo.com",
+    pinned: true,
+    position: 0,
+    group: "Payments",
+    latest_scan: null,
+    scanning: false,
   },
   {
     id: "repo_ingest",
@@ -95,6 +100,11 @@ export const demoRepos: Repo[] = [
     default_branch: "main",
     description: "Batch and streaming ingestion pipelines",
     deployed_url: null,
+    pinned: false,
+    position: 1,
+    group: "Platform",
+    latest_scan: null,
+    scanning: false,
   },
   {
     id: "repo_docs",
@@ -107,6 +117,11 @@ export const demoRepos: Repo[] = [
     default_branch: "main",
     description: "Customer-facing documentation site",
     deployed_url: null,
+    pinned: false,
+    position: 3,
+    group: null,
+    latest_scan: null,
+    scanning: false,
   },
   {
     id: "repo_worker",
@@ -119,6 +134,11 @@ export const demoRepos: Repo[] = [
     default_branch: "develop",
     description: null,
     deployed_url: null,
+    pinned: false,
+    position: 2,
+    group: "Platform",
+    latest_scan: null,
+    scanning: false,
   },
 ];
 

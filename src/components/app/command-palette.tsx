@@ -77,10 +77,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
       const findings = await Promise.all(
         repos.map(async (r) => {
           try {
-            const scans = await api.repos.scans(wsId!, r.id);
-            const latest = [...scans]
-              .sort((a, b) => b.created_at.localeCompare(a.created_at))
-              .find((s) => s.status === "succeeded");
+            const latest = r.latest_scan;
             if (!latest) return [];
             const list = await api.scans.findings(latest.id);
             return list
@@ -100,7 +97,13 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
   const items = useMemo(() => {
     const all: Item[] = [...PAGES];
     for (const r of data.data?.repos ?? [])
-      all.push({ id: `r-${r.id}`, group: "Repositories", label: r.full_name, hint: r.default_branch, href: `/app/repos/${r.id}` });
+      all.push({
+        id: `r-${r.id}`,
+        group: "Repositories",
+        label: r.full_name,
+        hint: [r.pinned && "pinned", r.group, r.default_branch].filter(Boolean).join(" · "),
+        href: `/app/repos/${r.id}`,
+      });
     const fs = [...(data.data?.findings ?? [])].sort(
       (a, b) => SEVERITY_ORDER[a.f.severity] - SEVERITY_ORDER[b.f.severity],
     );

@@ -23,6 +23,7 @@ import { Icon } from "@/components/ui/icons";
 import { PageTabs } from "@/components/ui/tabs";
 import { SevDot } from "@/components/app/findings-workbench";
 import { useQueryState } from "@/lib/use-query-state";
+import { announceReposChanged } from "@/lib/use-stored-state";
 import { SEVERITY_ORDER } from "@/lib/severity";
 import { useSession } from "@/lib/session";
 import { useAsync } from "@/lib/use-async";
@@ -45,6 +46,18 @@ export default function RepoDetailPage() {
   const [starting, setStarting] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [liveScan, setLiveScan] = useState<ScanJob | null>(null);
+
+  async function togglePin() {
+    if (!repo.data || !wsId) return;
+    setActionError(null);
+    try {
+      await api.repos.update(wsId, repoId, { pinned: !repo.data.pinned });
+      repo.reload();
+      announceReposChanged();
+    } catch (e) {
+      setActionError(e instanceof Error ? e.message : "Could not pin this repository");
+    }
+  }
 
   const repo = useAsync(() => api.repos.get(wsId!, repoId), [wsId, repoId], {
     enabled: !!wsId,
@@ -247,6 +260,28 @@ export default function RepoDetailPage() {
                 <Icon.Code width={11} height={11} />
                 {repo.data.default_branch}
               </Chip>
+              {repo.data.group && (
+                <Link href="/app/repos">
+                  <Chip>
+                    <Icon.Folder width={11} height={11} />
+                    {repo.data.group}
+                  </Chip>
+                </Link>
+              )}
+              <button
+                type="button"
+                aria-pressed={repo.data.pinned}
+                onClick={() => void togglePin()}
+                title={repo.data.pinned ? "Unpin from the top of your lists" : "Pin to the top of your lists"}
+                className={
+                  repo.data.pinned
+                    ? "inline-flex items-center gap-1 rounded-full bg-iris-500/15 px-2 py-0.5 text-[11.5px] font-medium text-iris-200 ring-1 ring-iris-500/40"
+                    : "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11.5px] font-medium text-fog-400 ring-1 ring-ink-700 hover:text-fog-200"
+                }
+              >
+                <Icon.Pin width={11} height={11} />
+                {repo.data.pinned ? "Pinned" : "Pin"}
+              </button>
             </>
           )
         }

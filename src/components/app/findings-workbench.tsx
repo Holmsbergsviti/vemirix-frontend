@@ -15,6 +15,7 @@ import {
   type SeverityFilter,
 } from "@/lib/findings-group";
 import { useMediaQuery } from "@/lib/use-media-query";
+import { downloadText, findingsToCsv, findingsToJson } from "@/lib/finding-export";
 
 export { GROUP_BY, groupFindings, type GroupBy, type SeverityFilter } from "@/lib/findings-group";
 
@@ -39,6 +40,8 @@ export function FindingsWorkbench({
   onDismiss,
   onRestore,
   onShowOnMap,
+  repoFullName,
+  exportName,
 }: {
   findings: Finding[];
   ruledOut: Finding[];
@@ -54,6 +57,10 @@ export function FindingsWorkbench({
   onDismiss: (id: string, kind: DismissKind, reason: string) => Promise<void>;
   onRestore: (id: string) => Promise<void>;
   onShowOnMap: (finding: Finding) => void;
+  /** owner/name, for "Open GitHub issue". */
+  repoFullName?: string | null;
+  /** File name stem for exports, e.g. "vemirix-acme-api-3d8b07e". */
+  exportName?: string;
 }) {
   const wide = useMediaQuery("(min-width: 1024px)");
   const [query, setQuery] = useState("");
@@ -144,7 +151,14 @@ export function FindingsWorkbench({
     onRestore: () => onRestore(selected.id),
     onShowOnMap: selected.arch_node_id ? () => onShowOnMap(selected) : undefined,
     componentName: selected.arch_node_id ? componentNames[selected.arch_node_id] ?? null : null,
+    repoFullName,
   };
+
+  function exportAs(kind: "csv" | "json") {
+    const stem = exportName ?? "vemirix-findings";
+    if (kind === "csv") downloadText(`${stem}.csv`, findingsToCsv(visible), "text/csv;charset=utf-8");
+    else downloadText(`${stem}.json`, findingsToJson(visible), "application/json");
+  }
 
   return (
     <div className="grid min-h-0 grid-cols-1 lg:grid-cols-[minmax(340px,440px)_minmax(0,1fr)]">
@@ -182,11 +196,23 @@ export function FindingsWorkbench({
                 </button>
               ))}
             </div>
+            {visible.length > 0 && (
+              <span className="ml-auto inline-flex items-center gap-1" aria-label="Export the findings shown">
+                <Icon.Download width={12} height={12} />
+                <button onClick={() => exportAs("csv")} className="text-fog-400 hover:text-fog-200" title="Download the findings shown as CSV">
+                  CSV
+                </button>
+                <span aria-hidden="true">·</span>
+                <button onClick={() => exportAs("json")} className="text-fog-400 hover:text-fog-200" title="Download the findings shown as JSON">
+                  JSON
+                </button>
+              </span>
+            )}
             {ruledOut.length > 0 && (
               <button
                 onClick={() => setShowRuledOut((v) => !v)}
                 aria-pressed={showRuledOut}
-                className="ml-auto inline-flex items-center gap-1 text-iris-300 hover:text-iris-200"
+                className="inline-flex items-center gap-1 text-iris-300 hover:text-iris-200"
               >
                 <Icon.Sparkles width={12} height={12} />
                 {showRuledOut ? "Hide" : "Show"} {ruledOut.length} left out

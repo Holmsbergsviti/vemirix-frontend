@@ -18,6 +18,7 @@ import { tokenStore } from "./tokens";
 import * as fixtures from "./mock";
 import demoArchitecture from "./demo-architecture.json";
 import { buildTrend } from "../trend";
+import { layoutOrder } from "../repo-layout";
 import {
   ApiError,
   githubRepoOwner,
@@ -32,6 +33,8 @@ import {
   type GithubRepo,
   type HealthResponse,
   type Repo,
+  type RepoLatestScan,
+  type RepoLayoutPatch,
   type ScanJob,
   type ScanJobSummary,
   type ScanMode,
@@ -113,6 +116,60 @@ function toSummary(job: ScanJob): ScanJobSummary {
     created_at: job.created_at,
     finished_at: job.finished_at,
   };
+}
+
+// ── Demo-mode repository layout ────────────────────────────────────────────
+
+/** Repositories as the demo visitor has arranged them. */
+const demoRepoState: Repo[] = fixtures.demoRepos.map((r) => ({ ...r }));
+
+function demoRepoScans(repoId: string): ScanJob[] {
+  const live = [...demoScanState.values()]
+    .filter((e) => e.job.repo_id === repoId)
+    .map((e) => advanceDemoScan(e.job.id))
+    .filter((s): s is ScanJob => !!s);
+  return [...live, ...fixtures.demoScans.filter((s) => s.repo_id === repoId)];
+}
+
+function demoListRow(r: Repo): Repo {
+  const scans = demoRepoScans(r.id).sort((a, b) => b.created_at.localeCompare(a.created_at));
+  const latest = scans.find((s) => s.status === "succeeded");
+  const toLatest = (j: ScanJob): RepoLatestScan => ({
+    id: j.id,
+    risk_score: j.risk_score,
+    score_version: j.score_version,
+    findings_count: j.findings_count,
+    critical_count: j.critical_count,
+    high_count: j.high_count,
+    medium_count: j.medium_count,
+    low_count: j.low_count,
+    branch: j.branch,
+    created_at: j.created_at,
+    finished_at: j.finished_at,
+  });
+  return {
+    ...r,
+    latest_scan: latest ? toLatest(latest) : null,
+    scanning: scans.some((s) => s.status === "queued" || s.status === "running"),
+  };
+}
+
+function demoRepoList(): Repo[] {
+  return [...demoRepoState].sort(layoutOrder).map(demoListRow);
+}
+
+function cleanGroup(name: string | null | undefined): string | null {
+  const g = (name ?? "").split(/\s+/).filter(Boolean).join(" ");
+  return g ? g.slice(0, 80) : null;
+}
+
+function applyDemoLayout(ids: string[], patch: RepoLayoutPatch) {
+  for (const id of ids) {
+    const r = demoRepoState.find((x) => x.id === id);
+    if (!r) throw new Error("Repository not found");
+    if (patch.pinned !== undefined) r.pinned = patch.pinned;
+    if ("group" in patch) r.group = cleanGroup(patch.group);
+  }
 }
 
 // ── Demo-mode dismissals ───────────────────────────────────────────────────
@@ -628,12 +685,57 @@ export const domains = {
 // ── Repos ──────────────────────────────────────────────────────────────────
 
 export const repos = {
+  /** In the workspace's order (pinned, dragged order, name), each with its latest scan. */
   async list(workspaceId: string): Promise<Repo[]> {
     if (isDemo()) {
       await sleep(280);
-      return fixtures.demoRepos;
+      return demoRepoList();
     }
     return request<Repo[]>(`/workspaces/${workspaceId}/repos`);
+  },
+
+  /** `PATCH /workspaces/{id}/repos/{repoId}`: pin, or file under a group. */
+  async update(workspaceId: string, repoId: string, patch: RepoLayoutPatch): Promise<Repo> {
+    if (isDemo()) {
+      await sleep(150);
+      applyDemoLayout([repoId], patch);
+      return demoRepoState.find((r) => r.id === repoId)!;
+    }
+    return request<Repo>(`/workspaces/${workspaceId}/repos/${repoId}`, {
+      method: "PATCH",
+      body: { ...patch },
+    });
+  },
+
+  /** `PATCH /workspaces/{id}/repos`: the same for many (rename a group, move a selection). */
+  async updateMany(
+    workspaceId: string,
+    repoIds: string[],
+    patch: RepoLayoutPatch,
+  ): Promise<Repo[]> {
+    if (isDemo()) {
+      await sleep(200);
+      applyDemoLayout(repoIds, patch);
+      return demoRepoList();
+    }
+    return request<Repo[]>(`/workspaces/${workspaceId}/repos`, {
+      method: "PATCH",
+      body: { repo_ids: repoIds, ...patch },
+    });
+  },
+
+  /** `PUT /workspaces/{id}/repos/order`: save a drag-and-drop order. */
+  async reorder(workspaceId: string, repoIds: string[]): Promise<Repo[]> {
+    if (isDemo()) {
+      await sleep(150);
+      const index = new Map(repoIds.map((id, i) => [id, i]));
+      for (const r of demoRepoState) r.position = index.get(r.id) ?? null;
+      return demoRepoList();
+    }
+    return request<Repo[]>(`/workspaces/${workspaceId}/repos/order`, {
+      method: "PUT",
+      body: { repo_ids: repoIds },
+    });
   },
 
   /** `GET /workspaces/{id}/repos/{repoId}/branches` — live from GitHub, default first. */
@@ -658,7 +760,7 @@ export const repos = {
   ): Promise<Repo> {
     if (isDemo()) {
       await sleep(400);
-      const found = fixtures.demoRepos.find((r) => r.id === repoId);
+      const found = demoRepoState.find((r) => r.id === repoId);
       if (!found) throw new Error("Repository not found");
       found.deployed_url = deployedUrl ? `https://${deployedUrl.replace(/^https?:\/\//, "")}` : null;
       return found;
@@ -672,9 +774,9 @@ export const repos = {
   async get(workspaceId: string, repoId: string): Promise<Repo> {
     if (isDemo()) {
       await sleep(180);
-      const found = fixtures.demoRepos.find((r) => r.id === repoId);
+      const found = demoRepoState.find((r) => r.id === repoId);
       if (!found) throw new Error("Repository not found");
-      return found;
+      return { ...found };
     }
     return request<Repo>(`/workspaces/${workspaceId}/repos/${repoId}`);
   },
@@ -699,6 +801,11 @@ export const repos = {
         default_branch: gh.default_branch,
         description: gh.description,
         deployed_url: null,
+        pinned: false,
+        position: null,
+        group: null,
+        latest_scan: null,
+        scanning: false,
       };
     }
     return request<Repo>(`/workspaces/${workspaceId}/repos`, {
