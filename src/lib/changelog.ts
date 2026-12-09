@@ -22,6 +22,11 @@ export const CHANGELOG: ChangelogDay[] = [
     changes: [
       {
         kind: "new",
+        title: "Copy a fix prompt for your AI agent",
+        body: "Every finding now has a Copy fix prompt button: a ready instruction with the problem, the location and what a good fix must do, to paste into Claude Code, Cursor or any coding agent. Leaked credentials never go into it, and it tells the agent to rotate the secret.",
+      },
+      {
+        kind: "new",
         title: "One list of everything open",
         body: "A new Findings page gathers every open finding from every repository's latest scan in one list, worst first. Filter by severity, type or repository, search by title, path or CVE, open any finding in its scan, or download the list as CSV. Press g then f to get there.",
       },

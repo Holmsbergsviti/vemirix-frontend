@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Finding } from "./api/types";
-import { csvCell, findingMarkdown, findingsToCsv, githubIssueUrl } from "./finding-export";
+import { csvCell, findingAgentPrompt, findingMarkdown, findingsToCsv, githubIssueUrl } from "./finding-export";
 
 const base = {
   id: "f1",
@@ -43,5 +43,13 @@ describe("finding export", () => {
     const url = githubIssueUrl(base, "acme/api")!;
     expect(url.startsWith("https://github.com/acme/api/issues/new?")).toBe(true);
     expect(githubIssueUrl(base, "not a repo/../x")).toBeNull();
+  });
+
+  it("writes an agent prompt without secret evidence", () => {
+    const secret = { ...base, category: "secrets", evidence: "AKIAREALKEY" } as Finding;
+    const prompt = findingAgentPrompt(secret, "acme/api");
+    expect(prompt).not.toContain("AKIAREALKEY");
+    expect(prompt).toContain("rotated");
+    expect(findingAgentPrompt(base)).toContain("`app/db.py:12-14`".replace(/`/g, ""));
   });
 });

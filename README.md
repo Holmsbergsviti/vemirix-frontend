@@ -51,8 +51,10 @@ Vemirix is built the other way round: **precision first.**
 
 List and detail side by side, grouped by severity, file, type or component.
 Move with `j` / `k`, dismiss with a reason, copy a finding as Markdown, open a
-GitHub issue for it in one click, or download what you are looking at as CSV
-or JSON.
+GitHub issue for it in one click, hand it to your coding agent with a ready-made
+fix prompt, or download what you are looking at as CSV or JSON. A **Findings**
+page gathers everything open across all your repositories, and every scan opens
+with what is **new and fixed since the last one**.
 
 ![Findings tab: grouped list beside the open finding, with export and GitHub issue buttons](docs/assets/scan-findings.png)
 
