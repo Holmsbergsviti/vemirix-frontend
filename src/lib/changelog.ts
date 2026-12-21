@@ -22,6 +22,11 @@ export const CHANGELOG: ChangelogDay[] = [
     changes: [
       {
         kind: "new",
+        title: "Assign findings and track their status",
+        body: "Give a finding to someone on your team and mark it open, in progress or fixed. It stays that way on the next scan. If a finding you marked fixed shows up again on the main branch, it goes back to open so nothing slips. Filter by \"Assigned to me\" on the Findings page to see your list.",
+      },
+      {
+        kind: "new",
         title: "Fix with AI",
         body: "Open a code finding and press Fix with AI. Vemirix writes a small fix, scans the result again to see whether the problem is gone, and opens a pull request for you to review. You see the change and what was checked right on the finding. Nothing is merged for you. Leaked keys and outdated packages are not covered: those need rotating or upgrading.",
       },

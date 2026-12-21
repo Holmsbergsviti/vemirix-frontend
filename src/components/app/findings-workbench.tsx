@@ -5,7 +5,17 @@ import { FindingDetail, FindingDrawer } from "@/components/app/finding-drawer";
 import { EmptyState, SearchInput, Segmented, Skeleton } from "@/components/ui/primitives";
 import { Icon } from "@/components/ui/icons";
 import { latestFix } from "@/lib/fixes";
-import type { DismissKind, Finding, FixAttempt, GitHubAppInfo, Severity } from "@/lib/api/types";
+import { WorkflowBadge } from "@/components/app/finding-workflow";
+import { WORKFLOW_FILTERS, matchesWorkflow, type WorkflowFilter } from "@/lib/finding-status";
+import type {
+  DismissKind,
+  Finding,
+  FindingTrackingPatch,
+  FixAttempt,
+  GitHubAppInfo,
+  Severity,
+  WorkspaceMember,
+} from "@/lib/api/types";
 import { cx } from "@/lib/format";
 import {
   GROUP_BY,
@@ -43,6 +53,7 @@ export function FindingsWorkbench({
   onShowOnMap,
   repoFullName,
   ai,
+  tracking,
   exportName,
 }: {
   findings: Finding[];
@@ -63,11 +74,18 @@ export function FindingsWorkbench({
   repoFullName?: string | null;
   /** "Fix with AI": the server's setup, this scan's fixes, and how to start one. */
   ai?: { app: GitHubAppInfo; fixes: FixAttempt[] | null; onFix: (id: string) => Promise<void> };
+  /** Status and assignee: the workspace's members, who "me" is, and how to save. */
+  tracking?: {
+    members: WorkspaceMember[];
+    meId: string | null;
+    onChange: (id: string, patch: FindingTrackingPatch) => Promise<void>;
+  };
   /** File name stem for exports, e.g. "vemirix-acme-api-3d8b07e". */
   exportName?: string;
 }) {
   const wide = useMediaQuery("(min-width: 1024px)");
   const [query, setQuery] = useState("");
+  const [workflow, setWorkflow] = useState<WorkflowFilter>("all");
   const [showRuledOut, setShowRuledOut] = useState(false);
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
 
@@ -80,6 +98,7 @@ export function FindingsWorkbench({
   const visible = useMemo(() => {
     let list = [...findings, ...(showRuledOut ? ruledOut : [])];
     if (severity !== "all") list = list.filter((f) => f.severity === severity);
+    if (workflow !== "all") list = list.filter((f) => matchesWorkflow(f, workflow, tracking?.meId ?? null));
     const q = query.trim().toLowerCase();
     if (q)
       list = list.filter(
@@ -89,7 +108,7 @@ export function FindingsWorkbench({
           (f.cve_id ?? "").toLowerCase().includes(q),
       );
     return list;
-  }, [findings, ruledOut, showRuledOut, severity, query]);
+  }, [findings, ruledOut, showRuledOut, severity, query, workflow, tracking?.meId]);
 
   const groups = useMemo(() => {
     const open = groupFindings(visible.filter((f) => !f.suppressed), groupBy, componentNames);
@@ -111,6 +130,7 @@ export function FindingsWorkbench({
     if (!selected) return;
     if (selected.suppressed && !showRuledOut) setShowRuledOut(true);
     if (severity !== "all" && selected.severity !== severity) onSeverity("all");
+    if (!matchesWorkflow(selected, workflow, tracking?.meId ?? null)) setWorkflow("all");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedId]);
 
@@ -161,6 +181,11 @@ export function FindingsWorkbench({
       fix: latestFix(ai.fixes, selected.id),
       onFix: () => ai.onFix(selected.id),
     },
+    tracking: tracking && {
+      members: tracking.members,
+      meId: tracking.meId,
+      onChange: (patch: FindingTrackingPatch) => tracking.onChange(selected.id, patch),
+    },
   };
 
   function exportAs(kind: "csv" | "json") {
@@ -189,6 +214,20 @@ export function FindingsWorkbench({
             />
           </div>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[12.5px] text-fog-500">
+            {tracking && (
+              <select
+                aria-label="Filter by owner or status"
+                value={workflow}
+                onChange={(e) => setWorkflow(e.target.value as WorkflowFilter)}
+                className="h-7 rounded-md border border-ink-750 bg-ink-850 px-1.5 text-[12px] text-fog-200 focus:border-iris-500 focus:outline-none"
+              >
+                {WORKFLOW_FILTERS.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+              </select>
+            )}
             <span>Group by</span>
             <div className="inline-flex gap-1">
               {GROUP_BY.map((g) => (
@@ -355,9 +394,10 @@ function ListRow({
         <SevDot severity={finding.severity} className="mt-1.5" />
         <span className="min-w-0 flex-1">
           <span className="block text-[13px] leading-snug text-fog-100">{finding.title}</span>
-          {(where || finding.agent_verdict) && (
+          {(where || finding.agent_verdict || finding.assignee || (finding.status && finding.status !== "open")) && (
             <span className="mt-0.5 flex items-center gap-2 text-[11.5px] text-fog-500">
               {where && <span className="truncate font-mono">{where}</span>}
+              <WorkflowBadge finding={finding} />
               {finding.agent_verdict && (
                 <span className="shrink-0 capitalize text-iris-300">{finding.agent_verdict.replace(/_/g, " ")}</span>
               )}

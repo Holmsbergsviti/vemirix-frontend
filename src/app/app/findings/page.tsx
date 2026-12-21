@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { PageHeader } from "@/components/app/shell";
 import { SevDot } from "@/components/app/findings-workbench";
+import { WorkflowBadge } from "@/components/app/finding-workflow";
+import { WORKFLOW_FILTERS, matchesWorkflow, type WorkflowFilter } from "@/lib/finding-status";
 import { EmptyState, ErrorNote, SearchInput, Skeleton } from "@/components/ui/primitives";
 import { Icon } from "@/components/ui/icons";
 import { api } from "@/lib/api/endpoints";
@@ -27,7 +29,9 @@ const PAGE = 100;
 
 /** Every open finding of every repository's latest scan, worst first. */
 export default function FindingsInboxPage() {
-  const { workspace } = useSession();
+  const { workspace, user } = useSession();
+  const meId = user?.id ?? null;
+  const [workflow, setWorkflow] = useState<WorkflowFilter>("all");
   const wsId = workspace?.id;
   const [filter, setFilter] = useState<InboxFilter>(EMPTY_FILTER);
   const [shown, setShown] = useState(PAGE);
@@ -59,7 +63,11 @@ export default function FindingsInboxPage() {
   const all = useMemo(() => data.data?.items ?? [], [data.data]);
   const sevCounts = useMemo(() => countBy(all, (i) => i.finding.severity), [all]);
   const catCounts = useMemo(() => countBy(all, (i) => i.finding.category), [all]);
-  const visible = useMemo(() => sortInbox(filterInbox(all, filter)), [all, filter]);
+  const visible = useMemo(
+    () => sortInbox(filterInbox(all, filter).filter((i) => matchesWorkflow(i.finding, workflow, meId))),
+    [all, filter, workflow, meId],
+  );
+  const mineCount = useMemo(() => all.filter((i) => matchesWorkflow(i.finding, "mine", meId)).length, [all, meId]);
   const set = (patch: Partial<InboxFilter>) => {
     setFilter((f) => ({ ...f, ...patch }));
     setShown(PAGE);
@@ -130,6 +138,22 @@ export default function FindingsInboxPage() {
               </option>
             ))}
           </select>
+          <select
+            value={workflow}
+            onChange={(e) => {
+              setWorkflow(e.target.value as WorkflowFilter);
+              setShown(PAGE);
+            }}
+            aria-label="Owner or status"
+            className="h-8 rounded-lg border border-ink-700 bg-ink-850 px-2 text-[12.5px] text-fog-200 focus:border-iris-500 focus:outline-none"
+          >
+            {WORKFLOW_FILTERS.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+                {o.value === "mine" && mineCount ? ` (${mineCount})` : ""}
+              </option>
+            ))}
+          </select>
           <div className="ml-auto flex items-center gap-3 text-[12.5px] text-fog-500">
             <span className="tabular-nums">
               {visible.length} of {all.length}
@@ -175,6 +199,9 @@ export default function FindingsInboxPage() {
                       <span className="mt-0.5 block truncate font-mono text-[11.5px] text-fog-500">
                         {locationOf(f) ?? CATEGORY_LABELS[f.category]}
                       </span>
+                    </span>
+                    <span className="text-[11.5px]">
+                      <WorkflowBadge finding={f} />
                     </span>
                     <span className="hidden shrink-0 text-[11.5px] text-fog-500 sm:inline">
                       {CATEGORY_LABELS[f.category]}

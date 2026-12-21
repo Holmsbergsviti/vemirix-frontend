@@ -7,6 +7,7 @@ import { Button, Chip, SeverityChip } from "@/components/ui/primitives";
 import { EvidenceBlock } from "@/components/app/bits";
 import { CATEGORY_LABELS, confidenceBand } from "@/lib/severity";
 import { FixPanel } from "@/components/app/fix-panel";
+import { FindingWorkflow, type TrackingControls } from "@/components/app/finding-workflow";
 import { canFixWithAi } from "@/lib/fixes";
 import type { DismissKind, Finding, FixAttempt, GitHubAppInfo } from "@/lib/api/types";
 
@@ -26,6 +27,8 @@ type FindingDetailProps = {
   repoFullName?: string | null;
   /** "Fix with AI", where the server and the scan support it. */
   ai?: { app: GitHubAppInfo; fix: FixAttempt | null; onFix: () => Promise<void> };
+  /** Status and assignee, where the page can change them. */
+  tracking?: TrackingControls;
   position: { index: number; total: number };
 };
 
@@ -89,6 +92,7 @@ export function FindingDetail({
   componentName,
   repoFullName,
   ai,
+  tracking,
   position,
 }: FindingDetailProps) {
   const [copied, setCopied] = useState(false);
@@ -236,6 +240,8 @@ export function FindingDetail({
           )}
           </div>
           )}
+
+          {tracking && !finding.suppressed && <FindingWorkflow finding={finding} {...tracking} />}
 
           <div className="flex flex-wrap items-center gap-2">
             <button
