@@ -199,9 +199,23 @@ export interface Repo {
   trend: number[];
   /** Automatic rescans of the default branch. Runs as the member who turned it on. */
   scan_schedule: ScanSchedule;
+  /**
+   * Automatic pull request checks through the GitHub App. "report" posts
+   * results and never fails; the others fail the check on a NEW finding at
+   * that severity or worse. Optional: older API versions do not send it.
+   */
+  pr_checks?: PrCheckMode;
 }
 
 export type ScanSchedule = "off" | "daily" | "weekly";
+
+export type PrCheckMode = "off" | "report" | "critical" | "high" | "medium";
+
+/** `github.py :: GitHubAppOut` — whether PR checks are set up on this server. */
+export interface GitHubAppInfo {
+  enabled: boolean;
+  install_url: string | null;
+}
 
 /**
  * `scans.py :: ScanComparisonOut` — what changed since an earlier scan of the
@@ -341,6 +355,10 @@ export interface ScanJob {
   branch: string | null;
   /** pr mode: the base branch this scan was diffed against; null otherwise. */
   base_ref: string | null;
+  /** The pull request that started this scan (PR checks); null otherwise. */
+  pr_number?: number | null;
+  /** The PR commit its GitHub check run is attached to. */
+  head_sha?: string | null;
   started_at: string | null;
   finished_at: string | null;
   error_message: string | null;
@@ -432,6 +450,8 @@ export interface ScanJobSummary {
   branch: string | null;
   created_at: string;
   finished_at: string | null;
+  /** Set when a pull request started the scan (PR checks). */
+  pr_number?: number | null;
 }
 
 /** A history entry with the repo it belongs to, attached client-side. */

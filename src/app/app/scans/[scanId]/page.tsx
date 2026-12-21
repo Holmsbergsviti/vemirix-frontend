@@ -229,6 +229,18 @@ export default function ScanDetailPage() {
             <>
               <ScanStatusPill status={s.status} />
               <Chip>{s.branch}</Chip>
+              {s.pr_number != null && repo.data && (
+                <a
+                  href={`https://github.com/${repo.data.full_name}/pull/${s.pr_number}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <Chip>
+                    <Icon.Github width={11} height={11} />
+                    PR #{s.pr_number}
+                  </Chip>
+                </a>
+              )}
               <Chip className="capitalize">{s.mode} mode</Chip>
               <Chip>
                 <Icon.Clock width={11} height={11} />

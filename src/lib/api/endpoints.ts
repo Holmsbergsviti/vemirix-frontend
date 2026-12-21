@@ -34,6 +34,8 @@ import {
   type HealthResponse,
   type Repo,
   type ScanSchedule,
+  type PrCheckMode,
+  type GitHubAppInfo,
   type WorkspaceWebhook,
   type ScanComparison,
   type RepoLatestScan,
@@ -649,6 +651,15 @@ export const github = {
       `/github/repos?page=${page}&per_page=${perPage}`,
     );
   },
+
+  /** `GET /github/app` — whether automatic PR checks are set up, and the App's install link. */
+  async app(): Promise<GitHubAppInfo> {
+    if (isDemo()) {
+      await sleep(120);
+      return { enabled: true, install_url: "https://github.com/apps/vemirix/installations/new" };
+    }
+    return request<GitHubAppInfo>("/github/app");
+  },
 };
 
 // ── Domains ────────────────────────────────────────────────────────────────
@@ -757,6 +768,25 @@ export const repos = {
     return request<Repo>(`/workspaces/${workspaceId}/repos/${repoId}/schedule`, {
       method: "PUT",
       body: { schedule },
+    });
+  },
+
+  /**
+   * `PUT /workspaces/{id}/repos/{repoId}/pr-checks`: scan every pull request
+   * and post a "Vemirix" check on it. Needs write access on GitHub and the
+   * GitHub App installed on the repository.
+   */
+  async setPrChecks(workspaceId: string, repoId: string, mode: PrCheckMode): Promise<Repo> {
+    if (isDemo()) {
+      await sleep(300);
+      const found = demoRepoState.find((r) => r.id === repoId);
+      if (!found) throw new Error("Repository not found");
+      found.pr_checks = mode;
+      return { ...found };
+    }
+    return request<Repo>(`/workspaces/${workspaceId}/repos/${repoId}/pr-checks`, {
+      method: "PUT",
+      body: { mode },
     });
   },
 
@@ -874,6 +904,7 @@ export const repos = {
         scanning: false,
         trend: [],
         scan_schedule: "off",
+        pr_checks: "off",
       };
     }
     return request<Repo>(`/workspaces/${workspaceId}/repos`, {
