@@ -215,6 +215,29 @@ export type PrCheckMode = "off" | "report" | "critical" | "high" | "medium";
 export interface GitHubAppInfo {
   enabled: boolean;
   install_url: string | null;
+  /** Whether "Fix with AI" can run here. Absent from an older API. */
+  fix_enabled?: boolean;
+  /** Why it cannot, in words to show. */
+  fix_unavailable_reason?: string | null;
+}
+
+/** `fixes.py :: FixAttemptOut` — one try at fixing a finding with a pull request. */
+export interface FixAttempt {
+  id: string;
+  finding_id: string;
+  status: "queued" | "running" | "succeeded" | "failed";
+  /** "verified": a rescan no longer finds it. "partial": it could not be fully confirmed. */
+  verification: "verified" | "partial" | null;
+  base_branch: string;
+  branch: string | null;
+  pr_number: number | null;
+  pr_url: string | null;
+  summary: string | null;
+  /** Unified diff, secrets masked. */
+  diff: string | null;
+  error_message: string | null;
+  created_at: string;
+  finished_at: string | null;
 }
 
 /**

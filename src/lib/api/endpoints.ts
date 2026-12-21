@@ -35,6 +35,7 @@ import {
   type Repo,
   type ScanSchedule,
   type PrCheckMode,
+  type FixAttempt,
   type GitHubAppInfo,
   type WorkspaceWebhook,
   type ScanComparison,
@@ -182,6 +183,41 @@ function applyDemoLayout(ids: string[], patch: RepoLayoutPatch) {
 
 /** Findings as the demo visitor has changed them, so Dismiss can be tried. */
 const demoFindingState: Finding[] = fixtures.demoFindings.map((f) => ({ ...f }));
+
+/** Demo-mode fixes, newest first; each walks queued → running → succeeded by age. */
+const demoFixState: { scanId: string; findingId: string; startedAt: number }[] = [];
+
+function demoFix({ findingId, startedAt }: (typeof demoFixState)[number]): FixAttempt {
+  const age = Date.now() - startedAt;
+  const status = age < 1500 ? "queued" : age < 6000 ? "running" : "succeeded";
+  const base: FixAttempt = {
+    id: `fix_${startedAt}`,
+    finding_id: findingId,
+    status,
+    verification: null,
+    base_branch: "main",
+    branch: null,
+    pr_number: null,
+    pr_url: null,
+    summary: null,
+    diff: null,
+    error_message: null,
+    created_at: new Date(startedAt).toISOString(),
+    finished_at: null,
+  };
+  if (status !== "succeeded") return base;
+  const finished_at = new Date(startedAt + 6000).toISOString();
+  // One worked example; the rest say plainly that the demo has no fix for them.
+  if (findingId !== fixtures.demoFixResult.finding_id) {
+    return {
+      ...base,
+      status: "failed",
+      error_message: "The demo only has a sample fix for the SQL query finding.",
+      finished_at,
+    };
+  }
+  return { ...base, ...fixtures.demoFixResult, finished_at };
+}
 const demoDismissals: Dismissal[] = [];
 
 const DISMISS_LABEL: Record<DismissKind, string> = {
@@ -656,7 +692,12 @@ export const github = {
   async app(): Promise<GitHubAppInfo> {
     if (isDemo()) {
       await sleep(120);
-      return { enabled: true, install_url: "https://github.com/apps/vemirix/installations/new" };
+      return {
+        enabled: true,
+        install_url: "https://github.com/apps/vemirix/installations/new",
+        fix_enabled: true,
+        fix_unavailable_reason: null,
+      };
     }
     return request<GitHubAppInfo>("/github/app");
   },
@@ -1198,6 +1239,26 @@ export const scans = {
     return request<FindingChange>(`/scans/${scanId}/findings/${findingId}/dismiss`, {
       method: "DELETE",
     });
+  },
+
+  /** `POST /scans/{id}/findings/{fid}/fix`: have AI open a pull request that fixes it. */
+  async requestFix(scanId: string, findingId: string): Promise<FixAttempt> {
+    if (isDemo()) {
+      await sleep(400);
+      const started = { scanId, findingId, startedAt: Date.now() };
+      demoFixState.unshift(started);
+      return demoFix(started);
+    }
+    return request<FixAttempt>(`/scans/${scanId}/findings/${findingId}/fix`, { method: "POST" });
+  },
+
+  /** `GET /scans/{id}/fixes`: every fix tried on the scan's findings, newest first. */
+  async fixes(scanId: string): Promise<FixAttempt[]> {
+    if (isDemo()) {
+      await sleep(150);
+      return demoFixState.filter((f) => f.scanId === scanId).map(demoFix);
+    }
+    return request<FixAttempt[]>(`/scans/${scanId}/fixes`);
   },
 
   /** A blob or static URL for the scan's PDF report. */

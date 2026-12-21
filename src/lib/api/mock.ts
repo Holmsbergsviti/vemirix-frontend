@@ -12,6 +12,7 @@ import type {
   FixPlan,
   AuthResponse,
   Finding,
+  FixAttempt,
   GithubRepo,
   Repo,
   ScanJob,
@@ -536,6 +537,29 @@ export const demoScans: ScanJob[] = [
 ];
 
 /** Findings for `scan_9f2a` — the scan the demo opens by default. */
+/** What a finished "Fix with AI" looks like, for the SQL finding (f_03). */
+export const demoFixResult = {
+  finding_id: "f_03",
+  status: "succeeded",
+  verification: "verified",
+  branch: "vemirix/fix-sql-query-a1b2c3d4",
+  pr_number: 128,
+  // The demo repository is not real, so there is no pull request to open.
+  pr_url: null,
+  summary:
+    "The customer id is now sent as a bound parameter, so the database never reads it as SQL. The query returns the same rows for a normal id.",
+  diff: `--- a/app/services/invoice_service.py
++++ b/app/services/invoice_service.py
+@@ -130,5 +130,5 @@
+ async def invoices_for_customer(session, customer_id: str):
+-    query = f"SELECT * FROM invoices WHERE customer_id = '{customer_id}'"
+-    result = await session.execute(text(query))
++    query = text("SELECT * FROM invoices WHERE customer_id = :customer_id")
++    result = await session.execute(query, {"customer_id": customer_id})
+     return result.mappings().all()
+`,
+} satisfies Partial<FixAttempt>;
+
 export const demoFindings: Finding[] = [
   {
     id: "f_01",

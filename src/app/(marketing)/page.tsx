@@ -351,8 +351,8 @@ export default function LandingPage() {
               },
               {
                 title: "Remediation",
-                status: "Planned",
-                body: "Draft the fix, open a pull request, attach a verification checklist. A human always approves the merge.",
+                status: "Available",
+                body: "Writes the fix, rescans it and opens a pull request. A human always approves the merge.",
               },
               {
                 title: "Authorized dynamic testing",
