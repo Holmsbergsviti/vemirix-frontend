@@ -64,11 +64,12 @@ export default function OverviewPage() {
     { enabled: !!wsId && !!repos.data },
   );
 
-  /** The most recent succeeded scan per repository. */
+  /** The most recent succeeded scan per repository. A PR check scores only a
+   *  pull request's additions, so it never stands for the repository. */
   const latestByRepo = useMemo(() => {
     const map = new Map<string, ScanHistoryEntry>();
     for (const s of history.data ?? []) {
-      if (s.status === "succeeded" && !map.has(s.repo_id)) map.set(s.repo_id, s);
+      if (s.status === "succeeded" && !s.pr_number && !map.has(s.repo_id)) map.set(s.repo_id, s);
     }
     return map;
   }, [history.data]);

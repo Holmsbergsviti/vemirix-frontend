@@ -18,6 +18,16 @@ export interface ChangelogDay {
 
 export const CHANGELOG: ChangelogDay[] = [
   {
+    date: "2026-12-21",
+    changes: [
+      {
+        kind: "new",
+        title: "Every pull request checked automatically",
+        body: "Install the Vemirix GitHub App and turn on Pull request checks in a repository's settings. Each pull request, forks included, is scanned against its base branch and gets a Vemirix check on GitHub: pass or fail, a short summary, and notes on the exact lines with new problems. Pick what fails the check (critical, high and up, medium and up) or choose report only. Make it a required check in branch protection to stop risky merges.",
+      },
+    ],
+  },
+  {
     date: "2026-12-09",
     changes: [
       {

@@ -64,6 +64,11 @@ export function ScanHistoryTable({
                         {s.branch}
                       </span>
                     )}
+                    {s.pr_number != null && (
+                      <span className="rounded-md bg-ink-800 px-1.5 py-0.5 text-[11.5px] text-fog-300">
+                        PR #{s.pr_number}
+                      </span>
+                    )}
                     {s.id === currentId && (
                       <span className="rounded-md bg-iris-500/15 px-1.5 py-0.5 text-[10.5px] font-medium uppercase tracking-wider text-iris-300">
                         Current

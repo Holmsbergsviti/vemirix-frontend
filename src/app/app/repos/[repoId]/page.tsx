@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/app/shell";
 import { RiskGauge } from "@/components/app/risk-gauge";
 import { ScanStatusPill, SeverityBar } from "@/components/app/bits";
 import { CommitHash, ScanHistoryTable } from "@/components/app/scan-history";
+import { PrChecksCard } from "@/components/app/pr-checks-card";
 import { ScheduleCard } from "@/components/app/schedule-card";
 import { DeploymentCard } from "@/components/app/deployment-card";
 import { DismissalsCard } from "@/components/app/dismissals-card";
@@ -157,6 +158,7 @@ export default function RepoDetailPage() {
         low_count: liveScan.low_count,
         commit_hash: liveScan.commit_hash,
         branch: liveScan.branch,
+        pr_number: liveScan.pr_number ?? null,
         created_at: liveScan.created_at,
         finished_at: liveScan.finished_at,
       });
@@ -169,7 +171,10 @@ export default function RepoDetailPage() {
   const latestSucceededId = useMemo(
     () =>
       history.find(
-        (s) => s.status === "succeeded" && (!s.branch || s.branch === defaultBranch),
+        (s) =>
+          s.status === "succeeded" &&
+          !s.pr_number &&
+          (!s.branch || s.branch === defaultBranch),
       )?.id ?? null,
     [history, defaultBranch],
   );
@@ -487,6 +492,10 @@ export default function RepoDetailPage() {
 
             {repo.data && wsId && (
               <ScheduleCard repo={repo.data} workspaceId={wsId} onChanged={repo.reload} />
+            )}
+
+            {repo.data && wsId && (
+              <PrChecksCard repo={repo.data} workspaceId={wsId} onChanged={repo.reload} />
             )}
 
             {wsId && <DismissalsCard workspaceId={wsId} repoId={repoId} />}
