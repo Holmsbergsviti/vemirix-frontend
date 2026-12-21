@@ -6,7 +6,9 @@ import { Icon } from "@/components/ui/icons";
 import { Button, Chip, SeverityChip } from "@/components/ui/primitives";
 import { EvidenceBlock } from "@/components/app/bits";
 import { CATEGORY_LABELS, confidenceBand } from "@/lib/severity";
-import type { DismissKind, Finding } from "@/lib/api/types";
+import { FixPanel } from "@/components/app/fix-panel";
+import { canFixWithAi } from "@/lib/fixes";
+import type { DismissKind, Finding, FixAttempt, GitHubAppInfo } from "@/lib/api/types";
 
 type FindingDetailProps = {
   finding: Finding;
@@ -22,6 +24,8 @@ type FindingDetailProps = {
   componentName?: string | null;
   /** owner/name, for "Open GitHub issue". */
   repoFullName?: string | null;
+  /** "Fix with AI", where the server and the scan support it. */
+  ai?: { app: GitHubAppInfo; fix: FixAttempt | null; onFix: () => Promise<void> };
   position: { index: number; total: number };
 };
 
@@ -84,6 +88,7 @@ export function FindingDetail({
   onShowOnMap,
   componentName,
   repoFullName,
+  ai,
   position,
 }: FindingDetailProps) {
   const [copied, setCopied] = useState(false);
@@ -268,6 +273,10 @@ export function FindingDetail({
               </a>
             )}
           </div>
+
+          {ai && (ai.fix || canFixWithAi(finding)) && (
+            <FixPanel findingId={finding.id} fix={ai.fix} app={ai.app} onFix={ai.onFix} />
+          )}
 
           <Section title="What was found">
             <p className="text-[14px] leading-relaxed text-fog-300">

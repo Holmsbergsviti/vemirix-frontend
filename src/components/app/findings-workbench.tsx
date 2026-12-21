@@ -4,7 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FindingDetail, FindingDrawer } from "@/components/app/finding-drawer";
 import { EmptyState, SearchInput, Segmented, Skeleton } from "@/components/ui/primitives";
 import { Icon } from "@/components/ui/icons";
-import type { DismissKind, Finding, Severity } from "@/lib/api/types";
+import { latestFix } from "@/lib/fixes";
+import type { DismissKind, Finding, FixAttempt, GitHubAppInfo, Severity } from "@/lib/api/types";
 import { cx } from "@/lib/format";
 import {
   GROUP_BY,
@@ -41,6 +42,7 @@ export function FindingsWorkbench({
   onRestore,
   onShowOnMap,
   repoFullName,
+  ai,
   exportName,
 }: {
   findings: Finding[];
@@ -59,6 +61,8 @@ export function FindingsWorkbench({
   onShowOnMap: (finding: Finding) => void;
   /** owner/name, for "Open GitHub issue". */
   repoFullName?: string | null;
+  /** "Fix with AI": the server's setup, this scan's fixes, and how to start one. */
+  ai?: { app: GitHubAppInfo; fixes: FixAttempt[] | null; onFix: (id: string) => Promise<void> };
   /** File name stem for exports, e.g. "vemirix-acme-api-3d8b07e". */
   exportName?: string;
 }) {
@@ -152,6 +156,11 @@ export function FindingsWorkbench({
     onShowOnMap: selected.arch_node_id ? () => onShowOnMap(selected) : undefined,
     componentName: selected.arch_node_id ? componentNames[selected.arch_node_id] ?? null : null,
     repoFullName,
+    ai: ai && {
+      app: ai.app,
+      fix: latestFix(ai.fixes, selected.id),
+      onFix: () => ai.onFix(selected.id),
+    },
   };
 
   function exportAs(kind: "csv" | "json") {

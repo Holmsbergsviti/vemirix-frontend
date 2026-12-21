@@ -22,6 +22,11 @@ export const CHANGELOG: ChangelogDay[] = [
     changes: [
       {
         kind: "new",
+        title: "Fix with AI",
+        body: "Open a code finding and press Fix with AI. Vemirix writes a small fix, scans the result again to see whether the problem is gone, and opens a pull request for you to review. You see the change and what was checked right on the finding. Nothing is merged for you. Leaked keys and outdated packages are not covered: those need rotating or upgrading.",
+      },
+      {
+        kind: "new",
         title: "Every pull request checked automatically",
         body: "Install the Vemirix GitHub App and turn on Pull request checks in a repository's settings. Each pull request, forks included, is scanned against its base branch and gets a Vemirix check on GitHub: pass or fail, a short summary, and notes on the exact lines with new problems. Pick what fails the check (critical, high and up, medium and up) or choose report only. Make it a required check in branch protection to stop risky merges.",
       },

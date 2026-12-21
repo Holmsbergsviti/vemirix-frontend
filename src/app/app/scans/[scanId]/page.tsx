@@ -26,6 +26,7 @@ import { api } from "@/lib/api/endpoints";
 import { absoluteTime, cx, duration, shortSha } from "@/lib/format";
 import { CATEGORY_LABELS, SEVERITY_ORDER } from "@/lib/severity";
 import { isComponent } from "@/lib/architecture";
+import { isFixActive } from "@/lib/fixes";
 import {
   TERMINAL_STATUSES,
   type Category,
@@ -102,6 +103,20 @@ export default function ScanDetailPage() {
     [workspace?.id, scan.data?.repo_id],
     { enabled: !!workspace?.id && !!scan.data?.repo_id },
   );
+
+  // "Fix with AI". An older API sends no fix_enabled, and a pull request's own
+  // scan is fixed on its branch, so neither offers it.
+  const githubApp = useAsync(() => api.github.app(), [], { enabled: succeeded });
+  const canFix =
+    succeeded && githubApp.data?.fix_enabled !== undefined && !scan.data?.pr_number;
+  const fixes = useAsync(() => api.scans.fixes(scanId), [scanId], { enabled: canFix });
+  const fixing = (fixes.data ?? []).some(isFixActive);
+  const reloadFixes = fixes.reload;
+  useEffect(() => {
+    if (!fixing) return;
+    const timer = setInterval(reloadFixes, 3000);
+    return () => clearInterval(timer);
+  }, [fixing, reloadFixes]);
 
   // The repository's other scans, for Older / Newer buttons.
   const siblings = useAsync(
@@ -382,6 +397,24 @@ export default function ScanDetailPage() {
           onRestore={async (id) => applyChange(await api.scans.undismiss(scanId, id))}
           onShowOnMap={showOnMap}
           repoFullName={repo.data?.full_name ?? null}
+          ai={
+            canFix && githubApp.data
+              ? {
+                  app: githubApp.data,
+                  fixes: fixes.data,
+                  onFix: async (id) => {
+                    try {
+                      const started = await api.scans.requestFix(scanId, id);
+                      fixes.mutate((list) => [started, ...(list ?? [])]);
+                    } catch (e) {
+                      // A teammate may have started one already: show theirs.
+                      reloadFixes();
+                      throw e;
+                    }
+                  },
+                }
+              : undefined
+          }
           exportName={`vemirix-${(repo.data?.name ?? "scan").replace(/[^\w.-]+/g, "-")}-${shortSha(s?.commit_hash) ?? scanId.slice(0, 8)}`}
         />
       )}
