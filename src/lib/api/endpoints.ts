@@ -55,6 +55,7 @@ import {
   type Workspace,
   type WorkspaceInvite,
   type WorkspaceMember,
+  type FindingTrackingPatch,
   type WorkspaceRole,
 } from "./types";
 
@@ -1238,6 +1239,30 @@ export const scans = {
     }
     return request<FindingChange>(`/scans/${scanId}/findings/${findingId}/dismiss`, {
       method: "DELETE",
+    });
+  },
+
+  /**
+   * `PATCH /scans/{id}/findings/{fid}/tracking`: assign the finding or move its
+   * status. Kept for the repository, so later scans show the same.
+   */
+  async track(scanId: string, findingId: string, patch: FindingTrackingPatch): Promise<Finding> {
+    if (isDemo()) {
+      await sleep(250);
+      const f = demoFindingState.find((x) => x.id === findingId);
+      if (!f) throw new Error("Finding not found");
+      if (patch.status) f.status = patch.status;
+      if ("assignee_id" in patch) {
+        const m = patch.assignee_id ? demoMemberState.find((x) => x.user_id === patch.assignee_id) : null;
+        if (patch.assignee_id && !m) throw new Error("Assign the finding to a member of this workspace.");
+        f.assignee = m ? { id: m.user_id, name: m.display_name || m.email || "Member" } : null;
+      }
+      f.status_reopened = false;
+      return { ...f };
+    }
+    return request<Finding>(`/scans/${scanId}/findings/${findingId}/tracking`, {
+      method: "PATCH",
+      body: { ...patch },
     });
   },
 

@@ -899,6 +899,11 @@ const DEMO_PINS: Record<string, string> = {
 };
 for (const f of demoFindings) if (!f.arch_node_id) f.arch_node_id = DEMO_PINS[f.id] ?? null;
 
+// A team at work: one finding being fixed, one assigned, one marked fixed.
+Object.assign(demoFindings[1], { status: "in_progress", assignee: { id: "usr_2", name: "Maya Osei" } });
+Object.assign(demoFindings[3], { assignee: { id: "usr_demo", name: "Demo User" } });
+Object.assign(demoFindings[5], { status: "fixed", assignee: { id: "usr_3", name: "Tomas Berg" } });
+
 export const demoUsage: UsageSummary = {
   workspace_id: "ws_personal",
   by_task: [

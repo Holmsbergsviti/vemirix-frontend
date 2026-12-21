@@ -51,7 +51,7 @@ const TABS: readonly Tab[] = ["overview", "findings", "map"];
  */
 export default function ScanDetailPage() {
   const { scanId } = useParams<{ scanId: string }>();
-  const { workspace } = useSession();
+  const { workspace, user } = useSession();
 
   const [tab, setTab] = useQueryState<Tab>("tab", "overview", TABS);
   const [openId, setOpenId] = useQueryState<string>("f", "");
@@ -106,6 +106,9 @@ export default function ScanDetailPage() {
 
   // "Fix with AI". An older API sends no fix_enabled, and a pull request's own
   // scan is fixed on its branch, so neither offers it.
+  const members = useAsync(() => api.workspaces.members(workspace!.id), [workspace?.id], {
+    enabled: succeeded && !!workspace?.id,
+  });
   const githubApp = useAsync(() => api.github.app(), [], { enabled: succeeded });
   const canFix =
     succeeded && githubApp.data?.fix_enabled !== undefined && !scan.data?.pr_number;
@@ -397,6 +400,14 @@ export default function ScanDetailPage() {
           onRestore={async (id) => applyChange(await api.scans.undismiss(scanId, id))}
           onShowOnMap={showOnMap}
           repoFullName={repo.data?.full_name ?? null}
+          tracking={{
+            members: members.data ?? [],
+            meId: user?.id ?? null,
+            onChange: async (id, patch) => {
+              const changed = await api.scans.track(scanId, id, patch);
+              allFindings.mutate((list) => (list ? list.map((f) => (f.id === id ? changed : f)) : list));
+            },
+          }}
           ai={
             canFix && githubApp.data
               ? {

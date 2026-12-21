@@ -562,6 +562,32 @@ export interface Finding {
    * Null when the scan has no map or the finding has no place on it.
    */
   arch_node_id?: string | null;
+
+  /**
+   * Team workflow, kept for the repository across scans (backend
+   * `tracking_service.py`). Absent from older API responses: read as "open"
+   * and unassigned. `status_reopened`: marked fixed, but a later scan of the
+   * default branch still found it.
+   */
+  status?: FindingStatus;
+  assignee?: FindingAssignee | null;
+  status_reopened?: boolean;
+}
+
+export type FindingStatus = "open" | "in_progress" | "fixed";
+
+export interface FindingAssignee {
+  id: string;
+  name: string;
+}
+
+/**
+ * `PATCH /scans/{id}/findings/{fid}/tracking`. Leave a field out to keep it;
+ * `assignee_id: null` unassigns.
+ */
+export interface FindingTrackingPatch {
+  status?: FindingStatus;
+  assignee_id?: string | null;
 }
 
 /**
