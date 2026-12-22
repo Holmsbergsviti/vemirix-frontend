@@ -14,10 +14,10 @@ type Size = "sm" | "md" | "lg";
 
 const VARIANTS: Record<Variant, string> = {
   primary:
-    "bg-iris-500 text-white hover:bg-iris-400 active:bg-iris-600 shadow-[0_1px_0_0_rgba(255,255,255,0.14)_inset,0_8px_24px_-12px_rgba(124,107,255,0.9)]",
+    "bg-[linear-gradient(180deg,#8f80ff_0%,#6a56f0_100%)] text-white ring-1 ring-inset ring-white/15 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.28),0_1px_2px_rgba(0,0,0,0.4),0_10px_28px_-12px_rgba(124,107,255,0.95)] hover:brightness-110 hover:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.3),0_1px_2px_rgba(0,0,0,0.4),0_14px_34px_-12px_rgba(124,107,255,1)] active:brightness-95",
   secondary:
-    "bg-ink-800 text-fog-200 ring-1 ring-ink-700 hover:bg-ink-750 hover:ring-ink-600",
-  ghost: "text-fog-300 hover:text-fog-100 hover:bg-ink-800",
+    "bg-white/[0.045] text-fog-100 ring-1 ring-inset ring-white/10 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06),0_1px_2px_rgba(0,0,0,0.3)] hover:bg-white/[0.08] hover:ring-white/15",
+  ghost: "text-fog-300 hover:text-fog-100 hover:bg-white/[0.05]",
   danger:
     "bg-[color-mix(in_srgb,var(--color-sev-critical)_16%,transparent)] text-[var(--color-sev-critical)] ring-1 ring-[color-mix(in_srgb,var(--color-sev-critical)_38%,transparent)] hover:bg-[color-mix(in_srgb,var(--color-sev-critical)_24%,transparent)]",
 };
@@ -29,7 +29,7 @@ const SIZES: Record<Size, string> = {
 };
 
 const BUTTON_BASE =
-  "inline-flex items-center justify-center rounded-lg font-medium transition-colors duration-150 disabled:opacity-45 disabled:pointer-events-none whitespace-nowrap";
+  "inline-flex items-center justify-center rounded-lg font-medium tracking-[-0.005em] transition-[background-color,box-shadow,filter,color] duration-200 disabled:opacity-45 disabled:pointer-events-none whitespace-nowrap";
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: Variant;
@@ -127,9 +127,9 @@ export function EmptyState({
   action?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-3 rounded-[var(--radius-card)] border border-dashed border-ink-700 px-6 py-14 text-center">
+    <div className="flex flex-col items-center justify-center gap-3 rounded-[var(--radius-card)] border border-dashed border-white/[0.09] bg-white/[0.012] px-6 py-14 text-center">
       {icon && (
-        <div className="flex size-11 items-center justify-center rounded-full bg-ink-800 text-fog-400">
+        <div className="flex size-11 items-center justify-center rounded-xl bg-ink-800 text-fog-300 ring-1 ring-inset ring-white/[0.07] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
           {icon}
         </div>
       )}
@@ -163,7 +163,7 @@ export function Card({
   return (
     <div
       className={cx(
-        "rounded-[var(--radius-card)] border border-ink-750 bg-ink-900/70 backdrop-blur-[2px]",
+        "surface rounded-[var(--radius-card)] backdrop-blur-[2px]",
         className,
       )}
     >
@@ -182,9 +182,9 @@ export function CardHeader({
   action?: ReactNode;
 }) {
   return (
-    <div className="flex items-start justify-between gap-4 border-b border-ink-750 px-5 py-4">
+    <div className="flex items-start justify-between gap-4 border-b border-white/[0.06] px-5 py-4">
       <div className="min-w-0">
-        <h2 className="text-sm font-semibold tracking-tight text-fog-100">{title}</h2>
+        <h2 className="text-[14px] font-semibold tracking-[-0.01em] text-fog-100">{title}</h2>
         {subtitle && <p className="mt-0.5 text-[13px] text-fog-400">{subtitle}</p>}
       </div>
       {action}
@@ -205,7 +205,7 @@ export function Chip({
 }) {
   const tones = {
     neutral: "bg-ink-800 text-fog-300 ring-1 ring-ink-700",
-    iris: "bg-[color-mix(in_srgb,var(--color-iris-500)_15%,transparent)] text-iris-300 ring-1 ring-[color-mix(in_srgb,var(--color-iris-500)_32%,transparent)]",
+    iris: "bg-[color-mix(in_srgb,var(--color-iris-500)_14%,transparent)] text-iris-200 ring-1 ring-inset ring-[color-mix(in_srgb,var(--color-iris-400)_34%,transparent)] shadow-[0_0_24px_-6px_rgba(124,107,255,0.55)]",
     pass: "bg-[color-mix(in_srgb,var(--color-sev-pass)_13%,transparent)] text-[var(--color-sev-pass)] ring-1 ring-[color-mix(in_srgb,var(--color-sev-pass)_30%,transparent)]",
   };
   return (
@@ -265,7 +265,7 @@ export function Field({ label, hint, error, id, className, ...rest }: FieldProps
       <input
         id={inputId}
         className={cx(
-          "h-10 w-full rounded-lg border border-ink-700 bg-ink-850 px-3 text-sm text-fog-100 placeholder:text-fog-500",
+          "h-10 w-full rounded-lg border border-white/[0.08] bg-ink-900 px-3 text-sm text-fog-100 shadow-[inset_0_1px_2px_rgba(0,0,0,0.35)] placeholder:text-fog-500",
           "transition-colors focus:border-iris-500 focus:outline-none focus:ring-2 focus:ring-iris-500/25",
           error && "border-[var(--color-sev-critical)]",
           className,
@@ -313,7 +313,7 @@ export function SearchInput({
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         aria-label={placeholder ?? "Search"}
-        className="h-9 w-full rounded-lg border border-ink-700 bg-ink-850 pl-9 pr-3 text-sm text-fog-100 placeholder:text-fog-500 focus:border-iris-500 focus:outline-none focus:ring-2 focus:ring-iris-500/25"
+        className="h-9 w-full rounded-lg border border-white/[0.08] bg-ink-900 pl-9 shadow-[inset_0_1px_2px_rgba(0,0,0,0.35)] pr-3 text-sm text-fog-100 placeholder:text-fog-500 focus:border-iris-500 focus:outline-none focus:ring-2 focus:ring-iris-500/25"
       />
     </div>
   );
@@ -335,7 +335,7 @@ export function Segmented<T extends string>({
     <div
       role="tablist"
       aria-label={ariaLabel}
-      className="inline-flex items-center gap-0.5 rounded-lg border border-ink-750 bg-ink-850 p-0.5"
+      className="inline-flex items-center gap-0.5 rounded-lg border border-white/[0.07] bg-ink-900 p-0.5 shadow-[inset_0_1px_2px_rgba(0,0,0,0.35)]"
     >
       {options.map((o) => {
         const active = o.value === value;
@@ -348,7 +348,7 @@ export function Segmented<T extends string>({
             className={cx(
               "inline-flex items-center gap-1.5 rounded-[6px] px-2.5 py-1 text-[12.5px] font-medium transition-colors",
               active
-                ? "bg-ink-700 text-fog-100"
+                ? "bg-ink-750 text-fog-100 shadow-[inset_0_1px_0_rgba(255,255,255,0.07),0_1px_2px_rgba(0,0,0,0.4)]"
                 : "text-fog-400 hover:text-fog-200",
             )}
           >

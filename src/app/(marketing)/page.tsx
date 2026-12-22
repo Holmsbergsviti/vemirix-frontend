@@ -56,23 +56,23 @@ export default function LandingPage() {
         <div className="aurora" />
         <div className="grid-veil" />
 
-        <div className="relative mx-auto max-w-6xl px-5 pb-16 pt-20 sm:pt-28">
-          <div className="mx-auto max-w-3xl text-center">
+        <div className="relative mx-auto max-w-6xl px-5 pb-24 pt-20 sm:pt-32">
+          <div className="mx-auto max-w-5xl text-center">
             <Chip tone="iris" className="fade-up">
               <Icon.Sparkles width={13} height={13} />
               Live · AI triage and fix pull requests
             </Chip>
 
-            <h1 className="fade-up mt-6 text-[clamp(2.25rem,6vw,4rem)] font-semibold leading-[1.05] tracking-[-0.035em] text-fog-100">
-              Security findings you can
+            <h1 className="fade-up mt-7 text-[clamp(2.5rem,6.6vw,4.6rem)] font-semibold leading-[1.02] tracking-[-0.045em]">
+              <span className="text-sheen">Security findings you can</span>
               <br className="hidden sm:block" />{" "}
-              <span className="bg-gradient-to-br from-iris-300 via-iris-400 to-iris-600 bg-clip-text text-transparent">
+              <span className="text-iris-sheen">
                 actually act on
               </span>
             </h1>
 
             <p
-              className="fade-up mx-auto mt-6 max-w-2xl text-[17px] leading-relaxed text-fog-300"
+              className="fade-up mx-auto mt-7 max-w-2xl text-[17.5px] leading-[1.65] text-fog-400"
               style={{ animationDelay: "60ms" }}
             >
               Vemirix scans your repositories for exposed secrets, vulnerable
@@ -102,18 +102,20 @@ export default function LandingPage() {
             </p>
           </div>
 
-          <div className="fade-up mt-16" style={{ animationDelay: "220ms" }}>
+          <div className="fade-up mt-20" style={{ animationDelay: "220ms" }}>
             <ProductPreview />
           </div>
         </div>
       </section>
 
       {/* ── The problem ───────────────────────────────────────────────── */}
-      <section className="border-t border-ink-850 bg-ink-900/40">
-        <div className="mx-auto max-w-6xl px-5 py-20">
+      <section className="section-rule bg-ink-900/40">
+        <div className="mx-auto max-w-6xl px-5 py-24">
           <div className="grid gap-12 lg:grid-cols-[1fr_1.15fr] lg:gap-16">
             <div>
-              <h2 className="text-[clamp(1.6rem,3vw,2.25rem)] font-semibold leading-tight tracking-[-0.025em] text-fog-100">
+              <p className="eyebrow mb-4">Why Vemirix</p>
+
+              <h2 className="text-[clamp(1.6rem,3vw,2.25rem)] font-semibold leading-tight tracking-[-0.035em] text-fog-100">
                 A tool developers mute
                 <br />
                 has already failed
@@ -184,10 +186,12 @@ export default function LandingPage() {
       </section>
 
       {/* ── Scanners ──────────────────────────────────────────────────── */}
-      <section className="border-t border-ink-850">
-        <div className="mx-auto max-w-6xl px-5 py-20">
+      <section className="section-rule">
+        <div className="mx-auto max-w-6xl px-5 py-24">
           <div className="max-w-2xl">
-            <h2 className="text-[clamp(1.6rem,3vw,2.25rem)] font-semibold tracking-[-0.025em] text-fog-100">
+            <p className="eyebrow mb-4">Scanners</p>
+
+            <h2 className="text-[clamp(1.6rem,3vw,2.25rem)] font-semibold tracking-[-0.035em] text-fog-100">
               Every scanner, one schema
             </h2>
             <p className="mt-4 text-[15.5px] leading-relaxed text-fog-300">
@@ -219,9 +223,11 @@ export default function LandingPage() {
       </section>
 
       {/* ── How it works ──────────────────────────────────────────────── */}
-      <section className="border-t border-ink-850 bg-ink-900/40">
-        <div className="mx-auto max-w-6xl px-5 py-20">
-          <h2 className="text-[clamp(1.6rem,3vw,2.25rem)] font-semibold tracking-[-0.025em] text-fog-100">
+      <section className="section-rule bg-ink-900/40">
+        <div className="mx-auto max-w-6xl px-5 py-24">
+          <p className="eyebrow mb-4">How it works</p>
+
+          <h2 className="text-[clamp(1.6rem,3vw,2.25rem)] font-semibold tracking-[-0.035em] text-fog-100">
             From connect to fix plan
           </h2>
 
@@ -251,11 +257,13 @@ export default function LandingPage() {
       </section>
 
       {/* ── Risk score ────────────────────────────────────────────────── */}
-      <section className="border-t border-ink-850">
-        <div className="mx-auto max-w-6xl px-5 py-20">
+      <section className="section-rule">
+        <div className="mx-auto max-w-6xl px-5 py-24">
           <div className="grid items-center gap-12 lg:grid-cols-2 lg:gap-16">
             <div>
-              <h2 className="text-[clamp(1.6rem,3vw,2.25rem)] font-semibold tracking-[-0.025em] text-fog-100">
+              <p className="eyebrow mb-4">Risk score</p>
+
+              <h2 className="text-[clamp(1.6rem,3vw,2.25rem)] font-semibold tracking-[-0.035em] text-fog-100">
                 A score that means the same thing every week
               </h2>
               <p className="mt-5 text-[15.5px] leading-relaxed text-fog-300">
@@ -323,14 +331,14 @@ export default function LandingPage() {
       </section>
 
       {/* ── Where it's going ──────────────────────────────────────────── */}
-      <section className="border-t border-ink-850 bg-ink-900/40">
-        <div className="mx-auto max-w-6xl px-5 py-20">
+      <section className="section-rule bg-ink-900/40">
+        <div className="mx-auto max-w-6xl px-5 py-24">
           <div className="max-w-2xl">
             <Chip tone="iris">
               <Icon.Sparkles width={13} height={13} />
               AI agent
             </Chip>
-            <h2 className="mt-5 text-[clamp(1.6rem,3vw,2.25rem)] font-semibold tracking-[-0.025em] text-fog-100">
+            <h2 className="mt-5 text-[clamp(1.6rem,3vw,2.25rem)] font-semibold tracking-[-0.035em] text-fog-100">
               An agent that reasons about the findings
             </h2>
             <p className="mt-4 text-[15.5px] leading-relaxed text-fog-300">
@@ -388,7 +396,7 @@ export default function LandingPage() {
       </section>
 
       {/* ── CTA ───────────────────────────────────────────────────────── */}
-      <section className="relative overflow-hidden border-t border-ink-850">
+      <section className="section-rule overflow-hidden">
         <div className="aurora opacity-60" />
         <div className="relative mx-auto max-w-3xl px-5 py-24 text-center">
           <h2 className="text-[clamp(1.75rem,4vw,2.75rem)] font-semibold tracking-[-0.03em] text-fog-100">

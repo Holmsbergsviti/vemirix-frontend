@@ -21,6 +21,11 @@ export const CHANGELOG: ChangelogDay[] = [
     date: "2026-12-22",
     changes: [
       {
+        kind: "improved",
+        title: "A sharper, calmer look",
+        body: "New typeface, softer depth on cards and buttons, and a cleaner home page and sign-in. Same layout and shortcuts, just easier on the eyes.",
+      },
+      {
         kind: "new",
         title: "Activity log with export",
         body: "Owners and admins can now see who did what in a workspace: sign-ins, members and invites, repositories, scans, dismissed and assigned findings, API keys, alerts and domains. Filter by type and period, and download it as CSV or JSON for an audit. Find it in Settings, under Activity.",

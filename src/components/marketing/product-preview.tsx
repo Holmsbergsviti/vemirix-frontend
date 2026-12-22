@@ -62,7 +62,8 @@ const ROWS: {
  */
 export function ProductPreview() {
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-ink-750 bg-ink-900 shadow-[0_40px_100px_-30px_rgba(0,0,0,0.9)]">
+    <div className="glow-frame rounded-2xl">
+    <div className="relative overflow-hidden rounded-2xl bg-ink-900 shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_40px_100px_-30px_rgba(0,0,0,0.9)]">
       {/* chrome */}
       <div className="flex items-center gap-2 border-b border-ink-800 bg-ink-850/70 px-4 py-2.5">
         <div className="flex gap-1.5">
@@ -129,6 +130,7 @@ export function ProductPreview() {
           </div>
         </div>
       </div>
+    </div>
     </div>
   );
 }

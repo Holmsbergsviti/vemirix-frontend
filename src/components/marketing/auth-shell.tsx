@@ -21,7 +21,7 @@ export function AuthShell({
       <div className="relative z-10 flex flex-col justify-center px-5 py-12 sm:px-10 lg:px-16">
         <div className="mx-auto w-full max-w-sm">
           <Logo />
-          <h1 className="mt-10 text-[26px] font-semibold tracking-[-0.02em] text-fog-100">
+          <h1 className="text-sheen mt-10 text-[30px] font-semibold tracking-[-0.035em]">
             {title}
           </h1>
           <p className="mt-2 text-[14.5px] leading-relaxed text-fog-400">{subtitle}</p>
@@ -33,12 +33,12 @@ export function AuthShell({
       </div>
 
       {/* Right pane — quiet, factual, no stock imagery. */}
-      <aside className="relative hidden overflow-hidden border-l border-ink-850 bg-ink-900/50 lg:block">
+      <aside className="relative hidden overflow-hidden border-l border-white/[0.06] bg-ink-900/50 lg:block">
         <div className="aurora" />
         <div className="grid-veil" />
         <div className="relative flex h-full flex-col justify-center px-16">
           <blockquote className="max-w-md">
-            <p className="text-[19px] leading-relaxed text-fog-200">
+            <p className="text-sheen text-[24px] font-medium leading-snug tracking-[-0.02em]">
               A scanner that reports four hundred findings has not told you
               anything. It has moved the work.
             </p>
