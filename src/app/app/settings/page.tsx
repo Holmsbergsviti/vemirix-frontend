@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { DomainsCard } from "@/components/app/domains-card";
 import { WebhookCard } from "@/components/app/webhook-card";
+import { ActivityCard } from "@/components/app/activity-card";
 import { MembersCard } from "@/components/app/members-card";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { PageHeader } from "@/components/app/shell";
@@ -22,8 +23,10 @@ import { api } from "@/lib/api/endpoints";
 import { API_BASE_URL } from "@/lib/api/config";
 import { useDemo } from "@/lib/demo";
 
-type SettingsTab = "account" | "team" | "domains" | "alerts" | "connection";
-const SETTINGS_TABS: readonly SettingsTab[] = ["account", "team", "domains", "alerts", "connection"];
+type SettingsTab = "account" | "team" | "domains" | "alerts" | "activity" | "connection";
+const SETTINGS_TABS: readonly SettingsTab[] = [
+  "account", "team", "domains", "alerts", "activity", "connection",
+];
 
 export default function SettingsPage() {
   const { user, workspace, refresh, signOut } = useSession();
@@ -91,6 +94,7 @@ export default function SettingsPage() {
           { value: "team", label: "Team" },
           { value: "domains", label: "Domains" },
           { value: "alerts", label: "Alerts" },
+          { value: "activity", label: "Activity" },
           { value: "connection", label: "Connection" },
         ]}
       />
@@ -168,6 +172,10 @@ export default function SettingsPage() {
         {tab === "domains" && workspace?.id && <DomainsCard workspaceId={workspace.id} />}
 
         {tab === "alerts" && workspace?.id && <WebhookCard workspaceId={workspace.id} />}
+
+        {tab === "activity" && workspace?.id && (
+          <ActivityCard workspaceId={workspace.id} role={workspace.role} />
+        )}
 
         {tab === "connection" && (
         <Card>

@@ -22,6 +22,11 @@ export const CHANGELOG: ChangelogDay[] = [
     changes: [
       {
         kind: "new",
+        title: "Activity log with export",
+        body: "Owners and admins can now see who did what in a workspace: sign-ins, members and invites, repositories, scans, dismissed and assigned findings, API keys, alerts and domains. Filter by type and period, and download it as CSV or JSON for an audit. Find it in Settings, under Activity.",
+      },
+      {
+        kind: "new",
         title: "Privacy policy, terms and DPA",
         body: "Vemirix now has a privacy policy, terms of service and a data processing addendum, with the full list of companies that process data for us. Pricing and the security page now say exactly what the AI sees and what is not available yet.",
       },

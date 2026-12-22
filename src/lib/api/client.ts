@@ -164,3 +164,22 @@ export async function fetchReportUrl(scanId: string): Promise<string> {
   const blob = await res.blob();
   return URL.createObjectURL(blob);
 }
+
+/**
+ * Download a file the API renders (the activity export). Same refresh path as
+ * every other call. Returns the bytes, the server's file name and any
+ * `X-Vemirix-Truncated` flag.
+ */
+export async function fetchDownload(
+  path: string,
+): Promise<{ blob: Blob; filename: string | null; truncated: boolean }> {
+  const res = await sendAuthorized(path, {});
+  if (!res.ok) throw await readError(res);
+  const disposition = res.headers.get("content-disposition") ?? "";
+  const match = /filename="([^"]+)"/.exec(disposition);
+  return {
+    blob: await res.blob(),
+    filename: match ? match[1] : null,
+    truncated: res.headers.get("x-vemirix-truncated") === "true",
+  };
+}
