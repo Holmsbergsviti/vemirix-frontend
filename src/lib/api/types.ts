@@ -712,3 +712,34 @@ export interface WorkspaceWebhook {
   url: string | null;
   secret: string | null;
 }
+
+// ── Activity log ───────────────────────────────────────────────────────────
+
+/** `activity_service.CATEGORIES`. */
+export type ActivityCategory = "auth" | "member" | "repo" | "scan" | "finding" | "settings";
+
+/** `activity.py :: ActivityEventOut`. */
+export interface ActivityEvent {
+  id: string;
+  at: string;
+  /** e.g. `repo.connected`, `finding.dismissed`. */
+  action: string;
+  category: ActivityCategory;
+  /** What happened, without the actor: "connected acme/api". */
+  summary: string;
+  actor: {
+    /** `api_key`: an API key or AI connector acting as the user in `id`. */
+    kind: "user" | "api_key" | "system";
+    id: string | null;
+    name: string;
+  };
+  target: { type: string; id: string | null; name: string | null } | null;
+  details: Record<string, unknown>;
+}
+
+/** `activity.py :: ActivityPageOut`. */
+export interface ActivityPage {
+  events: ActivityEvent[];
+  /** Pass as `before` for the next, older page; null on the last page. */
+  next_cursor: string | null;
+}
