@@ -145,10 +145,10 @@ export function StatTile({
 
   const inner = (
     <>
-      <p className="text-[12px] font-medium uppercase tracking-wider text-fog-500">
+      <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-fog-500">
         {label}
       </p>
-      <p className={cx("mt-2 text-[28px] font-semibold leading-none tabular-nums", toneClass)}>
+      <p className={cx("mt-3 text-[32px] font-semibold leading-none tracking-[-0.03em] tabular-nums", toneClass)}>
         {value}
       </p>
       {hint && <p className="mt-2 text-[12.5px] text-fog-500">{hint}</p>}
@@ -156,10 +156,10 @@ export function StatTile({
   );
 
   const className =
-    "block rounded-[var(--radius-card)] border border-ink-750 bg-ink-900/70 p-5 transition-colors";
+    "surface relative block overflow-hidden rounded-[var(--radius-card)] p-5 transition-[background-color,border-color]";
 
   return href ? (
-    <Link href={href} className={cx(className, "hover:border-ink-700 hover:bg-ink-850")}>
+    <Link href={href} className={cx(className, "hover:!border-white/[0.12] hover:bg-ink-850")}>
       {inner}
     </Link>
   ) : (

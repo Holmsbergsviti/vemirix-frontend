@@ -39,11 +39,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* ── Sidebar ─────────────────────────────────────────────────── */}
       <aside
         className={cx(
-          "fixed inset-y-0 left-0 z-40 flex w-[232px] flex-col border-r border-ink-850 bg-ink-900 transition-transform lg:sticky lg:top-0 lg:h-dvh lg:shrink-0 lg:translate-x-0",
+          "fixed inset-y-0 left-0 z-40 flex w-[232px] flex-col border-r border-white/[0.06] bg-[linear-gradient(180deg,#0e1016_0%,#0a0c10_100%)] shadow-[inset_-1px_0_0_rgba(255,255,255,0.02)] transition-transform lg:sticky lg:top-0 lg:h-dvh lg:shrink-0 lg:translate-x-0",
           mobileOpen ? "translate-x-0" : "-translate-x-full",
         )}
       >
-        <div className="flex h-12 items-center justify-between px-4">
+        <div className="flex h-14 items-center justify-between px-4">
           <Logo href="/app" />
           <Button
             variant="ghost"
@@ -86,7 +86,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* ── Main ────────────────────────────────────────────────────── */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <div className="sticky top-0 z-20 flex h-14 items-center gap-2 border-b border-ink-850 bg-ink-950/85 px-4 backdrop-blur-xl sm:px-6 lg:h-12">
+        <div className="sticky top-0 z-20 flex h-14 items-center gap-2 border-b border-white/[0.06] bg-ink-950/70 px-4 backdrop-blur-xl backdrop-saturate-150 sm:px-6 lg:h-14">
           <Button
             variant="ghost"
             size="sm"
@@ -102,7 +102,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </span>
           <button
             onClick={() => palette.setOpen(true)}
-            className="ml-auto inline-flex h-8 items-center gap-2 rounded-lg border border-ink-750 bg-ink-850 px-2.5 text-[12.5px] text-fog-500 transition-colors hover:border-ink-700 hover:text-fog-300 lg:w-[280px]"
+            className="ml-auto inline-flex h-8 items-center gap-2 rounded-lg border border-white/[0.08] bg-white/[0.03] px-2.5 text-[12.5px] text-fog-500 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] transition-colors hover:border-white/[0.14] hover:text-fog-300 lg:w-[280px]"
             aria-label="Jump to a page, repository or finding"
           >
             <Icon.Search width={14} height={14} />
@@ -239,8 +239,10 @@ function NavLink({ item, pathname }: { item: (typeof NAV)[number]; pathname: str
       href={item.href}
       aria-current={active ? "page" : undefined}
       className={cx(
-        "flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-[13px] transition-colors",
-        active ? "bg-ink-800 font-medium text-fog-100" : "text-fog-400 hover:bg-ink-850 hover:text-fog-200",
+        "relative flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[13px] transition-colors",
+        active
+          ? "bg-white/[0.06] font-medium text-fog-100 shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_1px_2px_rgba(0,0,0,0.35)] before:absolute before:-left-2.5 before:top-1.5 before:bottom-1.5 before:w-[2px] before:rounded-full before:bg-iris-400 before:shadow-[0_0_8px_rgba(154,141,255,0.9)]"
+          : "text-fog-400 hover:bg-white/[0.04] hover:text-fog-200",
       )}
     >
       <item.icon width={15} height={15} className={active ? "text-iris-400" : ""} />
@@ -395,9 +397,9 @@ function WorkspaceSwitcher() {
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-haspopup="listbox"
-        className="flex w-full items-center gap-2 rounded-md border border-ink-750 bg-ink-850 px-2 py-1.5 text-left transition-colors hover:border-ink-700"
+        className="flex w-full items-center gap-2 rounded-lg border border-white/[0.07] bg-white/[0.03] px-2 py-1.5 text-left shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] transition-colors hover:border-white/[0.12]"
       >
-        <span className="flex size-6 shrink-0 items-center justify-center rounded bg-iris-500/20 text-[10.5px] font-semibold text-iris-300">
+        <span className="flex size-6 shrink-0 items-center justify-center rounded-md bg-[linear-gradient(140deg,#9a8dff,#4c3bb8)] text-[10.5px] font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.25)]">
           {workspace.name.slice(0, 2).toUpperCase()}
         </span>
         <span className="min-w-0 flex-1">
@@ -412,7 +414,7 @@ function WorkspaceSwitcher() {
       {open && (
         <ul
           role="listbox"
-          className="absolute left-0 right-0 top-full z-50 mt-1.5 overflow-hidden rounded-lg border border-ink-700 bg-ink-800 py-1 shadow-2xl"
+          className="absolute left-0 right-0 top-full z-50 mt-1.5 overflow-hidden rounded-xl border border-white/10 bg-ink-850/95 py-1 shadow-[0_24px_48px_-12px_rgba(0,0,0,0.8)] backdrop-blur-xl"
         >
           {workspaces.map((w) => (
             <li key={w.id}>
@@ -450,7 +452,7 @@ function UserFooter() {
 
   return (
     <div className="flex items-center gap-2 border-t border-ink-850 px-3.5 py-2.5">
-      <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-ink-750 text-[10px] font-semibold text-fog-300">
+      <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-[linear-gradient(140deg,#313847,#1a1f2a)] text-[10px] font-semibold text-fog-200 ring-1 ring-inset ring-white/10">
         {(user?.display_name ?? user?.email ?? "?").slice(0, 2).toUpperCase()}
       </span>
       <div className="min-w-0 flex-1" title={user?.email ?? undefined}>
