@@ -29,12 +29,12 @@ const STEPS = [
   {
     n: "01",
     title: "Connect a repository",
-    body: "Sign in with GitHub and attach a repo to a workspace. Vemirix reads only what you grant, and clones into an isolated sandbox that is destroyed when the scan ends.",
+    body: "Sign in with GitHub and attach a repo to a workspace. Vemirix reads only what you grant, and clones into a temporary directory that is deleted when the scan ends.",
   },
   {
     n: "02",
     title: "Run a scan",
-    body: "Three scanners run in parallel against the checkout. Results are normalized to one schema and deduplicated by fingerprint, so the same issue found twice is reported once.",
+    body: "Secrets, git history, dependencies and code analysis run against the checkout, and every scan maps how the app fits together. Results are normalized to one schema and deduplicated by fingerprint, so the same issue found twice is reported once.",
   },
   {
     n: "03",
@@ -60,7 +60,7 @@ export default function LandingPage() {
           <div className="mx-auto max-w-3xl text-center">
             <Chip tone="iris" className="fade-up">
               <Icon.Sparkles width={13} height={13} />
-              v1 live · agentic triage in development
+              Live · AI triage and fix pull requests
             </Chip>
 
             <h1 className="fade-up mt-6 text-[clamp(2.25rem,6vw,4rem)] font-semibold leading-[1.05] tracking-[-0.035em] text-fog-100">
@@ -98,7 +98,7 @@ export default function LandingPage() {
               className="fade-up mt-4 text-[12.5px] text-fog-500"
               style={{ animationDelay: "160ms" }}
             >
-              Read-only analysis · secrets masked before storage · no agent installed
+              Nothing from your code is executed · secrets masked before storage · no agent installed
             </p>
           </div>
 
@@ -188,7 +188,7 @@ export default function LandingPage() {
         <div className="mx-auto max-w-6xl px-5 py-20">
           <div className="max-w-2xl">
             <h2 className="text-[clamp(1.6rem,3vw,2.25rem)] font-semibold tracking-[-0.025em] text-fog-100">
-              Three scanners, one schema
+              Every scanner, one schema
             </h2>
             <p className="mt-4 text-[15.5px] leading-relaxed text-fog-300">
               Every scanner emits the same canonical finding — severity,
@@ -328,17 +328,17 @@ export default function LandingPage() {
           <div className="max-w-2xl">
             <Chip tone="iris">
               <Icon.Sparkles width={13} height={13} />
-              In development
+              AI agent
             </Chip>
             <h2 className="mt-5 text-[clamp(1.6rem,3vw,2.25rem)] font-semibold tracking-[-0.025em] text-fog-100">
-              The next release reasons about the findings
+              An agent that reasons about the findings
             </h2>
             <p className="mt-4 text-[15.5px] leading-relaxed text-fog-300">
-              Today an optional AI layer explains each finding and drafts a fix
-              plan. What comes next is a tool-using triage agent: it correlates
-              findings across scanners, checks whether untrusted input actually
-              reaches the flagged code, and argues its verdict from evidence in
-              the repository — not from the model&rsquo;s recollection.
+              In a Deep scan a tool-using triage agent reads the code around each
+              finding, checks whether untrusted input actually reaches it, and
+              argues its verdict from evidence in the repository — not from the
+              model&rsquo;s recollection. It can be wrong, so every verdict comes
+              with its reason and you can overrule it.
             </p>
           </div>
 
@@ -346,7 +346,7 @@ export default function LandingPage() {
             {[
               {
                 title: "Triage",
-                status: "Next",
+                status: "Available",
                 body: "Rank findings by real exploitability in this codebase. The single biggest lever on false-positive rate.",
               },
               {

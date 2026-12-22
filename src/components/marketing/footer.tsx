@@ -19,6 +19,9 @@ const COLUMNS: { title: string; links: { href: string; label: string }[] }[] = [
       { href: "/security", label: "Security posture" },
       { href: "/security#disclosure", label: "Report a vulnerability" },
       { href: "/security#data", label: "Data handling" },
+      { href: "/privacy", label: "Privacy policy" },
+      { href: "/terms", label: "Terms of service" },
+      { href: "/dpa", label: "Data processing (DPA)" },
     ],
   },
 ];
@@ -60,7 +63,7 @@ export function MarketingFooter() {
         <div className="mx-auto flex max-w-6xl flex-col gap-2 px-5 py-5 text-[12.5px] text-fog-500 sm:flex-row sm:items-center sm:justify-between">
           <p>© {new Date().getFullYear()} Vemirix. All rights reserved.</p>
           <p>
-            Vemirix performs defensive, read-only analysis on repositories you are
+            Vemirix performs defensive analysis on repositories you are
             authorized to access.
           </p>
         </div>

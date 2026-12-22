@@ -31,10 +31,13 @@ export default function SecurityPage() {
         </h2>
         <div className="mt-5 space-y-4 text-[14.5px] leading-relaxed text-fog-300">
           <p>
-            Repositories are cloned into an isolated, ephemeral directory on the
-            scan worker. Nothing from the checkout is executed — no dependency
+            Repositories are cloned into a temporary directory on the scan
+            worker. Nothing from the checkout is executed — no dependency
             install, no test run, no build step. The analysis is entirely static.
-            The directory is destroyed when the job ends, on success or failure.
+            The tools that read your files (git, Bandit, the architecture
+            parser) run with a stripped environment that holds none of the
+            service&rsquo;s own keys. The directory is destroyed when the job
+            ends, on success or failure.
           </p>
           <p>
             Source files are not retained after the scan. What persists is the
@@ -58,10 +61,35 @@ export default function SecurityPage() {
             line.
           </p>
           <p>
-            GitHub access tokens are stored server-side and are never exposed to
-            the browser. Encrypting them at rest with envelope encryption is a
-            tracked hardening item, listed openly below rather than quietly
-            omitted.
+            GitHub access tokens are stored server-side, encrypted at rest
+            (Fernet, with key rotation), and are never exposed to the browser.
+            They are passed to git in a request header, never in a clone URL or
+            the repository&rsquo;s config.
+          </p>
+        </div>
+      </section>
+
+      <section id="ai" className="scroll-mt-24 pt-12">
+        <h2 className="text-[19px] font-semibold tracking-tight text-fog-100">
+          What the AI sees
+        </h2>
+        <div className="mt-5 space-y-4 text-[14.5px] leading-relaxed text-fog-300">
+          <p>
+            Quick and Standard scans use no AI. A Deep scan sends each finding
+            (title, file, lines, masked evidence) to the workspace&rsquo;s model
+            provider, and the triage agent reads excerpts of your source code
+            around code findings to decide whether they are exploitable. Fix
+            with AI sends the files it changes. Every excerpt passes through the
+            same credential masks first.
+          </p>
+          <p>
+            The provider is Anthropic or OpenAI under their API terms (no
+            training on API data), or a local model you run, in which case no
+            code leaves your network. The full list of subprocessors is in the{" "}
+            <a href="/privacy#subprocessors" className="text-iris-300 underline underline-offset-4 hover:text-iris-200">
+              privacy policy
+            </a>
+            .
           </p>
         </div>
       </section>
@@ -78,15 +106,15 @@ export default function SecurityPage() {
             },
             {
               t: "Touch systems you have not authorized",
-              b: "v1 analyzes repositories only. Any future dynamic testing requires proof of authorization for the specific target.",
+              b: "Checks of a live site run only on a domain you have proved you own (DNS or file verification), and send a handful of harmless requests.",
             },
             {
               t: "Act on findings without you",
-              b: "Reading, analyzing and proposing are automated. Changing code or touching a live system requires human approval.",
+              b: "Reading, analyzing and proposing are automated. Fix with AI opens a pull request for you to review; it never pushes to your default branch or merges.",
             },
             {
               t: "Send raw secrets to a model",
-              b: "Evidence is masked before storage, and the stored form is what any prompt receives.",
+              b: "Evidence is masked before storage, and every code excerpt is masked again before a model reads it.",
             },
           ].map((x) => (
             <Card key={x.t} className="p-5">
@@ -110,10 +138,12 @@ export default function SecurityPage() {
         <ul className="mt-5 space-y-3">
           {[
             "Static analysis cannot prove reachability. A finding marked high may still be unreachable in your deployment, and a clean scan is not proof of absence.",
-            "Static analysis covers Python, JavaScript/TypeScript, Go, Java, Ruby, PHP and C#. Outside Python it follows request input within a file, not across files or through function calls. Rust, Kotlin, Swift and C/C++ code is not analysed.",
-            "The AI layer is optional and, when enabled, is a language model — it can be wrong. Every explanation is grounded in the stored evidence, and none of it feeds back into the deterministic score.",
-            "GitHub tokens are not yet encrypted at rest with a managed key. Tracked and prioritized.",
-            "Access-token revocation on logout is not yet server-side; tokens expire after 30 minutes.",
+            "Static analysis covers Python, JavaScript/TypeScript, Go, Java, Ruby, PHP and C#. Outside Python it follows request input through helper functions and across files by name matching, without type information, so some paths are missed. Rust, Kotlin, Swift and C/C++ code is not analysed.",
+            "Our accuracy benchmark is written in-house. We also run every new rule on public open-source and deliberately vulnerable apps, but there is no independent audit of detection rates yet.",
+            "The AI layer is optional and, when enabled, is a language model — it can be wrong. Its triage accuracy has not been measured on a public benchmark yet. None of it feeds back into the deterministic score.",
+            "Scans from different workspaces run on the same worker, in separate temporary directories, not in separate containers. Self-hosting avoids sharing a worker at all.",
+            "The encryption key for stored tokens lives in the service's environment, not a hardware-backed key store. It protects database dumps and backups, not a compromised server.",
+            "No SOC 2 report or third-party penetration test yet.",
           ].map((l) => (
             <li key={l} className="flex gap-2.5 text-[14px] leading-relaxed text-fog-400">
               <Icon.Alert

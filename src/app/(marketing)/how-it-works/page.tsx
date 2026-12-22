@@ -5,18 +5,18 @@ import { Icon } from "@/components/ui/icons";
 export const metadata: Metadata = {
   title: "How it works",
   description:
-    "The Vemirix pipeline: sandboxed clone, three scanners, normalization and deduplication, deterministic risk scoring, and an optional reasoning layer.",
+    "The Vemirix pipeline: temporary clone, secrets, history, dependency and code scanners, an architecture map, deduplication, deterministic risk scoring, and an optional AI layer.",
 };
 
 const STAGES = [
   {
-    title: "Sandboxed clone",
-    body: "The worker clones the repository into an isolated, ephemeral directory. Nothing is executed from the checkout — no install step, no test run, no build. The directory is removed when the job finishes, whether it succeeded or not.",
-    note: "Read-only. No code from your repository is ever executed.",
+    title: "Temporary clone",
+    body: "The worker clones the repository into a temporary directory. Nothing is executed from the checkout — no install step, no test run, no build — and the tools that read it run with none of the service's own keys in their environment. The directory is removed when the job finishes, whether it succeeded or not.",
+    note: "No code from your repository is ever executed.",
   },
   {
     title: "Scanners run in parallel",
-    body: "Secrets, dependencies and static analysis run against the checkout concurrently. Each produces raw findings in its own native shape — a Bandit issue, an OSV advisory, an entropy hit.",
+    body: "Secrets, git history, dependencies, static analysis and the architecture map run against the checkout. Each produces raw findings in its own native shape — a Bandit issue, an OSV advisory, an entropy hit, a logic bug pinned to a component.",
     note: "Tests and vendored directories are excluded from static analysis by default.",
   },
   {
@@ -30,9 +30,9 @@ const STAGES = [
     note: "Works with zero AI calls configured.",
   },
   {
-    title: "Optional reasoning layer",
-    body: "When a provider key is configured, findings are enriched with an explanation grounded in the evidence, an ordered fix plan, and an executive summary. Secrets are masked before anything is sent.",
-    note: "OpenAI or Anthropic — model-agnostic by design.",
+    title: "Optional AI layer",
+    body: "In a Deep scan, a triage agent reads masked excerpts of the code around each finding to judge whether it is exploitable, then writes explanations, an ordered fix plan and an executive summary. Credentials are masked before anything is sent. Quick and Standard scans use no AI.",
+    note: "Anthropic, OpenAI or a local model through Ollama.",
   },
   {
     title: "Report",
@@ -50,7 +50,8 @@ export default function HowItWorksPage() {
           What happens between &ldquo;scan&rdquo; and the report
         </h1>
         <p className="mt-5 text-[16px] leading-relaxed text-fog-300">
-          Six stages, all of them defensive and read-only. The interesting design
+          Six stages, all of them defensive; nothing from your repository is
+          executed. The interesting design
           decisions are in stages three and four — normalization is what turns
           three noisy tools into one comparable set, and determinism is what makes
           the score trustworthy over time.

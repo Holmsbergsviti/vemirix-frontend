@@ -18,6 +18,26 @@ export interface ChangelogDay {
 
 export const CHANGELOG: ChangelogDay[] = [
   {
+    date: "2026-12-22",
+    changes: [
+      {
+        kind: "new",
+        title: "Privacy policy, terms and DPA",
+        body: "Vemirix now has a privacy policy, terms of service and a data processing addendum, with the full list of companies that process data for us. Pricing and the security page now say exactly what the AI sees and what is not available yet.",
+      },
+      {
+        kind: "improved",
+        title: "Catches more of the bugs that matter",
+        body: "Scans now find template injection (Jinja, EJS, Twig, SpEL and others), signing keys short enough to guess (like SECRET_KEY = 'secret'), Flask secret keys in code, and token checks that skip the signature. Commands built only from values already checked to be numbers or IP addresses are no longer flagged.",
+      },
+      {
+        kind: "improved",
+        title: "Clear warning when the dependency check could not run",
+        body: "If the vulnerability database cannot be reached, the scan now says which packages were not checked instead of showing a clean result.",
+      },
+    ],
+  },
+  {
     date: "2026-12-21",
     changes: [
       {

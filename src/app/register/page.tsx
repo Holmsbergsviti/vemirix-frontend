@@ -146,8 +146,10 @@ export default function RegisterPage() {
       </form>
 
       <p className="mt-4 text-[12px] leading-relaxed text-fog-500">
-        By creating an account you confirm you are authorized to analyze the
-        repositories you connect.
+        By creating an account you accept the{" "}
+        <Link href="/terms" className="underline underline-offset-4 hover:text-fog-300">terms</Link> and{" "}
+        <Link href="/privacy" className="underline underline-offset-4 hover:text-fog-300">privacy policy</Link>, and
+        confirm you are authorized to analyze the repositories you connect.
       </p>
     </AuthShell>
   );
