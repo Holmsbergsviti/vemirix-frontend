@@ -8,6 +8,8 @@ export const metadata: Metadata = {
     "Vemirix pricing — a free tier for personal repositories, a team plan with continuous scanning, and enterprise deployment options.",
 };
 
+// Paid plans are not on sale yet: every workspace runs the full product during
+// early access. List only what the product does today; anything planned says so.
 const TIERS = [
   {
     name: "Solo",
@@ -16,59 +18,56 @@ const TIERS = [
     blurb: "For a personal repository or an evaluation.",
     cta: { label: "Start scanning", href: "/register", variant: "secondary" as const },
     features: [
-      "1 workspace, 3 repositories",
-      "All three scanners",
-      "Deterministic risk score",
-      "PDF reports",
-      "Scan history",
+      "Secrets, git history, dependencies and code analysis",
+      "Architecture map with findings pinned to it",
+      "Deterministic risk score and risk trend",
+      "PDF reports and scan history",
       "Community support",
     ],
-    limits: "No AI reasoning layer · manual scans only",
+    limits: "Free for good, after early access too",
   },
   {
     name: "Team",
     price: "$29",
-    cadence: "per developer / month",
+    cadence: "per developer / month, later",
     blurb: "For a team that wants the scanner in the loop, not on a shelf.",
-    cta: { label: "Start a trial", href: "/register", variant: "primary" as const },
+    cta: { label: "Start free", href: "/register", variant: "primary" as const },
     featured: true,
     features: [
-      "Unlimited repositories",
-      "AI reasoning: explanations + fix plans",
-      "Continuous scanning on push and PR",
-      "Diff-aware scans — deltas, not the backlog",
-      "Slack and email notifications",
-      "Risk trend history and suppressions",
-      "Role-based workspace access",
+      "AI triage, explanations, fix plans and fix pull requests",
+      "Automatic checks on every pull request (GitHub App)",
+      "Diff-aware scans: what a branch adds, not the backlog",
+      "Daily or weekly scheduled scans",
+      "Alerts to Slack, Discord or any webhook",
+      "Dismissals, roles and invite links",
+      "API keys and MCP for Claude, Cursor and CI",
     ],
-    limits: "Agentic triage included when it ships",
+    limits: "Early access: free until billing opens. Nothing to cancel.",
   },
   {
     name: "Enterprise",
     price: "Talk to us",
     cadence: "",
-    blurb: "For organizations with their own compliance surface.",
+    blurb: "For organizations that keep code in-house.",
     cta: { label: "Get in touch", href: "mailto:hello@vemirix.com", variant: "secondary" as const },
     features: [
-      "SSO / SAML and fine-grained RBAC",
-      "Self-hosted or private-cloud deployment",
-      "Bring your own model provider and keys",
-      "Audit log export",
-      "Authorized dynamic testing programme",
+      "Self-hosted deployment (Docker Compose)",
+      "Bring your own model provider and keys, or a local model",
+      "Authorized live-site checks on domains you verify",
       "Priority support and onboarding",
     ],
-    limits: "SOC 2 in progress",
+    limits: "Planned, not available yet: SSO / SAML, audit log export. No SOC 2 report yet.",
   },
 ];
 
 const FAQ = [
   {
     q: "Does my source code leave my infrastructure?",
-    a: "The repository is cloned into an ephemeral sandbox on the Vemirix worker, scanned, and deleted. Nothing from the checkout is executed. Findings — including a masked snippet of evidence — are stored; the source itself is not retained after the job ends. Self-hosting removes the question entirely and is available on Enterprise.",
+    a: "The repository is cloned into an ephemeral sandbox on the Vemirix worker, scanned, and deleted. Nothing from the checkout is executed. Findings — including a masked snippet of evidence — are stored; the source itself is not retained after the job ends. See the privacy policy for retention and subprocessors. Self-hosting removes the question entirely and is available on Enterprise.",
   },
   {
     q: "What exactly gets sent to the AI provider?",
-    a: "Only what a finding needs to be explained: its title, category, severity, file path, line numbers, and the masked evidence string. Secrets are masked before storage, so the raw credential is never in the payload. If no provider key is configured, the AI layer is simply off and the rest of the product works unchanged.",
+    a: "Only in Deep scans and when you press Fix with AI. Deep scans send each finding (title, file, lines, masked evidence) and, for code findings, the AI agent reads excerpts of your source code around them to judge whether they are exploitable. Fix with AI sends the files it needs to change. Credentials are masked in everything the model sees. The provider is the one the workspace is configured with (Anthropic or OpenAI), or a local model you run yourself, in which case nothing leaves your network. Quick and Standard scans send nothing to any AI provider.",
   },
   {
     q: "Is the risk score comparable between repositories?",
@@ -95,6 +94,10 @@ export default function PricingPage() {
         <p className="mt-5 text-[16px] leading-relaxed text-fog-300">
           Charging by alert volume rewards a scanner for being noisy. We would
           rather be paid for being right.
+        </p>
+        <p className="mt-4 text-[14px] text-fog-400">
+          Early access: paid plans are not on sale yet, and every workspace gets
+          the full product free.
         </p>
       </header>
 

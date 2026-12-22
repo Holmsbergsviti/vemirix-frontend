@@ -61,7 +61,7 @@ export function AuthShell({
           </dl>
 
           <p className="absolute bottom-8 left-16 right-16 text-[12.5px] text-fog-500">
-            Read-only analysis on repositories you are authorized to access.{" "}
+            Defensive analysis on repositories you are authorized to access.{" "}
             <Link href="/security" className="underline underline-offset-4 hover:text-fog-300">
               Security posture
             </Link>

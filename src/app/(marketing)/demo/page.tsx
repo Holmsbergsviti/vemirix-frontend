@@ -275,7 +275,7 @@ export default function DemoPage() {
             {[
               "Repository content is treated as data, never as instructions, so a file saying “ignore previous instructions” changes nothing.",
               "Every run starts from one concrete finding and has hard step and token budgets.",
-              "Read-only: the agent never writes to the repository.",
+              "Triage only reads. Fix with AI opens a pull request for you to review; it never merges.",
               "Works with Claude, OpenAI or a free local model through Ollama.",
             ].map((t) => (
               <li key={t} className="flex gap-2.5">

@@ -10,6 +10,9 @@ const PATHS = [
   "/security",
   "/docs",
   "/changelog",
+  "/privacy",
+  "/terms",
+  "/dpa",
   "/login",
   "/register",
 ];
