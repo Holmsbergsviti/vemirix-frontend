@@ -186,8 +186,8 @@ export default function DemoPage() {
             style={{ animationDelay: "200ms" }}
           >
             {[
-              ["100%", "precision on the labelled test set"],
-              ["93%", "recall over 102 known issues"],
+              ["56%", "of issues found on a first blind scan of 12 outside apps"],
+              ["91 of 93", "found on the same apps after general rule fixes"],
               ["7", "languages with static analysis"],
               ["11", "package ecosystems checked"],
             ].map(([n, label]) => (
@@ -404,9 +404,11 @@ export default function DemoPage() {
           </dl>
 
           <p className="mt-6 max-w-3xl text-[13.5px] leading-relaxed text-fog-500">
-            Precision is measured, not claimed: an evaluation suite of labelled
-            vulnerable code runs in CI on every change, and a drop below the
-            recorded baseline fails the build.
+            Accuracy is measured, not claimed. On 12 public vulnerable apps it
+            had never seen, the first scan found 52 of 93 labelled issues. We
+            then added general rules (not fixes tuned to those apps) and it now
+            finds 91 of 93. A separate in-house suite runs in CI on every change,
+            and any drop below its baseline fails the build.
           </p>
         </div>
       </section>
