@@ -18,6 +18,16 @@ export interface ChangelogDay {
 
 export const CHANGELOG: ChangelogDay[] = [
   {
+    date: "2026-12-27",
+    changes: [
+      {
+        kind: "improved",
+        title: "More honest accuracy numbers",
+        body: "The demo page now shows how Vemirix did on its first blind scan of outside apps it had never seen (52 of 93 issues found), and how it does on them now (91 of 93), instead of a score on our own test set.",
+      },
+    ],
+  },
+  {
     date: "2026-12-22",
     changes: [
       {
